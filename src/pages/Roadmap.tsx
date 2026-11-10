@@ -1,10 +1,12 @@
-import { lessons, tracks } from '../content';
+import { Fragment } from 'react';
+import { lessons, totalMinutes, tracks } from '../content';
+import { projects } from '../content/projects';
 import type { Track } from '../content/types';
 import { useProgress } from '../lib/progress';
 import { lessonHref } from '../lib/router';
 
 const capstone = [
-  { text: 'Java 21 + Maven project with feature packages and constructor injection.', lesson: 'project-structure' },
+  { text: 'Java 17 + Maven project with feature packages and constructor injection.', lesson: 'project-structure' },
   { text: 'CRUD endpoints for orders with validation and RFC 9457 error bodies, described by an OpenAPI contract.', lesson: 'api-styles' },
   { text: 'Postgres schema managed by Flyway, with an index the query plan actually uses.', lesson: 'migrations' },
   { text: 'JPA entities mapped with lazy associations and no N+1, plus one hand-written SQL report.', lesson: 'entity-mapping' },
@@ -23,7 +25,7 @@ const capstone = [
 ];
 
 function TrackRow({ track, position }: { track: Track; position: number }) {
-  const { trackProgress, isComplete } = useProgress();
+  const { trackProgress, isComplete, isLabDone } = useProgress();
   const progress = trackProgress(track);
   const ready = track.requires.every((id) => {
     const dependency = tracks.find((candidate) => candidate.id === id);
@@ -63,7 +65,10 @@ function TrackRow({ track, position }: { track: Track; position: number }) {
                 <span className="roadmap-check" aria-hidden="true">
                   {isComplete(lesson.id) ? '✓' : '·'}
                 </span>
-                <span>{lesson.title}</span>
+                <span>
+                  {lesson.title}
+                  {isLabDone(lesson.id) ? <span className="roadmap-lab">lab ✓</span> : null}
+                </span>
                 <span className="roadmap-minutes">{lesson.minutes}m</span>
               </a>
             </li>
@@ -75,7 +80,9 @@ function TrackRow({ track, position }: { track: Track; position: number }) {
 }
 
 export function Roadmap() {
-  const { completedCount, reset } = useProgress();
+  const { completedCount, reset, isStepDone, state } = useProgress();
+  const labsPassed = Object.keys(state.labs).length;
+  const hours = Math.round(totalMinutes / 60);
 
   return (
     <div className="roadmap">
@@ -83,9 +90,9 @@ export function Roadmap() {
         <p className="eyebrow">The full path</p>
         <h1>Roadmap</h1>
         <p className="hero-lede">
-          Seven tracks in dependency order, ending in one buildable service. {completedCount} of{' '}
-          {lessons.length} lessons complete. Each lesson takes 18–32 minutes; the whole path is
-          roughly a month of evenings.
+          {tracks.length} tracks in dependency order, with a project to build between them. {completedCount} of{' '}
+          {lessons.length} lessons complete, {labsPassed} labs passed. Reading and practice together come to
+          about {hours} hours, plus the projects.
         </p>
         {completedCount > 0 ? (
           <div className="roadmap-tools">
@@ -104,7 +111,27 @@ export function Roadmap() {
 
       <ol className="roadmap-list">
         {tracks.map((track, index) => (
-          <TrackRow track={track} position={index + 1} key={track.id} />
+          <Fragment key={track.id}>
+            <TrackRow track={track} position={index + 1} />
+            {projects
+              .filter((project) => project.afterTrack === track.id)
+              .map((project) => {
+                const done = project.steps.filter((_, step) => isStepDone(project.id, step)).length;
+                return (
+                  <li className="roadmap-milestone" key={project.id}>
+                    <a href={`#/project/${project.id}`}>
+                      <strong>
+                        Build now · {project.kicker}: {project.title}
+                      </strong>
+                      <span>
+                        about {project.hours} h · {done}/{project.steps.length} steps done · do this before the next
+                        track
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+          </Fragment>
         ))}
       </ol>
 

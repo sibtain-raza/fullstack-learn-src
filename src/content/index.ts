@@ -1,4 +1,5 @@
-import type { Lesson, Track } from './types';
+import type { Lesson, LessonSource, Track, TrackSource } from './types';
+import { migratedTracks } from './lessons';
 import { javaTrack } from './java';
 import { startTrack } from './start';
 import { buildTrack, springTrack } from './spring';
@@ -82,7 +83,7 @@ const trackOrder: Record<string, string[]> = {
   ],
 };
 
-const rawTracks: Track[] = [
+const rawTracks: TrackSource[] = [
   startTrack,
   javaTrack,
   buildTrack,
@@ -96,7 +97,7 @@ const rawTracks: Track[] = [
   aiTrack,
 ];
 
-function withExtras(track: Track): Track {
+function withExtras(track: TrackSource): TrackSource {
   const lessons = [...track.lessons];
   for (const extra of allExtras.filter((item) => item.trackId === track.id)) {
     const at = lessons.findIndex((lesson) => lesson.id === extra.after);
@@ -113,15 +114,57 @@ function withExtras(track: Track): Track {
   return { ...track, lessons };
 }
 
+const words = (text: string | undefined) => (text ? text.split(/\s+/).filter(Boolean).length : 0);
+const codeLines = (samples: { code: string }[] | undefined) =>
+  (samples ?? []).reduce((sum, sample) => sum + sample.code.split('\n').length, 0);
+
+/** Prose words in a lesson: paragraphs, walkthrough steps and callouts. */
+export function lessonWords(lesson: LessonSource): number {
+  return lesson.sections.reduce(
+    (sum, section) =>
+      sum +
+      section.paragraphs.reduce((total, paragraph) => total + words(paragraph), 0) +
+      (section.walkthrough?.steps ?? []).reduce((total, step) => total + words(step), 0) +
+      words(section.callout?.body),
+    0,
+  );
+}
+
+/** Times come from the content, so they cannot drift from what is actually on the page. */
+function timed(lesson: LessonSource): Lesson {
+  const reading =
+    lessonWords(lesson) / 200 + lesson.sections.reduce((sum, section) => sum + codeLines(section.code), 0) / 12;
+  const practice =
+    lesson.quiz.length +
+    (lesson.exercises ?? []).length * 10 +
+    (lesson.recall ?? []).length +
+    (lesson.lab ? lesson.lab.minutes ?? 25 : 0);
+  const readMinutes = Math.max(2, Math.round(reading));
+  const practiceMinutes = Math.round(practice);
+  return { ...lesson, readMinutes, practiceMinutes, minutes: readMinutes + practiceMinutes };
+}
+
+/** Lesson ids already rewritten in the deeper format. The content check is strict for these. */
+export const migratedIds = new Set(Object.values(migratedTracks).flatMap((list) => list.map((lesson) => lesson.id)));
+
 export const tracks: Track[] = rawTracks.map((track) => {
+  const rewritten = migratedTracks[track.id];
+  if (rewritten) {
+    return {
+      ...track,
+      lessons: rewritten.map((lesson) => timed({ ...lesson, quiz: lesson.quiz.map(shuffled) })),
+    };
+  }
   const merged = withExtras(track);
   return {
     ...merged,
-    lessons: merged.lessons.map((lesson) => ({
-      ...lesson,
-      exercises: exercises[lesson.id] ?? lesson.exercises,
-      quiz: [...lesson.quiz, ...(extraQuiz[lesson.id] ?? []).map(shuffled)],
-    })),
+    lessons: merged.lessons.map((lesson) =>
+      timed({
+        ...lesson,
+        exercises: exercises[lesson.id] ?? lesson.exercises,
+        quiz: [...lesson.quiz, ...(extraQuiz[lesson.id] ?? [])].map(shuffled),
+      }),
+    ),
   };
 });
 
@@ -161,7 +204,12 @@ export function searchLessons(query: string) {
       ...lesson.objectives,
       ...lesson.takeaways,
       ...(lesson.exercises ?? []).flatMap((exercise) => [exercise.title, exercise.prompt]),
-      ...lesson.sections.flatMap((section) => [section.heading, ...section.paragraphs]),
+      ...lesson.sections.flatMap((section) => [
+        section.heading,
+        ...section.paragraphs,
+        ...(section.walkthrough?.steps ?? []),
+      ]),
+      ...(lesson.recall ?? []).map((card) => card.prompt),
     ]
       .join(' ')
       .toLowerCase();

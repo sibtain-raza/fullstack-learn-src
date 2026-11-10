@@ -4,24 +4,38 @@ import { useProgress } from '../lib/progress';
 import { RichText } from '../lib/RichText';
 import { lessonHref } from '../lib/router';
 
+/** Turns a schedule key back into the thing to review: a quiz question, a recall card or an exercise. */
 export function parseKey(key: string) {
   const cut = key.lastIndexOf(':');
   const lessonId = key.slice(0, cut);
-  const index = Number(key.slice(cut + 1));
+  const slot = key.slice(cut + 1);
   const found = findLesson(lessonId);
-  const question = found?.lesson.quiz[index];
-  if (!found || !question) return undefined;
-  return { key, lessonId, index, lessonTitle: found.lesson.title, question };
+  if (!found) return undefined;
+  const base = { key, lessonId, lessonTitle: found.lesson.title };
+  const index = Number(slot.replace(/^[re]/, ''));
+  if (!Number.isInteger(index)) return undefined;
+
+  if (slot.startsWith('r')) {
+    const card = found.lesson.recall?.[index];
+    return card ? { ...base, kind: 'recall' as const, index, card } : undefined;
+  }
+  if (slot.startsWith('e')) {
+    const exercise = found.lesson.exercises?.[index];
+    return exercise ? { ...base, kind: 'exercise' as const, index, exercise } : undefined;
+  }
+  const question = found.lesson.quiz[index];
+  return question ? { ...base, kind: 'quiz' as const, index, question } : undefined;
 }
 
 export type ReviewItem = NonNullable<ReturnType<typeof parseKey>>;
+export type QuizReviewItem = Extract<ReviewItem, { kind: 'quiz' }>;
 
 /** One quiz question that feeds the spaced-repetition schedule when answered. */
 export function ReviewQuestion({
   item,
   onAnswered,
 }: {
-  item: ReviewItem;
+  item: QuizReviewItem;
   onAnswered?: (correct: boolean) => void;
 }) {
   const { recordAnswer } = useProgress();

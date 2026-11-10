@@ -25,6 +25,8 @@ export function ProgressPage() {
   const due = dueKeys().length;
   const exercisesSolved = Object.keys(state.exercises).length;
   const stepsDone = Object.keys(state.projectSteps).length;
+  const labsPassed = Object.keys(state.labs).length;
+  const labsTotal = lessons.filter((lesson) => lesson.lab).length;
 
   const recent = useMemo(() => {
     const days: { key: string; label: string; count: number }[] = [];
@@ -94,7 +96,13 @@ export function ProgressPage() {
           </dd>
         </div>
         <div className="stat">
-          <dt className="stat-label">Reading done</dt>
+          <dt className="stat-label">Labs passed</dt>
+          <dd className="stat-value">
+            {labsPassed}/{labsTotal}
+          </dd>
+        </div>
+        <div className="stat">
+          <dt className="stat-label">Time on lessons</dt>
           <dd className="stat-value">{Math.round((minutes / 60) * 10) / 10}h</dd>
         </div>
         <div className="stat">
@@ -112,7 +120,8 @@ export function ProgressPage() {
       </dl>
       <p className="study-source">
         {percent}% of the curriculum complete · {activeDays} active {activeDays === 1 ? 'day' : 'days'} ·
-        reading time counts the length of lessons you have finished.
+        time counts reading and practice for lessons you have finished. Lessons is what you have read and
+        quizzed; labs passed is what you have actually run.
       </p>
 
       <section className="lesson-section" aria-labelledby="activity-title">
@@ -125,7 +134,7 @@ export function ProgressPage() {
             </div>
           ))}
         </div>
-        <p className="study-source">An action is a lesson completed, a quiz or review answer, an attempt or a project step.</p>
+        <p className="study-source">An action is a lesson completed, a quiz or review answer, an attempt, a lab or a project step.</p>
       </section>
 
       <section className="lesson-section" aria-labelledby="tracks-title">

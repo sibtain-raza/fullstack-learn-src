@@ -1,4 +1,4 @@
-import type { Track } from './types';
+import type { TrackSource as Track } from './types';
 
 export const buildTrack: Track = {
   id: 'build',

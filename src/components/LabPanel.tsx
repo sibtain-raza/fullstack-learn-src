@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import type { Lab } from '../content/types';
+import { cleanCode, labCode } from '../lib/labCode';
+import { useProgress } from '../lib/progress';
+import { RichText } from '../lib/RichText';
+import { CodeBlock } from './CodeBlock';
+
+/** The runnable lab for a lesson: what to run, what to do, and where to enter the completion code. */
+export function LabPanel({ lessonId, lab }: { lessonId: string; lab: Lab }) {
+  const { isLabDone, markLab } = useProgress();
+  const [code, setCode] = useState('');
+  const [message, setMessage] = useState('');
+  const done = isLabDone(lessonId);
+  const folder = lessonId.replace(/-/g, '_');
+
+  async function check() {
+    const expected = await labCode(lessonId);
+    const entered = cleanCode(code);
+    if (entered.length !== 6) {
+      setMessage('The code is six characters, printed by ./lab when every test passes.');
+      return;
+    }
+    if (expected && entered !== expected) {
+      setMessage('That is not the code for this lab. Check you ran the lab for this lesson.');
+      return;
+    }
+    setMessage('');
+    markLab(lessonId);
+  }
+
+  return (
+    <section className="exercises" aria-labelledby="lab-heading">
+      <div className="quiz-head">
+        <div>
+          <p className="eyebrow">Run it</p>
+          <h2 id="lab-heading">Lab</h2>
+        </div>
+        <span className="quiz-score">about {lab.minutes ?? 25} min</span>
+      </div>
+      <div className={`exercise${done ? ' is-done' : ''}`}>
+        <div className="exercise-head">
+          <h3>Make the tests pass</h3>
+          {done ? <span className="pill pill-done">✓ Passed</span> : null}
+        </div>
+        <p className="exercise-prompt">
+          <RichText text={lab.goal} />
+        </p>
+        <CodeBlock
+          sample={{
+            lang: 'bash',
+            file: 'in jvm-path-labs',
+            code: `./lab ${lessonId}            # run this lesson's tests\n# code:  ${lab.module}/src/main/java/labs/${folder}/\n# tests: ${lab.module}/src/test/java/labs/${folder}/`,
+          }}
+        />
+        <ol className="lab-steps">
+          {lab.steps.map((step) => (
+            <li key={step}>
+              <RichText text={step} />
+            </li>
+          ))}
+        </ol>
+        {done ? (
+          <p className="exercise-attempt-note">Lab passed. Its exercise will come back in your review to redo from memory.</p>
+        ) : (
+          <div className="lab-code">
+            <label htmlFor={`lab-code-${lessonId}`}>Completion code</label>
+            <input
+              id={`lab-code-${lessonId}`}
+              value={code}
+              maxLength={12}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="e.g. 3FA91C"
+              onChange={(event) => setCode(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') void check();
+              }}
+            />
+            <button type="button" className="btn btn-primary btn-small" onClick={() => void check()}>
+              Mark lab passed
+            </button>
+            {message ? <p className="lab-message" role="alert">{message}</p> : null}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

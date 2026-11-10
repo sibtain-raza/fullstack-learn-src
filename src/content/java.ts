@@ -1,4 +1,4 @@
-import type { Track } from './types';
+import type { TrackSource as Track } from './types';
 
 export const javaTrack: Track = {
   id: 'java',

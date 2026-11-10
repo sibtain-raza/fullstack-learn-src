@@ -18,6 +18,8 @@ export interface Project {
   summary: string;
   /** Rough hours for a learner who has read the linked lessons. */
   hours: number;
+  /** Track id this project follows on the roadmap: build it before starting the next track. */
+  afterTrack: string;
   /** Project id to finish first, if it builds on one. */
   after?: string;
   outcomes: string[];
@@ -27,6 +29,7 @@ export interface Project {
 export const projects: Project[] = [
   {
     id: 'task-api',
+    afterTrack: 'spring',
     kicker: 'Project 1',
     title: 'Task tracker API',
     summary:
@@ -41,7 +44,7 @@ export const projects: Project[] = [
     steps: [
       {
         title: 'Generate and run the app',
-        body: 'Create the project at start.spring.io with **Spring Web** and **Validation**, Java 21, Maven or Gradle. Add a `GET /health` endpoint that returns `{"status":"ok"}` and run it.',
+        body: 'Create the project at start.spring.io with **Spring Web** and **Validation**, Java 17 or newer, Maven or Gradle. Add a `GET /health` endpoint that returns `{"status":"ok"}` and run it.',
         lessons: ['first-spring-app', 'jvm-toolchain', 'maven-gradle'],
         doneWhen: [
           '`./mvnw spring-boot:run` starts without errors',
@@ -93,6 +96,7 @@ export const projects: Project[] = [
   },
   {
     id: 'shortener-data',
+    afterTrack: 'data',
     after: 'task-api',
     kicker: 'Project 2',
     title: 'URL shortener: real data',
@@ -167,6 +171,7 @@ export const projects: Project[] = [
   },
   {
     id: 'shortener-production',
+    afterTrack: 'production',
     after: 'shortener-data',
     kicker: 'Project 3',
     title: 'URL shortener: production-ready',
@@ -229,6 +234,7 @@ export const projects: Project[] = [
   },
   {
     id: 'ship-it',
+    afterTrack: 'architecture',
     after: 'shortener-production',
     kicker: 'Project 4',
     title: 'Ship it',

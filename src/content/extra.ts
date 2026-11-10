@@ -1,4 +1,4 @@
-import type { Lesson } from './types';
+import type { LessonSource as Lesson } from './types';
 
 export interface ExtraLesson {
   trackId: string;

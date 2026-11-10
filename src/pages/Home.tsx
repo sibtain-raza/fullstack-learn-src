@@ -297,7 +297,7 @@ export function Home() {
       <section className="tracks-section" aria-labelledby="tracks-title">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Seven tracks</p>
+            <p className="eyebrow">{tracks.length} tracks</p>
             <h2 className="section-title" id="tracks-title">
               The curriculum
             </h2>
@@ -327,26 +327,26 @@ export function Home() {
         <div className="how-grid">
           <div className="how-card">
             <span className="how-number">01</span>
-            <h3>Read with a terminal open</h3>
+            <h3>Read, then run the lab</h3>
             <p>
-              Install JDK 21 and type the Java examples yourself. Reading code builds recognition;
-              compiling it builds understanding.
+              Every lesson ends in a lab in the <code className="inline-code">jvm-path-labs</code> folder: failing
+              tests you turn green with JDK 17 and Maven. Reading builds recognition; running builds understanding.
             </p>
           </div>
           <div className="how-card">
             <span className="how-number">02</span>
-            <h3>Fail the quiz once</h3>
+            <h3>Review a little every day</h3>
             <p>
-              Each quiz explains every answer. Getting it wrong first is the point — it shows you
-              which mental model needs correcting.
+              Quiz questions, recall cards and solved exercises come back on a schedule. Ten minutes of
+              daily review does more than a long session once a week.
             </p>
           </div>
           <div className="how-card">
             <span className="how-number">03</span>
-            <h3>Ship the capstone</h3>
+            <h3>Build between tracks</h3>
             <p>
-              The roadmap ends with a concrete order-management service: REST, Postgres, JWT,
-              Redis, Kafka, tests and a container image.
+              The roadmap places a project after Spring Boot, data, production and architecture. Build each
+              one before you start the next track, so the lessons turn into a service you wrote.
             </p>
           </div>
         </div>

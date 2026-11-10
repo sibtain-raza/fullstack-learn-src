@@ -19,17 +19,28 @@ export function TodayCard() {
   const project = projects.find((item) => item.steps.some((_, index) => !isStepDone(item.id, index)));
   const stepIndex = project ? project.steps.findIndex((_, index) => !isStepDone(project.id, index)) : -1;
   const startedProject = project && Object.keys(state.projectSteps).some((key) => key.startsWith(`${project.id}:`));
+  // A project step is ready once every lesson it leans on is finished. Building then beats reading on.
+  const stepReady =
+    project && stepIndex >= 0 && project.steps[stepIndex].lessons.every((id) => !findLesson(id) || isComplete(id));
 
   const doneToday = state.activity[dayKey()] ?? 0;
   const items: { label: string; detail: string; href: string }[] = [];
 
   if (due > 0) {
     items.push({
-      label: `Review ${Math.min(due, 10)} due ${due === 1 ? 'question' : 'questions'}`,
+      label: `Review ${Math.min(due, 10)} due ${due === 1 ? 'item' : 'items'}`,
       detail: 'A few minutes now keeps them from fading.',
       href: '#/review',
     });
   }
+  if (project && stepIndex >= 0 && (stepReady || startedProject)) {
+    items.push({
+      label: `${startedProject ? 'Continue' : 'Start'} ${project.kicker.toLowerCase()}: ${project.steps[stepIndex].title}`,
+      detail: stepReady ? `${project.title} · you have read everything this step needs` : project.title,
+      href: `#/project/${project.id}`,
+    });
+  }
+
   if (resume && !isComplete(resume.lesson.id)) {
     items.push({ label: `Resume: ${resume.lesson.title}`, detail: `${resume.track.title} · ${resume.lesson.minutes} min`, href: lessonHref(resume.lesson.id) });
   } else if (nextLesson) {
@@ -42,14 +53,6 @@ export function TodayCard() {
       href: lessonHref(focus.id),
     });
   }
-  if (project && stepIndex >= 0) {
-    items.push({
-      label: `${startedProject ? 'Continue' : 'Start'} ${project.kicker.toLowerCase()}: ${project.steps[stepIndex].title}`,
-      detail: project.title,
-      href: `#/project/${project.id}`,
-    });
-  }
-
   if (items.length === 0) return null;
 
   return (

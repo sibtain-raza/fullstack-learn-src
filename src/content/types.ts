@@ -14,10 +14,17 @@ export interface Callout {
   body: string;
 }
 
+/** A numbered trace of what happens, one step at a time. Inline markup allowed. */
+export interface Walkthrough {
+  title: string;
+  steps: string[];
+}
+
 export interface Section {
   heading: string;
   paragraphs: string[];
   code?: CodeSample[];
+  walkthrough?: Walkthrough;
   callout?: Callout;
 }
 
@@ -45,10 +52,31 @@ export interface Exercise {
   explanation?: string;
 }
 
-export interface Lesson {
+/** A free-recall prompt: answer from memory, reveal, then grade yourself. */
+export interface RecallCard {
+  prompt: string;
+  answer: string;
+}
+
+export type LabModule = 'core' | 'web' | 'data' | 'production';
+
+/** A runnable lab in the jvm-path-labs repository, run with `./lab <lesson id>`. */
+export interface Lab {
+  module: LabModule;
+  /** One sentence: what is green when you are done. */
+  goal: string;
+  /** What to do, in order. Inline markup allowed. */
+  steps: string[];
+  /** Rough time at the keyboard. Defaults to 25. */
+  minutes?: number;
+}
+
+/** A lesson as it is written. Times are worked out from the content in index.ts. */
+export interface LessonSource {
   id: string;
   title: string;
-  minutes: number;
+  /** Ignored: kept so older lesson files still type-check. */
+  minutes?: number;
   level: Level;
   summary: string;
   objectives: string[];
@@ -56,6 +84,17 @@ export interface Lesson {
   quiz: QuizQuestion[];
   exercises?: Exercise[];
   takeaways: string[];
+  recall?: RecallCard[];
+  lab?: Lab;
+  /** Shown before a worked design: sketch your own answer first. */
+  designFirst?: string;
+}
+
+export interface Lesson extends LessonSource {
+  /** Reading plus practice, in minutes. */
+  minutes: number;
+  readMinutes: number;
+  practiceMinutes: number;
 }
 
 export interface Track {
@@ -67,4 +106,9 @@ export interface Track {
   /** Track ids that are worth finishing first. */
   requires: string[];
   lessons: Lesson[];
+}
+
+/** A track as it is written, before times are computed. */
+export interface TrackSource extends Omit<Track, 'lessons'> {
+  lessons: LessonSource[];
 }

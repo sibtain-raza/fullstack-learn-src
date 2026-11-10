@@ -37,7 +37,10 @@ interface ProgressState {
   missed: Record<string, string>;
   /** `${lessonId}:${exerciseIndex}` -> ISO time marked solved */
   exercises: Record<string, string>;
-  /** `${lessonId}:${questionIndex}` -> spaced-repetition schedule */
+  /**
+   * Review item -> spaced-repetition schedule. Keys are `${lessonId}:${n}` for a quiz
+   * question, `${lessonId}:r${n}` for a recall card and `${lessonId}:e${n}` for an exercise.
+   */
   srs: Record<string, ReviewSlot>;
   /** `${lessonId}:${exerciseIndex}` -> the learner's own written attempt */
   attempts: Record<string, string>;
@@ -47,6 +50,8 @@ interface ProgressState {
   notes: Record<string, string>;
   /** local date (YYYY-MM-DD) -> number of learning actions that day */
   activity: Record<string, number>;
+  /** lesson id -> ISO time its lab completion code was accepted */
+  labs: Record<string, string>;
   lastLesson?: string;
 }
 
@@ -54,6 +59,13 @@ export function dayKey(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** Moves a review item up a box when it was right, or back to "due now" when it was not. */
+function scheduled(srs: Record<string, ReviewSlot>, key: string, correct: boolean, now: number) {
+  const box = correct ? Math.min((srs[key]?.box ?? 0) + 1, REVIEW_INTERVALS.length) : 0;
+  const due = correct ? now + REVIEW_INTERVALS[box - 1] * DAY_MS : now;
+  return { ...srs, [key]: { box, due: new Date(due).toISOString() } };
 }
 
 /** Counts one learning action for today. */
@@ -71,10 +83,14 @@ interface ProgressApi {
   isBookmarked: (id: string) => boolean;
   toggleBookmark: (id: string) => void;
   recordAnswer: (lessonId: string, questionIndex: number, correct: boolean) => void;
+  /** Schedules any review item (recall card or exercise) by its key. */
+  recordReview: (key: string, correct: boolean) => void;
+  isLabDone: (lessonId: string) => boolean;
+  markLab: (lessonId: string) => void;
   isExerciseDone: (lessonId: string, index: number) => boolean;
   toggleExercise: (lessonId: string, index: number) => void;
-  getAttempt: (lessonId: string, index: number) => string | undefined;
-  saveAttempt: (lessonId: string, index: number, text: string) => void;
+  getAttempt: (lessonId: string, slot: number | string) => string | undefined;
+  saveAttempt: (lessonId: string, slot: number | string, text: string) => void;
   /** Question keys whose review is due now, most overdue first. */
   dueKeys: () => string[];
   isStepDone: (projectId: string, index: number) => boolean;
@@ -102,6 +118,7 @@ const emptyState: ProgressState = {
   projectSteps: {},
   notes: {},
   activity: {},
+  labs: {},
 };
 
 function asRecord<T>(value: unknown): Record<string, T> {
@@ -126,6 +143,7 @@ function normalize(parsed: Partial<ProgressState>): ProgressState {
     projectSteps: asRecord<string>(parsed.projectSteps),
     notes: asRecord<string>(parsed.notes),
     activity: asRecord<number>(parsed.activity),
+    labs: asRecord<string>(parsed.labs),
     lastLesson: typeof parsed.lastLesson === 'string' ? parsed.lastLesson : undefined,
   };
 }
@@ -215,14 +233,25 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         if (correct) delete missed[key];
         else missed[key] = new Date(now).toISOString();
 
-        const box = correct ? Math.min((current.srs[key]?.box ?? 0) + 1, REVIEW_INTERVALS.length) : 0;
-        const due = correct ? now + REVIEW_INTERVALS[box - 1] * DAY_MS : now;
-        const srs = { ...current.srs, [key]: { box, due: new Date(due).toISOString() } };
-        return withActivity({ ...current, missed, srs });
+        return withActivity({ ...current, missed, srs: scheduled(current.srs, key, correct, now) });
       });
     },
     [],
   );
+
+  const recordReview = useCallback((key: string, correct: boolean) => {
+    setState((current) => withActivity({ ...current, srs: scheduled(current.srs, key, correct, Date.now()) }));
+  }, []);
+
+  const isLabDone = useCallback((lessonId: string) => Boolean(state.labs[lessonId]), [state.labs]);
+
+  const markLab = useCallback((lessonId: string) => {
+    setState((current) =>
+      current.labs[lessonId]
+        ? current
+        : withActivity({ ...current, labs: { ...current.labs, [lessonId]: new Date().toISOString() } }),
+    );
+  }, []);
 
   const isExerciseDone = useCallback(
     (lessonId: string, index: number) => Boolean(state.exercises[`${lessonId}:${index}`]),
@@ -233,19 +262,28 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     const key = `${lessonId}:${index}`;
     setState((current) => {
       const next = { ...current.exercises };
-      if (next[key]) delete next[key];
-      else next[key] = new Date().toISOString();
-      return next[key] ? withActivity({ ...current, exercises: next }) : { ...current, exercises: next };
+      const srs = { ...current.srs };
+      const reviewKey = `${lessonId}:e${index}`;
+      if (next[key]) {
+        delete next[key];
+        delete srs[reviewKey];
+      } else {
+        next[key] = new Date().toISOString();
+        // A solved exercise comes back in three days to be redone from memory.
+        srs[reviewKey] = { box: 2, due: new Date(Date.now() + REVIEW_INTERVALS[1] * DAY_MS).toISOString() };
+      }
+      const updated = { ...current, exercises: next, srs };
+      return next[key] ? withActivity(updated) : updated;
     });
   }, []);
 
   const getAttempt = useCallback(
-    (lessonId: string, index: number) => state.attempts[`${lessonId}:${index}`],
+    (lessonId: string, slot: number | string) => state.attempts[`${lessonId}:${slot}`],
     [state.attempts],
   );
 
-  const saveAttempt = useCallback((lessonId: string, index: number, text: string) => {
-    const key = `${lessonId}:${index}`;
+  const saveAttempt = useCallback((lessonId: string, slot: number | string, text: string) => {
+    const key = `${lessonId}:${slot}`;
     setState((current) => {
       const attempts = { ...current.attempts };
       if (text.trim()) attempts[key] = text;
@@ -338,6 +376,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       isBookmarked,
       toggleBookmark,
       recordAnswer,
+      recordReview,
+      isLabDone,
+      markLab,
       isExerciseDone,
       toggleExercise,
       getAttempt,
@@ -364,6 +405,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       isBookmarked,
       toggleBookmark,
       recordAnswer,
+      recordReview,
+      isLabDone,
+      markLab,
       isExerciseDone,
       toggleExercise,
       getAttempt,
