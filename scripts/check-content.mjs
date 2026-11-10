@@ -37,7 +37,8 @@ const wordSet = (text) => new Set(plain(text).toLowerCase().match(/[a-z0-9@_]{3,
 function overlap(a, b) {
   const [x, y] = [wordSet(a), wordSet(b)];
   const shared = [...x].filter((word) => y.has(word)).length;
-  return shared / Math.max(1, Math.min(x.size, y.size));
+  // Very short questions share most of their words by accident, so never divide by less than 6.
+  return shared / Math.max(6, Math.min(x.size, y.size));
 }
 
 const ids = new Set();
