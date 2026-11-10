@@ -55,7 +55,9 @@ export function ReviewQuestion({
     <div className="quiz-question">
       {question.kind ? <span className="quiz-kind">{question.kind}</span> : null}
       <p className="quiz-prompt">
-        <RichText text={question.question} />
+        <span>
+          <RichText text={question.question} />
+        </span>
       </p>
       {question.code ? (
         <pre className="quiz-code">

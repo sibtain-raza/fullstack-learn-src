@@ -231,7 +231,7 @@ public class ProfileService {
       [
         'It trusts a user id sent by the client',
         'It should use POST and not a GET',
-        'It returns an entity, not a record',
+        'It returns an entity instead of a record',
         'It is missing a `@Transactional`',
       ],
       0,

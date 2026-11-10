@@ -37,7 +37,9 @@ export function SelfGraded({
   return (
     <div className="quiz-question recall-card">
       <span className="quiz-kind">{label}</span>
-      <p className="quiz-prompt">{prompt}</p>
+      <p className="quiz-prompt">
+        <span>{prompt}</span>
+      </p>
       {source ? <p className="study-source">{source}</p> : null}
       <label className="exercise-attempt">
         <span className="sr-only">Your answer from memory</span>

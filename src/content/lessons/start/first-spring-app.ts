@@ -260,7 +260,7 @@ class OrderController {
     q(
       'Which is better',
       'You send `POST /hello` to an endpoint declared with `@GetMapping("/hello")`. Which status should you expect?',
-      ['404 Not Found', '400 Bad Request', '500 Server Error', '405 Method Not Allowed'],
+      ['404 Not Found', '400 Bad Request', '500 Internal Server Error', '405 Method Not Allowed'],
       3,
       'The path matches a mapping but the method does not, which is exactly what 405 means. A 404 would mean no mapping exists for the path at all.',
     ),

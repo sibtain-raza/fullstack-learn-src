@@ -62,7 +62,9 @@ export function Quiz({ lessonId, questions }: QuizProps) {
             {question.kind ? <span className="quiz-kind">{question.kind}</span> : null}
             <p className="quiz-prompt">
               <span className="quiz-number">{String(questionIndex + 1).padStart(2, '0')}</span>
-              <RichText text={question.question} />
+              <span>
+                <RichText text={question.question} />
+              </span>
             </p>
             {question.code ? (
               <pre className="quiz-code">

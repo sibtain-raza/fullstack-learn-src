@@ -91,7 +91,7 @@ export function Roadmap() {
         <h1>Roadmap</h1>
         <p className="hero-lede">
           {tracks.length} tracks in dependency order, with a project to build between them. {completedCount} of{' '}
-          {lessons.length} lessons complete, {labsPassed} labs passed. Reading and practice together come to
+          {lessons.length} lessons complete, {labsPassed} {labsPassed === 1 ? 'lab' : 'labs'} passed. Reading and practice together come to
           about {hours} hours, plus the projects.
         </p>
         {completedCount > 0 ? (
