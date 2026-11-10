@@ -1,0 +1,305 @@
+import type { CodeSample } from './types';
+
+export interface ProjectStep {
+  title: string;
+  /** Inline markup allowed: **bold**, `code`, [label](href). */
+  body: string;
+  /** Lesson ids worth reading before or during this step. */
+  lessons: string[];
+  /** "Done when" checklist, shown as plain bullets. */
+  doneWhen: string[];
+  sample?: CodeSample;
+}
+
+export interface Project {
+  id: string;
+  title: string;
+  kicker: string;
+  summary: string;
+  /** Rough hours for a learner who has read the linked lessons. */
+  hours: number;
+  /** Project id to finish first, if it builds on one. */
+  after?: string;
+  outcomes: string[];
+  steps: ProjectStep[];
+}
+
+export const projects: Project[] = [
+  {
+    id: 'task-api',
+    kicker: 'Project 1',
+    title: 'Task tracker API',
+    summary:
+      'Your first real Spring Boot service: create, list, update and delete tasks with validation and a consistent error format. Everything in memory first, so you focus on the web layer.',
+    hours: 5,
+    outcomes: [
+      'Run a Spring Boot app and call it with curl',
+      'Design REST endpoints with correct status codes',
+      'Validate input and return one error shape',
+      'Cover the web layer with MockMvc tests',
+    ],
+    steps: [
+      {
+        title: 'Generate and run the app',
+        body: 'Create the project at start.spring.io with **Spring Web** and **Validation**, Java 21, Maven or Gradle. Add a `GET /health` endpoint that returns `{"status":"ok"}` and run it.',
+        lessons: ['first-spring-app', 'jvm-toolchain', 'maven-gradle'],
+        doneWhen: [
+          '`./mvnw spring-boot:run` starts without errors',
+          '`curl -i localhost:8080/health` shows `200` and the JSON body',
+        ],
+      },
+      {
+        title: 'Model a task and store it in memory',
+        body: 'Add a `Task` record (`id`, `title`, `done`, `createdAt` as an `Instant`) and a `TaskService` backed by a `ConcurrentHashMap`. Inject the service into the controller through its constructor.',
+        lessons: ['oop-interfaces', 'di-ioc', 'java-time', 'collections-generics'],
+        doneWhen: [
+          'The controller has no logic, it only calls the service',
+          'The service is a singleton and has no per-user fields',
+        ],
+        sample: {
+          lang: 'java',
+          file: 'Task.java',
+          code: `public record Task(long id, String title, boolean done, Instant createdAt) {}`,
+        },
+      },
+      {
+        title: 'Build the CRUD endpoints',
+        body: 'Implement `POST /tasks` (returns **201** and a `Location` header), `GET /tasks/{id}` (**404** if missing), `GET /tasks?page=0&size=20` (cap `size` at 100), `PUT /tasks/{id}` and `DELETE /tasks/{id}` (**204**).',
+        lessons: ['rest-api', 'http-web'],
+        doneWhen: [
+          'Every status code above is returned for the right case',
+          'The list endpoint never returns more than 100 items',
+        ],
+      },
+      {
+        title: 'Validate input and unify errors',
+        body: 'Reject a blank or 200+ character title with `@NotBlank` and `@Size`. Add a `@RestControllerAdvice` that turns validation failures, a missing task and unexpected errors into one Problem Details JSON shape.',
+        lessons: ['validation-errors', 'exceptions-resources'],
+        doneWhen: [
+          'A bad request returns `400` with the failing field name',
+          'No stack trace ever reaches the client',
+        ],
+      },
+      {
+        title: 'Test the web layer',
+        body: 'Write `@WebMvcTest` tests for create, get-missing (404) and invalid title (400). Mock the service so the tests run without the rest of the app.',
+        lessons: ['mockmvc-slices', 'unit-junit'],
+        doneWhen: [
+          'At least five tests, all passing with `./mvnw test`',
+          'A test fails if you change the 404 to a 200',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'shortener-data',
+    after: 'task-api',
+    kicker: 'Project 2',
+    title: 'URL shortener: real data',
+    summary:
+      'Turn the tracker into a URL shortener backed by PostgreSQL. You will design the schema, map entities, version it with migrations and test against a real database.',
+    hours: 7,
+    outcomes: [
+      'Design a schema with the right indexes',
+      'Map entities with JPA and avoid N+1',
+      'Evolve the schema safely with migrations',
+      'Test repositories with Testcontainers',
+    ],
+    steps: [
+      {
+        title: 'Design the schema',
+        body: 'Sketch a `links` table: `id`, `code` (unique), `target_url`, `created_at`, `expires_at`, `click_count`. Decide which columns need an index, and write down the queries the app will run most.',
+        lessons: ['sql-indexes', 'nosql-databases'],
+        doneWhen: [
+          '`code` has a unique index',
+          'You can explain why with one sentence per index',
+        ],
+      },
+      {
+        title: 'Add PostgreSQL and migrations',
+        body: 'Run PostgreSQL in Docker, add Flyway, and create `V1__create_links.sql`. Set `spring.jpa.hibernate.ddl-auto=validate` so the app refuses to start if the schema and entities disagree.',
+        lessons: ['migrations', 'docker-deploy'],
+        doneWhen: [
+          'A fresh database is created entirely by migrations',
+          'You never edit `V1` after it has run',
+        ],
+        sample: {
+          lang: 'sql',
+          file: 'V1__create_links.sql',
+          code: `CREATE TABLE links (
+  id          BIGSERIAL PRIMARY KEY,
+  code        VARCHAR(12)  NOT NULL UNIQUE,
+  target_url  TEXT         NOT NULL,
+  created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  expires_at  TIMESTAMPTZ,
+  click_count BIGINT       NOT NULL DEFAULT 0
+);`,
+        },
+      },
+      {
+        title: 'Map the entity and generate short codes',
+        body: 'Create a `Link` entity and a Spring Data repository. Generate the code from the row id encoded in **base62** so two instances can never produce the same code.',
+        lessons: ['entity-mapping', 'jpa-n-plus-one', 'design-url-shortener'],
+        doneWhen: [
+          '`POST /links` returns a code such as `1Cz`',
+          'Creating 1,000 links produces 1,000 distinct codes',
+        ],
+      },
+      {
+        title: 'Serve the redirect',
+        body: 'Implement `GET /{code}` returning a **302** (so you can count clicks) to the target. Return **404** for unknown codes and **410** for expired ones. Increment `click_count` with a single `UPDATE`, not read-modify-write.',
+        lessons: ['transactions', 'rest-api'],
+        doneWhen: [
+          'Two concurrent clicks always add 2 to the counter',
+          'Expired and unknown codes return different statuses',
+        ],
+      },
+      {
+        title: 'Test against a real database',
+        body: 'Add Testcontainers with PostgreSQL. Write repository tests for the unique code constraint and the atomic counter, and one integration test for the full redirect.',
+        lessons: ['integration-testcontainers', 'test-strategy'],
+        doneWhen: [
+          'Tests start their own PostgreSQL and need nothing installed',
+          'A duplicate code fails the test with a constraint error',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'shortener-production',
+    after: 'shortener-data',
+    kicker: 'Project 3',
+    title: 'URL shortener: production-ready',
+    summary:
+      'Make the shortener safe and fast: authentication, caching, rate limits, and the logs and metrics you need to run it.',
+    hours: 8,
+    outcomes: [
+      'Protect endpoints with JWT and enforce ownership',
+      'Cache hot reads with Redis and invalidate correctly',
+      'Rate limit abusive clients',
+      'See what the service is doing with logs and metrics',
+    ],
+    steps: [
+      {
+        title: 'Add authentication and ownership',
+        body: 'Add Spring Security with JWT. Only logged-in users can create links, and only the owner can delete or see stats for a link. Check ownership on the server for every request.',
+        lessons: ['security-jwt', 'auth-methods', 'web-security'],
+        doneWhen: [
+          'A request without a token gets `401`',
+          'Changing the id to another user\'s link gets `403` or `404`',
+        ],
+      },
+      {
+        title: 'Cache the redirect path',
+        body: 'Redirects are read far more than written. Cache code → URL in Redis with the cache-aside pattern, a TTL with jitter, and delete the key when a link changes or expires.',
+        lessons: ['caching', 'cache-patterns', 'design-url-shortener'],
+        doneWhen: [
+          'The second redirect for a code does not touch PostgreSQL',
+          'Deleting a link makes its code stop working immediately',
+        ],
+      },
+      {
+        title: 'Rate limit creation',
+        body: 'Limit `POST /links` per user with a token bucket (for example 20 per minute). Return **429** with a `Retry-After` header when the bucket is empty.',
+        lessons: ['resilience', 'building-for-scale'],
+        doneWhen: [
+          'The 21st request in a minute gets `429`',
+          'The limit is shared across instances, not stored in a field',
+        ],
+      },
+      {
+        title: 'Record clicks without slowing the redirect',
+        body: 'Publish a click event to a queue (Kafka or RabbitMQ) and update analytics in a consumer. The redirect should not wait on analytics, and the consumer must be idempotent.',
+        lessons: ['messaging-kafka', 'message-brokers', 'async-communication'],
+        doneWhen: [
+          'Redirect latency does not change when the consumer is stopped',
+          'Replaying the same event does not double-count',
+        ],
+      },
+      {
+        title: 'Make it observable',
+        body: 'Emit structured JSON logs with a request id, expose request count, error rate and latency metrics, and add `/actuator/health` liveness and readiness probes.',
+        lessons: ['observability', 'config-profiles'],
+        doneWhen: [
+          'You can find every log line for one request by its id',
+          'A dashboard or query shows p95 redirect latency',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ship-it',
+    after: 'shortener-production',
+    kicker: 'Project 4',
+    title: 'Ship it',
+    summary:
+      'Package the shortener, build a pipeline that tests every change, and deploy it so a change goes live without downtime.',
+    hours: 6,
+    outcomes: [
+      'Build a small, secure container image',
+      'Run tests and a build on every push',
+      'Deploy with health checks and rollback',
+      'Plan for the traffic you expect',
+    ],
+    steps: [
+      {
+        title: 'Containerise the app',
+        body: 'Write a multi-stage `Dockerfile`: build in a JDK image and run in a slim JRE image as a non-root user. Order layers so a code change does not re-download dependencies.',
+        lessons: ['docker-deploy', 'jvm-memory-gc'],
+        doneWhen: [
+          'The final image runs as a non-root user',
+          'A one-line code change rebuilds in seconds, not minutes',
+        ],
+        sample: {
+          lang: 'dockerfile',
+          file: 'Dockerfile',
+          code: `FROM eclipse-temurin:21-jdk AS build
+WORKDIR /app
+COPY pom.xml mvnw ./
+COPY .mvn .mvn
+RUN ./mvnw -q dependency:go-offline
+COPY src src
+RUN ./mvnw -q package -DskipTests
+
+FROM eclipse-temurin:21-jre
+RUN useradd -r app
+USER app
+COPY --from=build /app/target/*.jar /app.jar
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+ENTRYPOINT ["java", "-jar", "/app.jar"]`,
+        },
+      },
+      {
+        title: 'Add a CI pipeline',
+        body: 'Create a GitHub Actions workflow that runs the tests and builds the image on every push and pull request. Use read-only permissions and keep secrets in the repository secret store.',
+        lessons: ['ci-cd-pipelines', 'terminal-git'],
+        doneWhen: [
+          'A failing test turns the pipeline red',
+          'No credential appears in the workflow file',
+        ],
+      },
+      {
+        title: 'Deploy with health checks',
+        body: 'Deploy the image to a platform of your choice (Kubernetes, Fly.io, Render, Cloud Run). Configure liveness and readiness probes and pass the database URL and JWT secret as environment variables.',
+        lessons: ['kubernetes-basics', 'config-profiles', 'docker-deploy'],
+        doneWhen: [
+          'A new version replaces the old one with no failed requests',
+          'Stopping the database turns readiness red but does not restart the app',
+        ],
+      },
+      {
+        title: 'Load test and write down the limits',
+        body: 'Run a load test (k6, Gatling or `hey`) against the redirect endpoint. Find where latency climbs, then write a short note on the bottleneck and what you would change first.',
+        lessons: ['test-strategy', 'sd-fundamentals', 'design-scale-aws'],
+        doneWhen: [
+          'You have a requests-per-second number and a p95 latency',
+          'The note names one concrete next improvement',
+        ],
+      },
+    ],
+  },
+];
+
+export function findProject(id: string): Project | undefined {
+  return projects.find((project) => project.id === id);
+}

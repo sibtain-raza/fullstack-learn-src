@@ -1,0 +1,58 @@
+export interface GlossaryEntry {
+  term: string;
+  /** Other spellings that should also get a tooltip. */
+  aliases?: string[];
+  definition: string;
+}
+
+/** Short definitions shown on first use in a lesson. Keep each to one or two sentences. */
+export const glossary: GlossaryEntry[] = [
+  { term: 'idempotent', aliases: ['idempotency'], definition: 'Doing it twice has the same effect as doing it once, so a retry is safe.' },
+  { term: 'N+1 problem', aliases: ['N+1'], definition: 'One query loads a list, then one more query runs for every row in it, so 50 rows cost 51 queries.' },
+  { term: 'back pressure', aliases: ['backpressure'], definition: 'A way for a slow consumer to tell a fast producer to slow down, so queues do not grow without limit.' },
+  { term: 'dependency injection', aliases: ['DI'], definition: 'An object receives the things it needs from outside instead of creating them itself.' },
+  { term: 'inversion of control', aliases: ['IoC'], definition: 'The framework creates and wires your objects and calls your code, instead of your code driving everything.' },
+  { term: 'bean', aliases: ['beans'], definition: 'An object whose lifecycle and wiring are managed by the Spring container.' },
+  { term: 'singleton', aliases: ['singletons'], definition: 'One shared instance that serves every request, so it must not hold per-user mutable state.' },
+  { term: 'DTO', aliases: ['DTOs'], definition: 'Data Transfer Object: a plain class shaped for an API request or response, separate from the database entity.' },
+  { term: 'JPA', definition: 'The Java standard for mapping objects to relational tables. Hibernate is the usual implementation.' },
+  { term: 'ORM', definition: 'Object-relational mapper: a library that translates between objects and database rows.' },
+  { term: 'transaction', aliases: ['transactions'], definition: 'A group of database changes that either all succeed or all roll back.' },
+  { term: 'isolation level', aliases: ['isolation levels'], definition: 'How much one transaction can see of another\'s uncommitted or concurrent changes.' },
+  { term: 'optimistic locking', definition: 'Assume conflicts are rare: save with a version number and fail if someone else changed the row first.' },
+  { term: 'index', aliases: ['indexes'], definition: 'A sorted lookup structure that lets the database find rows without scanning the whole table.' },
+  { term: 'sharding', aliases: ['shard', 'shards'], definition: 'Splitting one large dataset across several databases, each holding part of the rows.' },
+  { term: 'replica', aliases: ['replicas', 'read replica'], definition: 'A copy of a database that receives changes from the primary and can serve reads.' },
+  { term: 'CAP theorem', aliases: ['CAP'], definition: 'During a network partition a distributed system must choose between staying consistent and staying available.' },
+  { term: 'eventual consistency', definition: 'Replicas may briefly disagree but converge to the same value if no new writes arrive.' },
+  { term: 'cache stampede', definition: 'Many requests miss at once when a popular key expires and all hit the database together.' },
+  { term: 'cache-aside', definition: 'The application reads the cache first, loads from the database on a miss and then fills the cache.' },
+  { term: 'TTL', definition: 'Time to live: how long a cached value or DNS record may be reused before it expires.' },
+  { term: 'CDN', definition: 'Content delivery network: servers around the world that cache content close to users.' },
+  { term: 'load balancer', aliases: ['load balancers'], definition: 'Spreads incoming requests across several servers and stops sending to unhealthy ones.' },
+  { term: 'reverse proxy', definition: 'A server in front of your app that forwards requests, terminates TLS and can cache or route them.' },
+  { term: 'circuit breaker', definition: 'Stops calling a failing dependency for a while, so failures do not pile up and slow everything down.' },
+  { term: 'rate limiting', aliases: ['rate limit', 'rate limits', 'throttling'], definition: 'Capping how many requests a client may make in a period.' },
+  { term: 'dead-letter queue', aliases: ['DLQ'], definition: 'A holding queue for messages that kept failing, so they do not block the others.' },
+  { term: 'consumer group', definition: 'Consumers that share a topic so that each partition is read by only one of them.' },
+  { term: 'partition', aliases: ['partitions'], definition: 'An ordered slice of a topic or table. Order is guaranteed within one partition only.' },
+  { term: 'outbox pattern', aliases: ['outbox'], definition: 'Write the event to a table in the same transaction as the data, then publish it separately, so neither is lost.' },
+  { term: 'JWT', aliases: ['JWTs'], definition: 'JSON Web Token: a signed token that carries claims such as the user id and an expiry.' },
+  { term: 'OAuth 2', aliases: ['OAuth'], definition: 'A standard for letting an app act on a user\'s behalf without handling their password.' },
+  { term: 'PKCE', definition: 'An extension to the authorization code flow that protects public clients such as browser and mobile apps.' },
+  { term: 'CORS', definition: 'Browser rules that decide which other origins may call your API from JavaScript.' },
+  { term: 'XSS', definition: 'Cross-site scripting: an attacker gets their script to run in your page.' },
+  { term: 'CSRF', definition: 'Cross-site request forgery: another site makes the user\'s browser send a request you did not intend.' },
+  { term: 'SQL injection', definition: 'Input that changes the meaning of a query because it was concatenated into the SQL text.' },
+  { term: 'liveness probe', aliases: ['liveness'], definition: 'A health check that restarts a container when it is stuck.' },
+  { term: 'readiness probe', aliases: ['readiness'], definition: 'A health check that decides whether a container should receive traffic.' },
+  { term: 'garbage collection', aliases: ['GC', 'garbage collector'], definition: 'Automatic freeing of objects the program can no longer reach.' },
+  { term: 'virtual thread', aliases: ['virtual threads'], definition: 'A lightweight Java thread that is cheap to block, so you can have very many of them.' },
+  { term: 'race condition', definition: 'The result depends on the timing of threads, so it changes from run to run.' },
+  { term: 'deadlock', definition: 'Two threads each wait for a lock the other holds, so neither ever continues.' },
+  { term: 'embedding', aliases: ['embeddings'], definition: 'A list of numbers representing meaning, so similar texts are close together.' },
+  { term: 'RAG', definition: 'Retrieval-augmented generation: fetch relevant documents and give them to the model with the question.' },
+  { term: 'hallucination', aliases: ['hallucinate', 'hallucinations'], definition: 'A confident answer from a model that is not true.' },
+  { term: 'prompt injection', definition: 'Text in a page or document that tries to give instructions to the model.' },
+  { term: 'MCP', definition: 'Model Context Protocol: a standard way for AI applications to connect to tools and data.' },
+];

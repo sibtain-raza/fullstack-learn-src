@@ -1,0 +1,632 @@
+import type { QuestionKind, QuizQuestion } from './types';
+
+/** Shorthand for authoring extra questions. */
+export function q(
+  kind: QuestionKind | undefined,
+  question: string,
+  options: string[],
+  answer: number,
+  explanation: string,
+  code?: string,
+): QuizQuestion {
+  return { kind, question, options, answer, explanation, code };
+}
+
+/** Extra questions appended after each lesson's original two. Keyed by lesson id. */
+export const quizFoundations: Record<string, QuizQuestion[]> = {
+  // ---------------------------------------------------------------- Start here
+  'frontend-to-backend': [
+    q(
+      'Which is better',
+      'A cart is kept in a field of a singleton `@Service`, keyed by nothing. Where should a logged-in user\'s cart live instead?',
+      [
+        'In a `static` map so every instance sees it',
+        'In a durable shared store such as a database or Redis, keyed by user',
+        'In a field on the controller, which is faster',
+        'In the browser only, and never on the server',
+      ],
+      1,
+      'Servers run several instances and restart. State must live in something shared and durable, with the user identity arriving on each request.',
+    ),
+    q(
+      'Fill the blank',
+      'The server-side twin of client-side form validation like zod is ______, which runs on every request because you cannot trust the browser.',
+      ['Bean Validation (`@NotBlank`, `@Size`)', 'CSS `:invalid`', 'a `try/catch`', 'the build tool'],
+      0,
+      'Client validation is a convenience. The server must validate anyway, because requests can come from curl or a script.',
+    ),
+    q(
+      'Which is better',
+      'In the frontend you rarely think about two users acting at the same instant. What new problem does the backend add?',
+      [
+        'Garbage collection of the DOM',
+        'Concurrent requests touching shared data',
+        'CSS specificity',
+        'Hydration mismatches',
+      ],
+      1,
+      'Many requests run at once on one JVM. Shared mutable state and database rows need locking, transactions or immutability.',
+    ),
+  ],
+  'http-web': [
+    q(
+      'Which is better',
+      'A client sends `GET /orders/9` with no `Authorization` header to a protected endpoint. Which status is correct?',
+      ['200', '401', '404', '500'],
+      1,
+      '401 means the caller is not authenticated. 403 means authenticated but not allowed.',
+    ),
+    q(
+      'Which is better',
+      'Which method is safe to retry automatically because repeating it has the same effect as doing it once?',
+      ['`POST /payments`', '`PUT /orders/9` with the full body', '`PATCH` that appends to a list', 'None of them'],
+      1,
+      '`PUT` replaces the resource with the given state, so repeating it is idempotent. `POST` normally is not.',
+    ),
+    q(
+      'Fill the blank',
+      'A response with status ______ means the request was well-formed but failed validation, so the client should fix its input and not retry unchanged.',
+      ['`500`', '`422` (or `400`)', '`302`', '`204`'],
+      1,
+      '4xx means the client is at fault. 5xx means the server failed and a retry might work.',
+    ),
+  ],
+  'internet-dns-hosting': [
+    q(
+      'Which is better',
+      'You point `api.example.com` at a new server but some users still hit the old one for an hour. What is the most likely cause?',
+      ['The TLS certificate', 'Resolvers cached the old record until its TTL expired', 'CORS', 'The database'],
+      1,
+      'DNS answers are cached for the record\'s TTL, which is why you lower the TTL before a planned move.',
+    ),
+    q(
+      'Fill the blank',
+      'An ______ record maps a name directly to an IPv4 address, while a CNAME maps it to another name.',
+      ['A', 'MX', 'TXT', 'NS'],
+      0,
+      'A holds IPv4, AAAA holds IPv6, CNAME aliases to another name, MX routes mail.',
+    ),
+    q(
+      'Which is better',
+      'Where should a static single-page frontend usually be served from?',
+      [
+        'The same Spring Boot instance that handles database writes, always',
+        'A CDN or static host, with the API on a separate origin or path',
+        'The user\'s browser cache only',
+        'A Kafka topic',
+      ],
+      1,
+      'Static assets are cheap to cache at the edge. Keeping them off the API servers frees those for dynamic work.',
+    ),
+  ],
+  'terminal-git': [
+    q(
+      'Predict the output',
+      'What does the final command print?',
+      ['`0`', '`1`', '`ok`', 'nothing'],
+      1,
+      '`grep -q` finds no match, so it exits non-zero (1). `$?` holds the exit code of the previous command.',
+      'echo "hello" > f.txt\ngrep -q "world" f.txt\necho $?',
+    ),
+    q(
+      'Which is better',
+      'You committed a secret key by mistake and pushed it. What is the right first step?',
+      [
+        'Delete the file in a new commit and move on',
+        'Rotate the key, since it is already exposed, then clean history if needed',
+        'Force-push and hope nobody cloned it',
+        'Rename the file',
+      ],
+      1,
+      'Anything pushed must be treated as leaked. Revoking and rotating the credential is the real fix.',
+    ),
+    q(
+      'Fill the blank',
+      'Configuration such as database passwords belongs in ______, not in the repository.',
+      ['environment variables or a secret store', 'a README', 'a comment', 'the `pom.xml`'],
+      0,
+      'Secrets injected at runtime stay out of version control and can differ per environment.',
+    ),
+  ],
+  'first-spring-app': [
+    q(
+      'Spot the bug',
+      'A developer calls `GET /hello` but gets a 404. What is missing?',
+      [
+        'A `@GetMapping` on the method',
+        'A `static` modifier',
+        'A `throws` clause',
+        'A second constructor',
+      ],
+      0,
+      'Without a mapping annotation Spring does not know which URL and method the handler serves.',
+      '@RestController\nclass HelloController {\n    String hello() {\n        return "hi";\n    }\n}',
+    ),
+    q(
+      'Which is better',
+      'Which is the right way to change the server port without editing code?',
+      [
+        'Set `server.port` in `application.properties` or the environment',
+        'Recompile with a different `main`',
+        'Edit the JDK',
+        'Add a `@Port` annotation',
+      ],
+      0,
+      'Spring Boot externalises configuration, so the same jar can run on different ports per environment.',
+    ),
+    q(
+      'Fill the blank',
+      'The single annotation that enables auto-configuration, component scanning and configuration on the main class is `@______`.',
+      ['SpringBootApplication', 'Component', 'Bean', 'Configuration only'],
+      0,
+      '`@SpringBootApplication` combines `@Configuration`, `@EnableAutoConfiguration` and `@ComponentScan`.',
+    ),
+  ],
+
+  // ---------------------------------------------------------------- Java
+  'jvm-toolchain': [
+    q(
+      'Which is better',
+      'You need only to run an app. Which is the minimum you need installed?',
+      ['A JRE or a JDK (runtime)', 'Only Maven', 'Only `javac`', 'A Spring license'],
+      0,
+      'Running needs a Java runtime. Compiling needs the JDK, which includes the compiler.',
+    ),
+    q(
+      'Fill the blank',
+      'Java source compiles to ______, which the JVM loads and runs.',
+      ['bytecode in `.class` files', 'machine code only for your CPU', 'JavaScript', 'SQL'],
+      0,
+      'Bytecode is portable across operating systems. The JVM and JIT turn it into machine code at runtime.',
+    ),
+    q(
+      'Which is better',
+      'A jar built on JDK 21 is run on a Java 17 runtime and fails with `UnsupportedClassVersionError`. Why?',
+      [
+        'Bytecode compiled for a newer version cannot run on an older JVM',
+        'Maven is out of date',
+        'The jar is too large',
+        'Port 8080 is busy',
+      ],
+      0,
+      'Class files record their version. Older JVMs refuse newer class files. Use `--release 17` to target older runtimes.',
+    ),
+  ],
+  'types-control-flow': [
+    q(
+      'Predict the output',
+      'What does comparing the two strings with `==` print?',
+      ['`true`', '`false`', 'It does not compile', '`null`'],
+      1,
+      '`==` compares references for `new String`, not contents. Use `.equals` to compare text.',
+      'String a = new String("hi");\nString b = new String("hi");\nSystem.out.println(a == b);',
+    ),
+    q(
+      'Predict the output',
+      'What does adding these two doubles print?',
+      ['`0.3`', '`0.30000000000000004`', '`0`', '`0.30`'],
+      1,
+      'Binary floating point cannot represent 0.1 and 0.2 exactly. Use `BigDecimal` for money.',
+      'System.out.println(0.1 + 0.2);',
+    ),
+    q(
+      'Which is better',
+      'Which type should represent a price in currency?',
+      ['`double`', '`float`', '`BigDecimal` (or integer minor units)', '`char`'],
+      2,
+      'Floating point rounds. `BigDecimal` or integer cents is exact.',
+    ),
+  ],
+  'oop-interfaces': [
+    q(
+      'Predict the output',
+      'What does this print?',
+      ['`Point[x=1, y=2]`', '`Point@1b2c`', 'It does not compile', '`1,2`'],
+      0,
+      'A record generates `toString`, `equals`, `hashCode` and accessors for you.',
+      'record Point(int x, int y) {}\nSystem.out.println(new Point(1, 2));',
+    ),
+    q(
+      'Spot the bug',
+      'Two `Money` objects with equal fields are not treated as the same key in a `HashMap`. What is the likely cause?',
+      [
+        '`equals` was overridden without `hashCode`',
+        'The class is `final`',
+        'The map is generic',
+        'The fields are private',
+      ],
+      0,
+      'Equal objects must produce equal hash codes or hash-based collections will not find them. Records handle this for you.',
+    ),
+    q(
+      'Which is better',
+      'You want several unrelated classes to promise the same behaviour. Which tool fits?',
+      ['An interface', 'A `static` field', 'A deeper inheritance chain', 'A `final` constant'],
+      0,
+      'Interfaces describe a capability without forcing a class hierarchy. Prefer composition over inheritance.',
+    ),
+  ],
+  'collections-generics': [
+    q(
+      'Predict the output',
+      'What does this print?',
+      ['`[1, 2, 3]`', '`[3, 2, 1]`', '`[1, 3, 2]`', 'an `UnsupportedOperationException`'],
+      0,
+      '`TreeSet` keeps elements sorted and removes duplicates.',
+      'var s = new java.util.TreeSet<Integer>();\ns.add(3); s.add(1); s.add(2); s.add(1);\nSystem.out.println(s);',
+    ),
+    q(
+      'Spot the bug',
+      'This throws at runtime. Why?',
+      [
+        '`List.of` returns an immutable list, so `add` is unsupported',
+        '`String` cannot be added to a list',
+        'The list is generic',
+        'The list is not sorted',
+      ],
+      0,
+      '`List.of` and `Collectors.toUnmodifiableList` give immutable lists. Copy into an `ArrayList` if you need to modify.',
+      'var names = java.util.List.of("a", "b");\nnames.add("c");',
+    ),
+    q(
+      'Which is better',
+      'You need fast lookup by key where the order does not matter. Which structure?',
+      ['`HashMap`', '`LinkedList`', '`ArrayList` searched with a loop', '`Stack`'],
+      0,
+      '`HashMap` gives average O(1) get and put. A list search is O(n).',
+    ),
+  ],
+  'exceptions-resources': [
+    q(
+      'Predict the output',
+      'What does this print?',
+      ['`try finally`', '`try`', '`finally`', '`finally try`'],
+      0,
+      '`finally` always runs after the `try` block, even when the block returns.',
+      'static String f() {\n    try { System.out.print("try "); return "x"; }\n    finally { System.out.print("finally"); }\n}\nf();',
+    ),
+    q(
+      'Spot the bug',
+      'What is wrong with this catch block?',
+      [
+        'It swallows the error, so failures vanish silently',
+        'It uses a checked exception',
+        'It is too short',
+        'It needs `throws`',
+      ],
+      0,
+      'An empty catch hides the cause. Log it or rethrow with context.',
+      'try {\n    chargeCard();\n} catch (Exception e) {\n}',
+    ),
+    q(
+      'Which is better',
+      'Which exception style is the healthier default for application errors?',
+      [
+        'Unchecked exceptions with clear types and messages',
+        'Catch `Throwable` everywhere',
+        'Return `null` and a magic number',
+        'Call `System.exit`',
+      ],
+      0,
+      'Unchecked, specific exceptions keep signatures clean and let one handler map them to responses.',
+    ),
+  ],
+  'streams-lambdas': [
+    q(
+      'Predict the output',
+      'What does this print?',
+      ['`[4, 16]`', '`[1, 4, 9, 16]`', '`[2, 4]`', '`[16, 4]`'],
+      0,
+      'The filter keeps 2 and 4, then `map` squares them.',
+      'System.out.println(\n  java.util.stream.Stream.of(1, 2, 3, 4)\n    .filter(n -> n % 2 == 0)\n    .map(n -> n * n)\n    .toList());',
+    ),
+    q(
+      'Spot the bug',
+      'Nothing is printed. Why?',
+      [
+        'There is no terminal operation, so the stream never runs',
+        '`peek` cannot print',
+        'The list is empty',
+        'Streams only run in parallel',
+      ],
+      0,
+      'Intermediate operations are lazy. Add a terminal operation such as `toList()` or `forEach`.',
+      'list.stream().peek(System.out::println).map(String::trim);',
+    ),
+    q(
+      'Which is better',
+      'Which `Optional` use is best when a default is cheap to compute?',
+      ['`opt.orElse(0)`', '`opt.get()`', '`opt.isPresent() ? opt.get() : 0`', 'Returning `null`'],
+      0,
+      '`orElse` states the intent directly. Use `orElseGet` when the default is expensive.',
+    ),
+  ],
+  'java-time': [
+    q(
+      'Which is better',
+      'Which type represents "9:00 on 5 May in Berlin" including daylight saving rules?',
+      ['`ZonedDateTime`', '`Instant`', '`LocalDate`', '`long` milliseconds'],
+      0,
+      '`ZonedDateTime` has a zone, so it knows about offsets and DST. `Instant` is a point on the global timeline only.',
+    ),
+    q(
+      'Fill the blank',
+      'To store a timestamp in a database, convert the time to ______ and store it as UTC.',
+      ['`Instant`', '`LocalDateTime` in local time', 'a formatted `String`', '`Period`'],
+      0,
+      'Store `Instant`/UTC and convert to the user\'s zone only for display.',
+    ),
+    q(
+      'Spot the bug',
+      'Users in different countries see this event on different days. What is wrong?',
+      [
+        'A `LocalDateTime` has no zone, so the instant it means is ambiguous',
+        'The event uses `Instant`',
+        'The database is too fast',
+        'Java has no dates',
+      ],
+      0,
+      'A `LocalDateTime` is a wall-clock reading only. Combine it with a zone or use `Instant`.',
+    ),
+  ],
+  concurrency: [
+    q(
+      'Which is better',
+      'Many tasks mostly wait on network calls. Which approach scales cheaply?',
+      [
+        'Virtual threads, one per task',
+        'One platform thread per task, thousands of them',
+        '`synchronized` on everything',
+        '`Thread.sleep` loops',
+      ],
+      0,
+      'Virtual threads park cheaply while blocked, so blocking-style code scales.',
+    ),
+    q(
+      'Spot the bug',
+      'Two threads call `increment` many times, but the final count is too low. What fixes it?',
+      [
+        'Use `AtomicInteger` or synchronise the update',
+        'Make the field `private`',
+        'Rename the method',
+        'Add a `finally` block',
+      ],
+      0,
+      '`count++` is a read, add and write. Atomic classes or locks make it one indivisible step.',
+      'private int count;\nvoid increment() { count++; }',
+    ),
+    q(
+      'Fill the blank',
+      'A ______ happens when two threads each hold a lock the other needs, so neither can proceed.',
+      ['deadlock', 'race condition', 'memory leak', 'cache miss'],
+      0,
+      'Acquire locks in a consistent order, or avoid nested locks, to prevent deadlock.',
+    ),
+  ],
+  'jvm-memory-gc': [
+    q(
+      'Which is better',
+      'Heap usage climbs steadily after every full GC until `OutOfMemoryError`. What is the likely cause?',
+      [
+        'Objects stay reachable, such as a growing static cache',
+        'The garbage collector is too fast',
+        'The JIT is disabled',
+        'Too many comments in code',
+      ],
+      0,
+      'GC only frees unreachable objects. A map that never evicts keeps everything reachable.',
+    ),
+    q(
+      'Fill the blank',
+      'To inspect what is filling the heap you capture a ______ and open it in an analyser.',
+      ['heap dump', 'thread name', 'class diagram', 'stack trace of the build'],
+      0,
+      'Heap dumps show object counts and the references that keep them alive.',
+    ),
+    q(
+      'Which is better',
+      'Latency spikes appear as regular stop-the-world pauses. What should you check first?',
+      ['GC logs and pause times', 'The CSS bundle', 'Git history', 'The DNS TTL'],
+      0,
+      'GC logs show how often and how long collections pause the application.',
+    ),
+  ],
+
+  // ---------------------------------------------------------------- Build tools
+  'maven-gradle': [
+    q(
+      'Which is better',
+      'Two libraries pull in different versions of the same transitive dependency. What do you do?',
+      [
+        'Inspect the dependency tree and pin one version through dependency management',
+        'Delete the `.m2` folder and hope',
+        'Copy the jars by hand',
+        'Add both and let the JVM choose randomly',
+      ],
+      0,
+      'Show the tree (`mvn dependency:tree` or `gradle dependencies`) and manage the version centrally.',
+    ),
+    q(
+      'Fill the blank',
+      'A dependency with scope ______ is needed only to compile and run tests, so it is not shipped in the jar.',
+      ['`test`', '`compile`', '`runtime`', '`system`'],
+      0,
+      'Test scope keeps JUnit and similar libraries out of the production artifact.',
+    ),
+    q(
+      'Which is better',
+      'Why commit the Maven or Gradle wrapper (`mvnw`, `gradlew`)?',
+      [
+        'Everyone and CI build with the same tool version',
+        'It makes the build faster',
+        'It replaces the JDK',
+        'It encrypts the code',
+      ],
+      0,
+      'The wrapper downloads the exact build tool version, so builds are reproducible.',
+    ),
+  ],
+  'project-structure': [
+    q(
+      'Which is better',
+      'Which dependency direction keeps layers healthy?',
+      [
+        'Controller → service → repository',
+        'Repository → controller → service',
+        'Service → controller',
+        'Every layer depends on every other',
+      ],
+      0,
+      'Dependencies should point inward. Lower layers know nothing about HTTP.',
+    ),
+    q(
+      'Spot the bug',
+      'Changing a database column now breaks the public API. What design flaw caused it?',
+      [
+        'The entity is returned directly as the response, with no DTO',
+        'The service uses constructor injection',
+        'The controller is stateless',
+        'Packages are named in lowercase',
+      ],
+      0,
+      'DTOs decouple the API contract from persistence. Entities should not cross the controller boundary.',
+    ),
+    q(
+      'Which is better',
+      'Where should business rules such as "an order cannot ship unpaid" live?',
+      ['In the service or domain layer', 'In the controller', 'In the SQL view only', 'In the JSON mapper'],
+      0,
+      'Rules in the service are reusable and testable without HTTP.',
+    ),
+  ],
+
+  // ---------------------------------------------------------------- Spring Boot
+  'di-ioc': [
+    q(
+      'Spot the bug',
+      'Spring fails at startup with `NoSuchBeanDefinitionException` for `PaymentGateway`. What is the most likely cause?',
+      [
+        'No bean of that type exists, since the class lacks `@Component` or a `@Bean` method',
+        'The port is in use',
+        'The class has too many methods',
+        'It is in a `test` package',
+      ],
+      0,
+      'A dependency can only be injected if the container manages a bean of that type.',
+      '@Service\nclass CheckoutService {\n    CheckoutService(PaymentGateway gateway) {}\n}',
+    ),
+    q(
+      'Which is better',
+      'Two beans implement `Notifier`. How do you tell Spring which to inject?',
+      ['`@Primary` or `@Qualifier`', 'Rename the interface', 'Add `static`', 'Use two `@SpringBootApplication` classes'],
+      0,
+      'Qualifiers select by name, while `@Primary` sets the default.',
+    ),
+    q(
+      'Which is better',
+      'A singleton bean keeps a mutable `List` field that requests append to. What goes wrong?',
+      [
+        'Requests share it concurrently, causing data races and leaks across users',
+        'Nothing, singletons are per request',
+        'Spring clones the list for each call',
+        'The list is cleared on every call',
+      ],
+      0,
+      'One singleton instance serves every request. Keep beans stateless or protect shared state.',
+    ),
+  ],
+  'rest-api': [
+    q(
+      'Which is better',
+      'Which status should a `DELETE /orders/9` return when it succeeds and has no body?',
+      ['`204 No Content`', '`201 Created`', '`302 Found`', '`418`'],
+      0,
+      '204 says it worked and there is nothing to return.',
+    ),
+    q(
+      'Which is better',
+      'A client requests `GET /orders/9` and the order does not exist. Which is correct?',
+      ['`404`', '`200` with an empty body', '`500`', '`301`'],
+      0,
+      'Use 404 for missing resources. 500 would blame the server for a client mistake.',
+    ),
+    q(
+      'Which is better',
+      'How should a list endpoint support large tables?',
+      [
+        'Pagination with a capped page size',
+        'Return every row as one JSON array',
+        'Return only the first 5 rows, always',
+        'Add a retry header',
+      ],
+      0,
+      'Unbounded responses hurt memory and latency. Page, and cap the maximum size.',
+    ),
+  ],
+  'validation-errors': [
+    q(
+      'Which is better',
+      'Where do you add `@Valid` so a request body is validated?',
+      [
+        'On the `@RequestBody` parameter',
+        'On the class name',
+        'On `main`',
+        'On the database column',
+      ],
+      0,
+      '`@Valid` on the argument triggers validation of the annotated fields.',
+    ),
+    q(
+      'Fill the blank',
+      'A validation failure should return status ______ with a body listing the invalid fields.',
+      ['`400`', '`200`', '`500`', '`304`'],
+      0,
+      'A 400 (or 422) tells the client its input needs fixing.',
+    ),
+    q(
+      'Which is better',
+      'Why use one `@RestControllerAdvice` for exceptions?',
+      [
+        'Every error uses the same consistent response shape',
+        'It speeds up the database',
+        'It removes the need for tests',
+        'It disables validation',
+      ],
+      0,
+      'A central handler keeps error contracts consistent and removes try/catch noise from controllers.',
+    ),
+  ],
+  'config-profiles': [
+    q(
+      'Which is better',
+      'Where should a production database password come from?',
+      [
+        'An environment variable or secret manager injected at runtime',
+        '`application.properties` committed to git',
+        'A comment in the code',
+        'The README',
+      ],
+      0,
+      'Secrets stay out of the repository and are supplied per environment.',
+    ),
+    q(
+      'Which is better',
+      'What is a profile used for?',
+      [
+        'Switching configuration per environment, such as `dev` and `prod`',
+        'Storing user photos',
+        'Compiling faster',
+        'Hiding endpoints from the browser',
+      ],
+      0,
+      'Profiles group settings and beans that apply only in a given environment.',
+    ),
+    q(
+      'Which is better',
+      'Which probe tells Kubernetes to restart a hung container?',
+      ['Liveness', 'Readiness', 'Startup banner', 'Metrics'],
+      0,
+      'A failing liveness probe means the process is stuck, so it is restarted. Readiness only removes it from traffic.',
+    ),
+  ],
+};
