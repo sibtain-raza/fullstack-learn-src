@@ -13,6 +13,10 @@ import { authMethods } from './apis/auth-methods';
 import { realtimeData } from './apis/realtime-data';
 import { webSecurity } from './apis/web-security';
 import { webServersProxies } from './apis/web-servers-proxies';
+import { integrationTestcontainers } from './testing/integration-testcontainers';
+import { mockmvcSlices } from './testing/mockmvc-slices';
+import { testStrategy } from './testing/test-strategy';
+import { unitJunit } from './testing/unit-junit';
 import { mavenGradle } from './build/maven-gradle';
 import { projectStructure } from './build/project-structure';
 import { collectionsGenerics } from './java/collections-generics';
@@ -68,6 +72,7 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     migrations,
   ],
   apis: [apiStyles, authMethods, webServersProxies, webSecurity, realtimeData],
+  testing: [unitJunit, mockmvcSlices, integrationTestcontainers, testStrategy],
   build: [mavenGradle, projectStructure],
   spring: [diIoc, restApi, validationErrors, configProfiles, springTroubleshooting],
 };
