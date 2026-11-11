@@ -1,4 +1,13 @@
 import type { LessonSource } from '../types';
+import { entityMapping } from './data/entity-mapping';
+import { jpaFetching } from './data/jpa-fetching';
+import { jpaPersistenceContext } from './data/jpa-n-plus-one';
+import { migrations } from './data/migrations';
+import { nosqlDatabases } from './data/nosql-databases';
+import { scalingDatabases } from './data/scaling-databases';
+import { sqlIndexes } from './data/sql-indexes';
+import { transactionIsolationLocking } from './data/transaction-isolation-locking';
+import { transactions } from './data/transactions';
 import { mavenGradle } from './build/maven-gradle';
 import { projectStructure } from './build/project-structure';
 import { collectionsGenerics } from './java/collections-generics';
@@ -41,6 +50,17 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     concurrency,
     concurrencyExecutors,
     jvmMemoryGc,
+  ],
+  data: [
+    sqlIndexes,
+    entityMapping,
+    jpaPersistenceContext,
+    jpaFetching,
+    transactions,
+    transactionIsolationLocking,
+    nosqlDatabases,
+    scalingDatabases,
+    migrations,
   ],
   build: [mavenGradle, projectStructure],
   spring: [diIoc, restApi, validationErrors, configProfiles, springTroubleshooting],

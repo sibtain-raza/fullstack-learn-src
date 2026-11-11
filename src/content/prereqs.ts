@@ -20,6 +20,8 @@ export const prerequisites: Record<string, string[]> = {
   'entity-mapping': ['sql-indexes', 'di-ioc'],
   'jpa-n-plus-one': ['entity-mapping'],
   transactions: ['sql-indexes', 'jpa-n-plus-one'],
+  'jpa-fetching': ['jpa-n-plus-one'],
+  'transaction-isolation-locking': ['transactions', 'concurrency'],
   'scaling-databases': ['sql-indexes', 'transactions'],
   migrations: ['sql-indexes'],
   'auth-methods': ['http-web'],
