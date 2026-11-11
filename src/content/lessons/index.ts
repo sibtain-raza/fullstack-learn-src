@@ -1,4 +1,6 @@
 import type { LessonSource } from '../types';
+import { mavenGradle } from './build/maven-gradle';
+import { projectStructure } from './build/project-structure';
 import { collectionsGenerics } from './java/collections-generics';
 import { concurrency } from './java/concurrency';
 import { concurrencyExecutors } from './java/concurrency-executors';
@@ -10,6 +12,11 @@ import { jvmToolchain } from './java/jvm-toolchain';
 import { oopInterfaces } from './java/oop-interfaces';
 import { streamsLambdas } from './java/streams-lambdas';
 import { typesControlFlow } from './java/types-control-flow';
+import { configProfiles } from './spring/config-profiles';
+import { diIoc } from './spring/di-ioc';
+import { restApi } from './spring/rest-api';
+import { springTroubleshooting } from './spring/spring-troubleshooting';
+import { validationErrors } from './spring/validation-errors';
 import { firstSpringApp } from './start/first-spring-app';
 import { frontendToBackend } from './start/frontend-to-backend';
 import { httpWeb } from './start/http-web';
@@ -35,4 +42,6 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     concurrencyExecutors,
     jvmMemoryGc,
   ],
+  build: [mavenGradle, projectStructure],
+  spring: [diIoc, restApi, validationErrors, configProfiles, springTroubleshooting],
 };

@@ -16,6 +16,7 @@ export const prerequisites: Record<string, string[]> = {
   'rest-api': ['first-spring-app', 'http-web'],
   'validation-errors': ['rest-api'],
   'config-profiles': ['first-spring-app'],
+  'spring-troubleshooting': ['di-ioc', 'config-profiles', 'debugging-java'],
   'entity-mapping': ['sql-indexes', 'di-ioc'],
   'jpa-n-plus-one': ['entity-mapping'],
   transactions: ['sql-indexes', 'jpa-n-plus-one'],
