@@ -27,6 +27,8 @@ import { messagingKafka } from './production/messaging-kafka';
 import { observability } from './production/observability';
 import { searchEngines } from './production/search-engines';
 import { securityJwt } from './production/security-jwt';
+import { architecturePatterns } from './architecture/architecture-patterns';
+import { buildingForScale } from './architecture/building-for-scale';
 import { mavenGradle } from './build/maven-gradle';
 import { projectStructure } from './build/project-structure';
 import { collectionsGenerics } from './java/collections-generics';
@@ -95,6 +97,7 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     kubernetesBasics,
     ciCdPipelines,
   ],
+  architecture: [architecturePatterns, buildingForScale],
   build: [mavenGradle, projectStructure],
   spring: [diIoc, restApi, validationErrors, configProfiles, springTroubleshooting],
 };
