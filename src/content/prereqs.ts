@@ -32,6 +32,7 @@ export const prerequisites: Record<string, string[]> = {
   caching: ['sql-indexes', 'rest-api'],
   'messaging-kafka': ['concurrency', 'transactions'],
   'message-brokers': ['messaging-kafka'],
+  'kafka-delivery': ['messaging-kafka', 'transactions'],
   'kubernetes-basics': ['docker-deploy'],
   'ci-cd-pipelines': ['terminal-git', 'docker-deploy'],
   consistency: ['sd-fundamentals', 'scaling-databases'],

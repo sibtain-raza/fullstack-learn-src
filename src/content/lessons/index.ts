@@ -17,6 +17,16 @@ import { integrationTestcontainers } from './testing/integration-testcontainers'
 import { mockmvcSlices } from './testing/mockmvc-slices';
 import { testStrategy } from './testing/test-strategy';
 import { unitJunit } from './testing/unit-junit';
+import { caching } from './production/caching';
+import { ciCdPipelines } from './production/ci-cd-pipelines';
+import { dockerDeploy } from './production/docker-deploy';
+import { kafkaDelivery } from './production/kafka-delivery';
+import { kubernetesBasics } from './production/kubernetes-basics';
+import { messageBrokers } from './production/message-brokers';
+import { messagingKafka } from './production/messaging-kafka';
+import { observability } from './production/observability';
+import { searchEngines } from './production/search-engines';
+import { securityJwt } from './production/security-jwt';
 import { mavenGradle } from './build/maven-gradle';
 import { projectStructure } from './build/project-structure';
 import { collectionsGenerics } from './java/collections-generics';
@@ -73,6 +83,18 @@ export const migratedTracks: Record<string, LessonSource[]> = {
   ],
   apis: [apiStyles, authMethods, webServersProxies, webSecurity, realtimeData],
   testing: [unitJunit, mockmvcSlices, integrationTestcontainers, testStrategy],
+  production: [
+    securityJwt,
+    caching,
+    messagingKafka,
+    kafkaDelivery,
+    messageBrokers,
+    searchEngines,
+    observability,
+    dockerDeploy,
+    kubernetesBasics,
+    ciCdPipelines,
+  ],
   build: [mavenGradle, projectStructure],
   spring: [diIoc, restApi, validationErrors, configProfiles, springTroubleshooting],
 };
