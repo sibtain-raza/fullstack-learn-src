@@ -1,4 +1,23 @@
 import type { LessonSource } from '../types';
+import { sdInterviewMethod } from './design/sd-interview-method';
+import { sdFundamentals } from './design/sd-fundamentals';
+import { scalingLoadBalancing } from './design/scaling-load-balancing';
+import { sdEdgeLayer } from './design/sd-edge-layer';
+import { cachePatterns } from './design/cache-patterns';
+import { asyncCommunication } from './design/async-communication';
+import { consistency } from './design/consistency';
+import { partitioningIdempotency } from './design/partitioning-idempotency';
+import { resilience } from './design/resilience';
+import { oodLruCache } from './design/ood-lru-cache';
+import { designUrlShortener } from './design/design-url-shortener';
+import { designPastebin } from './design/design-pastebin';
+import { designTwitterTimeline } from './design/design-twitter-timeline';
+import { designWebCrawler } from './design/design-web-crawler';
+import { designMint } from './design/design-mint';
+import { designSocialGraph } from './design/design-social-graph';
+import { designQueryCache } from './design/design-query-cache';
+import { designSalesRank } from './design/design-sales-rank';
+import { designScaleAws } from './design/design-scale-aws';
 import { entityMapping } from './data/entity-mapping';
 import { jpaFetching } from './data/jpa-fetching';
 import { jpaPersistenceContext } from './data/jpa-n-plus-one';
@@ -98,6 +117,27 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     ciCdPipelines,
   ],
   architecture: [architecturePatterns, buildingForScale],
+  design: [
+    sdInterviewMethod,
+    sdFundamentals,
+    scalingLoadBalancing,
+    sdEdgeLayer,
+    cachePatterns,
+    asyncCommunication,
+    consistency,
+    partitioningIdempotency,
+    resilience,
+    oodLruCache,
+    designUrlShortener,
+    designPastebin,
+    designTwitterTimeline,
+    designWebCrawler,
+    designMint,
+    designSocialGraph,
+    designQueryCache,
+    designSalesRank,
+    designScaleAws,
+  ],
   build: [mavenGradle, projectStructure],
   spring: [diIoc, restApi, validationErrors, configProfiles, springTroubleshooting],
 };
