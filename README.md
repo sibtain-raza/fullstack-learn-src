@@ -25,8 +25,8 @@ Written for a frontend developer moving to full stack (or a Java beginner): the 
 | 07 | Production backend | JWT auth, Redis caching, Kafka, RabbitMQ & task queues, Elasticsearch, observability, containers & deploys, Kubernetes, CI/CD |
 | 08 | Architecture & resilience | Monolith/microservices/serverless/twelve-factor, load shifting, throttling & graceful degradation |
 | 09 | System design | Interview method & estimation, performance & availability, edge layer, cache patterns, async & communication, consistency/CAP, partitioning & idempotency, resilience, OOD (LRU cache, parking lot), and nine worked designs: URL shortener, Pastebin, social timeline, web crawler, Mint, social graph, search query cache, sales rank, scaling on AWS |
-| 11 | AWS hands-on (needs Docker) | Local AWS emulator setup and S3, SQS queues with dead letters, SNS fan-out, DynamoDB design and optimistic locking, Secrets Manager and Parameter Store |
 | 10 | AI for backend engineers | How LLMs work & RAG, calling an LLM from Spring (streaming, structured output, tools), AI-assisted coding, agents & MCP |
+| 11 | AWS hands-on (needs Docker) | Local AWS emulator setup and S3, SQS queues with dead letters, SNS fan-out, DynamoDB design and optimistic locking, Secrets Manager and Parameter Store |
 
 Each lesson has objectives, a mental model, a step-by-step walkthrough of one worked example, a failure demo, callouts, takeaways, five quiz questions (at least one with code), three recall cards, an exercise with progressive hints and a reveal-able solution, and a lab. The system design lessons also have a **design it yourself first** prompt: the worked design stays folded until you have written your own sketch. Twelve lessons include step-through architecture diagrams.
 
