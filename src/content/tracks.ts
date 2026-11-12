@@ -111,5 +111,15 @@ export const trackMeta: Omit<Track, 'lessons'>[] = [
     "requires": [
       "spring"
     ]
+  },
+  {
+    "id": "aws",
+    "title": "AWS hands-on",
+    "kicker": "Track 11 · needs Docker",
+    "description": "S3, SQS, SNS, DynamoDB and secrets, practised against a local AWS emulator (Floci) so you can break things for free. The labs use the real AWS SDK, so the code carries over to a real account.",
+    "accent": "teal",
+    "requires": [
+      "spring"
+    ]
   }
 ];

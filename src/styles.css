@@ -3262,3 +3262,12 @@ strong.hl {
 @media (max-width: 720px) {
   .roadmap-milestone a { margin-left: 0; }
 }
+
+.lab-needs {
+  margin: 0.75rem 0;
+  padding: 0.65rem 0.85rem;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-radius: 6px;
+  font-size: 0.95em;
+}

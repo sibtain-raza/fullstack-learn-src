@@ -22,6 +22,11 @@ import { llmBasicsRag } from './ai/llm-basics-rag';
 import { llmApiSpring } from './ai/llm-api-spring';
 import { aiAssistedCoding } from './ai/ai-assisted-coding';
 import { agentsMcp } from './ai/agents-mcp';
+import { awsS3 } from './aws/aws-s3';
+import { awsSqsDlq } from './aws/aws-sqs-dlq';
+import { awsSnsFanout } from './aws/aws-sns-fanout';
+import { awsDynamodb } from './aws/aws-dynamodb';
+import { awsSecretsConfig } from './aws/aws-secrets-config';
 import { entityMapping } from './data/entity-mapping';
 import { jpaFetching } from './data/jpa-fetching';
 import { jpaPersistenceContext } from './data/jpa-n-plus-one';
@@ -122,6 +127,7 @@ export const migratedTracks: Record<string, LessonSource[]> = {
   ],
   architecture: [architecturePatterns, buildingForScale],
   ai: [llmBasicsRag, llmApiSpring, aiAssistedCoding, agentsMcp],
+  aws: [awsS3, awsSqsDlq, awsSnsFanout, awsDynamodb, awsSecretsConfig],
   design: [
     sdInterviewMethod,
     sdFundamentals,

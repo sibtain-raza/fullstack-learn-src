@@ -158,6 +158,7 @@ export const roadmapCoverage: CoverageGroup[] = [
     topics: [
       { topic: 'Kafka', lessons: ['messaging-kafka'] },
       { topic: 'RabbitMQ', lessons: ['message-brokers'] },
+      { topic: 'Managed queues and topics on AWS (SQS, SNS)', lessons: ['aws-sqs-dlq', 'aws-sns-fanout'] },
     ],
   },
   {
@@ -172,7 +173,7 @@ export const roadmapCoverage: CoverageGroup[] = [
     title: 'Scaling databases and NoSQL',
     topics: [
       { topic: 'Scaling databases', lessons: ['scaling-databases'] },
-      { topic: 'NoSQL: Redis, MongoDB, DynamoDB, Cassandra, Neo4j and others', lessons: ['nosql-databases'] },
+      { topic: 'NoSQL: Redis, MongoDB, DynamoDB, Cassandra, Neo4j and others', lessons: ['nosql-databases', 'aws-dynamodb'] },
     ],
   },
   {
@@ -263,7 +264,7 @@ export const primerCoverage: CoverageGroup[] = [
       { topic: 'Data structures for a social network', lessons: ['design-social-graph'] },
       { topic: 'Key-value store for a search engine', lessons: ['design-query-cache'] },
       { topic: 'Amazon sales rank by category', lessons: ['design-sales-rank'] },
-      { topic: 'Scale to millions of users on AWS', lessons: ['design-scale-aws'] },
+      { topic: 'Scale to millions of users on AWS', lessons: ['design-scale-aws', 'aws-s3'] },
     ],
   },
   {

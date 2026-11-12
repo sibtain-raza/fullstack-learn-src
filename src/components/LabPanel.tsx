@@ -52,6 +52,12 @@ export function LabPanel({ lessonId, lab }: { lessonId: string; lab: Lab }) {
             code: `./lab ${lessonId}            # run this lesson's tests\n# code:  ${lab.module}/src/main/java/labs/${folder}/\n# tests: ${lab.module}/src/test/java/labs/${folder}/`,
           }}
         />
+        {lab.needs === 'docker-floci' ? (
+          <p className="lab-needs">
+            <strong>Needs Docker and the Floci AWS emulator.</strong> Start them first (see the first AWS lesson):{' '}
+            <code>colima start</code> then <code>docker start floci</code>. The tests tell you if the emulator is not reachable.
+          </p>
+        ) : null}
         <ol className="lab-steps">
           {lab.steps.map((step) => (
             <li key={step}>

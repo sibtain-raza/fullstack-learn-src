@@ -1,8 +1,8 @@
 # JVM Path
 
-An interactive curriculum for learning **Java** and all the backend systems needed to build and run a real service. Eleven tracks, 76 lessons (about 90,000 words), 380 quiz questions, 228 recall cards, 76 runnable labs, saved progress, spaced-repetition review, bookmarks, a light/dark theme, a four-week bridge plan and four projects placed between the tracks.
+An interactive curriculum for learning **Java** and all the backend systems needed to build and run a real service. Twelve tracks, 81 lessons (about 95,000 words), 405 quiz questions, 243 recall cards, 81 runnable labs, saved progress, spaced-repetition review, bookmarks, a light/dark theme, a four-week bridge plan and four projects placed between the tracks.
 
-Reading is not enough to learn backend work, so every lesson ends in practice: a quiz of five questions written to be hard to guess, three recall cards, an exercise, and a **lab** in the companion repository `jvm-path-labs`, where you write code until JUnit tests go green. Docker is not needed; the labs need only JDK 17 and Maven.
+Reading is not enough to learn backend work, so every lesson ends in practice: a quiz of five questions written to be hard to guess, three recall cards, an exercise, and a **lab** in the companion repository `jvm-path-labs`, where you write code until JUnit tests go green. Most labs need only JDK 17 and Maven. The five AWS labs in track 11 also need Docker and the free Floci AWS emulator (setup is in the first AWS lesson).
 
 It is aligned with two reference curricula, and the **Coverage** page maps every topic in both to the lesson that teaches it:
 
@@ -25,6 +25,7 @@ Written for a frontend developer moving to full stack (or a Java beginner): the 
 | 07 | Production backend | JWT auth, Redis caching, Kafka, RabbitMQ & task queues, Elasticsearch, observability, containers & deploys, Kubernetes, CI/CD |
 | 08 | Architecture & resilience | Monolith/microservices/serverless/twelve-factor, load shifting, throttling & graceful degradation |
 | 09 | System design | Interview method & estimation, performance & availability, edge layer, cache patterns, async & communication, consistency/CAP, partitioning & idempotency, resilience, OOD (LRU cache, parking lot), and nine worked designs: URL shortener, Pastebin, social timeline, web crawler, Mint, social graph, search query cache, sales rank, scaling on AWS |
+| 11 | AWS hands-on (needs Docker) | Local AWS emulator setup and S3, SQS queues with dead letters, SNS fan-out, DynamoDB design and optimistic locking, Secrets Manager and Parameter Store |
 | 10 | AI for backend engineers | How LLMs work & RAG, calling an LLM from Spring (streaming, structured output, tools), AI-assisted coding, agents & MCP |
 
 Each lesson has objectives, a mental model, a step-by-step walkthrough of one worked example, a failure demo, callouts, takeaways, five quiz questions (at least one with code), three recall cards, an exercise with progressive hints and a reveal-able solution, and a lab. The system design lessons also have a **design it yourself first** prompt: the worked design stays folded until you have written your own sketch. Twelve lessons include step-through architecture diagrams.

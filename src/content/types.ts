@@ -58,7 +58,7 @@ export interface RecallCard {
   answer: string;
 }
 
-export type LabModule = 'core' | 'web' | 'data' | 'production';
+export type LabModule = 'core' | 'web' | 'data' | 'production' | 'aws';
 
 /** A runnable lab in the jvm-path-labs repository, run with `./lab <lesson id>`. */
 export interface Lab {
@@ -69,6 +69,8 @@ export interface Lab {
   steps: string[];
   /** Rough time at the keyboard. Defaults to 25. */
   minutes?: number;
+  /** Set when the lab needs something beyond JDK 17 and Maven. Shown above the steps. */
+  needs?: 'docker-floci';
 }
 
 /** A lesson as it is written. Times are worked out from the content in index.ts. */
