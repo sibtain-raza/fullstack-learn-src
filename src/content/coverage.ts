@@ -103,7 +103,7 @@ export const roadmapCoverage: CoverageGroup[] = [
   {
     title: 'Caching',
     topics: [
-      { topic: 'Redis', lessons: ['caching'] },
+      { topic: 'Redis', lessons: ['caching', 'aws-elasticache-redis'] },
       { topic: 'Memcached', lessons: ['caching', 'cache-patterns'], note: 'Same patterns as Redis for simple caching.' },
       { topic: 'HTTP caching and CDN', lessons: ['sd-edge-layer', 'web-servers-proxies'] },
       { topic: 'Caching strategies', lessons: ['cache-patterns'] },
@@ -156,7 +156,7 @@ export const roadmapCoverage: CoverageGroup[] = [
   {
     title: 'Message brokers',
     topics: [
-      { topic: 'Kafka', lessons: ['messaging-kafka'] },
+      { topic: 'Kafka', lessons: ['messaging-kafka', 'kafka-delivery', 'aws-msk-kafka'] },
       { topic: 'RabbitMQ', lessons: ['message-brokers'] },
       { topic: 'Managed queues and topics on AWS (SQS, SNS)', lessons: ['aws-sqs-dlq', 'aws-sns-fanout'] },
     ],
@@ -182,7 +182,7 @@ export const roadmapCoverage: CoverageGroup[] = [
       { topic: 'Graceful degradation, throttling, load shifting', lessons: ['building-for-scale'] },
       { topic: 'Backpressure', lessons: ['message-brokers', 'async-communication'] },
       { topic: 'Circuit breaker', lessons: ['resilience', 'building-for-scale'] },
-      { topic: 'Observability: instrumentation, monitoring, telemetry', lessons: ['observability'] },
+      { topic: 'Observability: instrumentation, monitoring, telemetry', lessons: ['observability', 'aws-cloudwatch', 'aws-grafana'] },
     ],
   },
   {

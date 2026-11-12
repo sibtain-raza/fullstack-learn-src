@@ -27,6 +27,10 @@ import { awsSqsDlq } from './aws/aws-sqs-dlq';
 import { awsSnsFanout } from './aws/aws-sns-fanout';
 import { awsDynamodb } from './aws/aws-dynamodb';
 import { awsSecretsConfig } from './aws/aws-secrets-config';
+import { awsElasticacheRedis } from './aws/aws-elasticache-redis';
+import { awsMskKafka } from './aws/aws-msk-kafka';
+import { awsCloudwatch } from './aws/aws-cloudwatch';
+import { awsGrafana } from './aws/aws-grafana';
 import { entityMapping } from './data/entity-mapping';
 import { jpaFetching } from './data/jpa-fetching';
 import { jpaPersistenceContext } from './data/jpa-n-plus-one';
@@ -127,7 +131,17 @@ export const migratedTracks: Record<string, LessonSource[]> = {
   ],
   architecture: [architecturePatterns, buildingForScale],
   ai: [llmBasicsRag, llmApiSpring, aiAssistedCoding, agentsMcp],
-  aws: [awsS3, awsSqsDlq, awsSnsFanout, awsDynamodb, awsSecretsConfig],
+  aws: [
+    awsS3,
+    awsSqsDlq,
+    awsSnsFanout,
+    awsDynamodb,
+    awsSecretsConfig,
+    awsElasticacheRedis,
+    awsMskKafka,
+    awsCloudwatch,
+    awsGrafana,
+  ],
   design: [
     sdInterviewMethod,
     sdFundamentals,
