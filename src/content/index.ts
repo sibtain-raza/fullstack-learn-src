@@ -1,30 +1,6 @@
-import type { Lesson, LessonSource, Track, TrackSource } from './types';
+import type { Lesson, LessonSource, QuizQuestion, Track } from './types';
 import { migratedTracks } from './lessons';
-import { javaTrack } from './java';
-import { startTrack } from './start';
-import { buildTrack, springTrack } from './spring';
-import { dataTrack, testingTrack } from './data';
-import { productionTrack, designTrack } from './production';
-import { exercises } from './exercises';
-import { extraLessons } from './extra';
-import { moreLessons } from './more';
-import { apisTrack } from './apis';
-import { architectureTrack } from './architecture';
-import { aiTrack } from './ai';
-import { sdCoreLessons } from './sd-core';
-import { sdDesignLessons } from './sd-designs';
-import { quizFoundations } from './quiz-foundations';
-import { quizDataApis } from './quiz-data-apis';
-import { quizProduction } from './quiz-production';
-import { quizDesignAi } from './quiz-design-ai';
-import type { QuizQuestion } from './types';
-
-const extraQuiz: Record<string, QuizQuestion[]> = {
-  ...quizFoundations,
-  ...quizDataApis,
-  ...quizProduction,
-  ...quizDesignAi,
-};
+import { trackMeta } from './tracks';
 
 /** Small deterministic hash so a question always shuffles the same way. */
 function hash(text: string): number {
@@ -54,64 +30,6 @@ function shuffled(question: QuizQuestion): QuizQuestion {
     options: order.map((index) => question.options[index]),
     answer: order.indexOf(question.answer),
   };
-}
-
-const allExtras = [...extraLessons, ...moreLessons, ...sdCoreLessons, ...sdDesignLessons];
-
-/** Explicit study order for tracks whose lessons come from several files. */
-const trackOrder: Record<string, string[]> = {
-  design: [
-    'sd-interview-method',
-    'sd-fundamentals',
-    'scaling-load-balancing',
-    'sd-edge-layer',
-    'cache-patterns',
-    'async-communication',
-    'consistency',
-    'partitioning-idempotency',
-    'resilience',
-    'ood-lru-cache',
-    'design-url-shortener',
-    'design-pastebin',
-    'design-twitter-timeline',
-    'design-web-crawler',
-    'design-mint',
-    'design-social-graph',
-    'design-query-cache',
-    'design-sales-rank',
-    'design-scale-aws',
-  ],
-};
-
-const rawTracks: TrackSource[] = [
-  startTrack,
-  javaTrack,
-  buildTrack,
-  springTrack,
-  dataTrack,
-  apisTrack,
-  testingTrack,
-  productionTrack,
-  architectureTrack,
-  designTrack,
-  aiTrack,
-];
-
-function withExtras(track: TrackSource): TrackSource {
-  const lessons = [...track.lessons];
-  for (const extra of allExtras.filter((item) => item.trackId === track.id)) {
-    const at = lessons.findIndex((lesson) => lesson.id === extra.after);
-    lessons.splice(at >= 0 ? at + 1 : lessons.length, 0, extra.lesson);
-  }
-  const order = trackOrder[track.id];
-  if (order) {
-    const rank = (id: string) => {
-      const at = order.indexOf(id);
-      return at === -1 ? order.length : at;
-    };
-    lessons.sort((a, b) => rank(a.id) - rank(b.id));   // stable: unknown ids keep their relative order
-  }
-  return { ...track, lessons };
 }
 
 const words = (text: string | undefined) => (text ? text.split(/\s+/).filter(Boolean).length : 0);
@@ -147,26 +65,12 @@ function timed(lesson: LessonSource): Lesson {
 /** Lesson ids already rewritten in the deeper format. The content check is strict for these. */
 export const migratedIds = new Set(Object.values(migratedTracks).flatMap((list) => list.map((lesson) => lesson.id)));
 
-export const tracks: Track[] = rawTracks.map((track) => {
-  const rewritten = migratedTracks[track.id];
-  if (rewritten) {
-    return {
-      ...track,
-      lessons: rewritten.map((lesson) => timed({ ...lesson, quiz: lesson.quiz.map(shuffled) })),
-    };
-  }
-  const merged = withExtras(track);
-  return {
-    ...merged,
-    lessons: merged.lessons.map((lesson) =>
-      timed({
-        ...lesson,
-        exercises: exercises[lesson.id] ?? lesson.exercises,
-        quiz: [...lesson.quiz, ...(extraQuiz[lesson.id] ?? [])].map(shuffled),
-      }),
-    ),
-  };
-});
+export const tracks: Track[] = trackMeta.map((track) => ({
+  ...track,
+  lessons: (migratedTracks[track.id] ?? []).map((lesson) =>
+    timed({ ...lesson, quiz: lesson.quiz.map(shuffled) }),
+  ),
+}));
 
 export const lessons: Lesson[] = tracks.flatMap((track) => track.lessons);
 
