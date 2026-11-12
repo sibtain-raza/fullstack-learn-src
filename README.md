@@ -1,6 +1,8 @@
 # JVM Path
 
-An interactive curriculum for learning **Java** and all the backend systems needed to build and run a real service. Eleven tracks, 70 lessons, 140 quiz questions, 70 hands-on exercises, saved progress, bookmarks, a review list, a light/dark theme, a four-week bridge plan and a 16-step capstone brief.
+An interactive curriculum for learning **Java** and all the backend systems needed to build and run a real service. Eleven tracks, 76 lessons (about 90,000 words), 380 quiz questions, 228 recall cards, 76 runnable labs, saved progress, spaced-repetition review, bookmarks, a light/dark theme, a four-week bridge plan and four projects placed between the tracks.
+
+Reading is not enough to learn backend work, so every lesson ends in practice: a quiz of five questions written to be hard to guess, three recall cards, an exercise, and a **lab** in the companion repository `jvm-path-labs`, where you write code until JUnit tests go green. Docker is not needed; the labs need only JDK 17 and Maven.
 
 It is aligned with two reference curricula, and the **Coverage** page maps every topic in both to the lesson that teaches it:
 
@@ -22,14 +24,14 @@ Written for a frontend developer moving to full stack (or a Java beginner): the 
 | 06 | Testing | JUnit 5 & test doubles, MockMvc controller slices, Testcontainers integration tests, test strategy & load tests |
 | 07 | Production backend | JWT auth, Redis caching, Kafka, RabbitMQ & task queues, Elasticsearch, observability, containers & deploys, Kubernetes, CI/CD |
 | 08 | Architecture & resilience | Monolith/microservices/serverless/twelve-factor, load shifting, throttling & graceful degradation |
-| 09 | System design | Interview method & estimation, performance & availability, edge layer (DNS/CDN/load balancers), cache patterns, async & communication, consistency/CAP, partitioning & idempotency, resilience, OOD (LRU cache, parking lot), and eight worked designs: URL shortener, Pastebin, social timeline, web crawler, Mint, social graph, search query cache, sales rank, scaling on AWS |
+| 09 | System design | Interview method & estimation, performance & availability, edge layer, cache patterns, async & communication, consistency/CAP, partitioning & idempotency, resilience, OOD (LRU cache, parking lot), and nine worked designs: URL shortener, Pastebin, social timeline, web crawler, Mint, social graph, search query cache, sales rank, scaling on AWS |
 | 10 | AI for backend engineers | How LLMs work & RAG, calling an LLM from Spring (streaming, structured output, tools), AI-assisted coding, agents & MCP |
 
-Each lesson has objectives, real Java/SQL/YAML examples, callouts, key takeaways, a two-question quiz with explanations and a hands-on exercise with progressive hints and a reveal-able solution.
+Each lesson has objectives, a mental model, a step-by-step walkthrough of one worked example, a failure demo, callouts, takeaways, five quiz questions (at least one with code), three recall cards, an exercise with progressive hints and a reveal-able solution, and a lab. The system design lessons also have a **design it yourself first** prompt: the worked design stays folded until you have written your own sketch. Twelve lessons include step-through architecture diagrams.
 
 ## Works on any screen
 
-The layout adapts from a 320px phone to an ultrawide monitor, and was checked at 320, 375, 768, 1024, 1440 and 2560px plus a landscape phone, across every page and all 70 lessons.
+The layout adapts from a 320px phone to an ultrawide monitor, and was checked at 320, 375, 768, 1024, 1440 and 2560px plus a landscape phone, across every page and lesson.
 
 - **Phones and tablets:** the header collapses to a scrollable navigation row, the sidebar becomes a "Jump to lesson" menu covering every track, and the header scrolls away instead of covering the screen.
 - **Touch:** 44px tap targets, 16px form fields (so iOS does not zoom on focus), and safe-area padding for notches.
@@ -38,15 +40,14 @@ The layout adapts from a 320px phone to an ultrawide monitor, and was checked at
 
 ## Study tools
 
-- **Daily review (spaced repetition):** every quiz answer is scheduled. Right answers come back after 1, 3, 7, 21 and 60 days, wrong ones the next day. The `#/review` page builds a session of up to 10 due questions, topped up from lessons you have finished. The home page and Study badge show how many are due.
-- **Write before you reveal:** each exercise has an attempt box (pre-filled with the starter code). Hints and the solution unlock once you have written something of your own, and your attempt is saved on this device.
-- **Five questions per lesson:** the original two plus three more, including predict-the-output, spot-the-bug and fill-the-blank questions with code.
-
-- **Coverage:** two tabs (roadmap.sh and the system design primer) listing every topic with links to its lessons, and showing which you have finished.
-- **Bookmarks:** star any lesson; saved lessons are listed on the Study page.
-- **Review list:** quiz questions you answer wrong are collected on the Study page until you answer them correctly.
-- **Exercises:** each lesson ends with a practice task. Hints unlock one at a time and you can tick "I solved it" to track progress.
-- **Theme:** a light/dark toggle in the header. It follows your OS until you pick one, then remembers your choice.
+- **Daily review (spaced repetition):** quiz questions, recall cards and solved exercises are all scheduled on one Leitner ladder. Right answers come back after 1, 3, 7, 21 and 60 days, wrong ones the next day. The `#/review` page interleaves due items from different lessons. The home page and Study badge show how many are due.
+- **Recall cards:** a prompt, a space to think or type, then reveal and grade yourself honestly ("missed" or "got it").
+- **Completion checklist:** a lesson is marked complete only after you have answered the quiz and attempted the exercise; the lab adds a separate "practised" mark. "Skip for now" moves on without marking it complete.
+- **Labs:** the lab panel shows the command to run (`./lab <lesson-id>`), the steps, and a field for the completion code the lab prints when its tests pass.
+- **Projects as milestones:** four projects sit between tracks on the roadmap, and the Today card puts the next project step ahead of new reading once its lessons are done.
+- **Write before you reveal:** exercises have an attempt box; hints and solutions unlock once you have written something.
+- **Coverage:** two tabs (roadmap.sh and the system design primer) listing every topic with links to its lessons.
+- **Bookmarks, review list and theme:** star lessons, collect wrong answers until you get them right, and switch light/dark (follows your OS until you pick).
 
 ## Run it
 
@@ -82,34 +83,30 @@ For a non-interactive CI deploy, set `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` 
 ```
 src/
   content/
-    types.ts        lesson/track/exercise schema
-    start.ts        track 00
-    java.ts         track 01
-    spring.ts       tracks 02-03
-    data.ts         tracks 04-05
-    production.ts   tracks 06-07
-    extra.ts        later-added lessons, spliced into their tracks
-    more.ts         lessons added for roadmap.sh alignment (DNS, NoSQL, brokers, Kubernetes, CI/CD...)
-    apis.ts         track 05 (APIs & web security)
-    architecture.ts track 08 (architecture & resilience)
-    sd-core.ts      system design primer topics (method, fundamentals, edge, cache, async, OOD)
-    sd-designs.ts   the worked interview designs
-    ai.ts           track 10 (AI for backend engineers)
-    coverage.ts     topic-to-lesson map for the Coverage page
-    exercises.ts    practice tasks for the original lessons, keyed by lesson id
-    index.ts        aggregation, search, navigation helpers
-  lib/
-    router.ts       hash routing (#/, #/lesson/:id, #/roadmap, #/search?q=)
-    progress.tsx    localStorage-backed progress context
-    theme.ts        light/dark preference
-    RichText.tsx    inline **bold**, `code` and [link](href) renderer
-  components/       Layout, Sidebar, CodeBlock, Quiz, Exercises, TrackCard
-  pages/            Home, LessonPage, Roadmap, SearchPage, StudyPage, CoveragePage
-  styles.css        dark design system, responsive
+    types.ts          lesson/track/lab/quiz schema (a lesson is data)
+    tracks.ts         track titles, descriptions, accents and prerequisites
+    lessons/
+      index.ts        assembles the tracks, in study order
+      dsl.ts          q() helper for quiz questions
+      <track>/<lesson-id>.ts   one file per lesson: prose, walkthrough, quiz, recall, exercise, lab
+    index.ts          computed read/practice times, shuffling, search and navigation helpers
+    prereqs.ts        lesson prerequisites
+    coverage.ts       topic-to-lesson map for the Coverage page
+    diagrams.ts       step-through architecture diagrams, keyed by lesson id
+    projects.ts       the four projects and where they sit
+  lib/                router, progress (localStorage), labCode, theme, RichText
+  components/         Layout, Quiz, RecallCards, LabPanel, DesignFirst, Exercises, ...
+  pages/              Home, LessonPage, Roadmap, ReviewPage, ProgressPage, ...
+scripts/
+  check-content.mjs   content lint, run by `npm run build`
 ```
+
+The labs live in a sibling repository, `jvm-path-labs` (Maven, Java 17): modules `core`, `web`, `data` and `production`, a `./lab <lesson-id>` runner, and a `solutions/` tree. `tools/verify.sh` proves every lab fails on its skeleton and passes with the reference solution.
 
 ## Editing content
 
-Lessons live in the `src/content/*.ts` files and are typed by `Lesson`/`Track`. Add a lesson to a track's `lessons` array (or to `extra.ts` to insert it after a specific lesson); routes, sidebar, search, progress counts and the roadmap update automatically. Put its exercise in the lesson's `exercises` field (or in `exercises.ts` under the same lesson id). Add the topics it teaches to `coverage.ts`. Tracks assembled from several files can be ordered explicitly in `trackOrder` in `index.ts`. Code samples are plain strings rendered with a copy button, so any language works.
+Add a lesson as `src/content/lessons/<track>/<id>.ts` exporting a `LessonSource`, then list it in `lessons/index.ts` in the track's order. Routes, sidebar, search, progress and the roadmap update automatically. Add the topics it teaches to `coverage.ts` and any prerequisites to `prereqs.ts`.
+
+`npm run build` runs the content lint, which fails the build when: a lesson has under 800 words, no walkthrough, fewer than three recall cards, no lab, or too few code questions; the correct quiz answer is much longer than the other options (or is the longest in more than 35% of questions); two questions are near-duplicates; or a prerequisite, coverage or diagram entry points at a missing lesson. Run `node scripts/check-content.mjs --verbose` to see which questions to rebalance.
 
 Progress is per-browser: clearing site data resets it. There is no server, so nothing is shared or tracked.
