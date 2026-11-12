@@ -134,7 +134,7 @@ void update(User user) {
       [
         'The TTL was set far too short',
         'A slow read re-cached the old value',
-        'The cache evicts the newest entry',
+        'The cache always evicts the newest entry',
         'delete is not allowed on writes',
       ],
       1,

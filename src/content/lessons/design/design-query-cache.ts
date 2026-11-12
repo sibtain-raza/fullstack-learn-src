@@ -170,7 +170,7 @@ Ring:      random points make arc lengths vary a lot (some nodes get several tim
       [
         'A small local cache in each web server',
         'Increasing the TTL on all entries',
-        'Adding more virtual nodes per machine',
+        'Adding many more virtual nodes per machine',
         'Switching the ring hash function',
       ],
       0,

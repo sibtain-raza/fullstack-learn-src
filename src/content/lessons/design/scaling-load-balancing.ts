@@ -166,7 +166,7 @@ class Cart { Map<String, Integer> items = new HashMap<>(); }`,
       [
         'It balances load perfectly',
         'Few keys move when servers change',
-        'It removes the need for servers',
+        'It removes the need for any servers',
         'It makes hashing run faster',
       ],
       1,

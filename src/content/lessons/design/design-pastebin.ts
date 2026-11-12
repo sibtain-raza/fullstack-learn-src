@@ -160,7 +160,7 @@ Burn:     the "claim" must be atomic: UPDATE pastes SET burned = true WHERE id =
         'Row updates cannot store numbers',
         'It keeps the read path free of writes',
         'Batches make counts exact always',
-        'Databases forbid concurrent updates',
+        'Databases always forbid concurrent updates',
       ],
       1,
       'A per-read update turns every read into a write and creates hot-row contention. Batching coalesces thousands of increments into a few updates at the cost of a few seconds of possible loss.',

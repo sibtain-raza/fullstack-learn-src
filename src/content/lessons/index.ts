@@ -18,6 +18,10 @@ import { designSocialGraph } from './design/design-social-graph';
 import { designQueryCache } from './design/design-query-cache';
 import { designSalesRank } from './design/design-sales-rank';
 import { designScaleAws } from './design/design-scale-aws';
+import { llmBasicsRag } from './ai/llm-basics-rag';
+import { llmApiSpring } from './ai/llm-api-spring';
+import { aiAssistedCoding } from './ai/ai-assisted-coding';
+import { agentsMcp } from './ai/agents-mcp';
 import { entityMapping } from './data/entity-mapping';
 import { jpaFetching } from './data/jpa-fetching';
 import { jpaPersistenceContext } from './data/jpa-n-plus-one';
@@ -117,6 +121,7 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     ciCdPipelines,
   ],
   architecture: [architecturePatterns, buildingForScale],
+  ai: [llmBasicsRag, llmApiSpring, aiAssistedCoding, agentsMcp],
   design: [
     sdInterviewMethod,
     sdFundamentals,

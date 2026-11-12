@@ -173,7 +173,7 @@ servers   = ceil(average / 1,000 per server) = 4`,
       undefined,
       'A photo service computes 21 PB of storage. What does that most strongly imply?',
       [
-        'Use one big relational database',
+        'Use one single big relational database',
         'Use object storage for the photos',
         'Store photos inside the cache',
         'Delete photos after a month',

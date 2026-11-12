@@ -176,7 +176,7 @@ Payment create(@RequestBody PaymentRequest req) {
       undefined,
       'The same idempotency key arrives with a different request body. What should the server do?',
       [
-        'Return the old stored response',
+        'Return the old stored response again',
         'Process the new body normally',
         'Reject the request with an error',
         'Overwrite the key and continue',

@@ -151,7 +151,7 @@ public boolean importTransaction(long accountId, RawTransaction raw) {
         'A faster database index',
         'A unique key per transaction',
         'A larger connector timeout',
-        'A second budget alert level',
+        'A second budget alert threshold level',
       ],
       1,
       'Overlapping fetches see old transactions again. Without a stable external id and a unique constraint each refresh adds duplicates, so totals only grow.',
@@ -182,7 +182,7 @@ public boolean importTransaction(long accountId, RawTransaction raw) {
       undefined,
       'Why shard transactions and budgets by user id?',
       [
-        'Banks require per-user databases',
+        'Banks always require per-user databases',
         'Queries and ordering are per user',
         'It makes categories unnecessary',
         'It removes the need for queues',

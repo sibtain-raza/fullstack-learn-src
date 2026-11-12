@@ -75,6 +75,7 @@ for (const track of tracks) {
       const bucket = strict ? stats.migrated : stats.legacy;
       bucket.questions += 1;
       if (correct > longestWrong) bucket.longest += 1;
+      if (verbose && strict && correct > longestWrong) console.log(`longest: ${lesson.id} ${label} +${correct - longestWrong} ${JSON.stringify(question.options[lengths.indexOf(longestWrong)])}`);
 
       if (question.answer < 0 || question.answer >= question.options.length) errors.push(`${at} ${label}: answer index out of range`);
       if (question.options.length !== 4) report(`${label}: ${question.options.length} options, expected 4`);

@@ -118,7 +118,7 @@ Everywhere:      retry in one layer only; breaker per dependency; alert on open 
         'A bigger thread pool',
         'A short timeout plus a fallback',
         'More retries with no delay',
-        'Caching the whole page forever',
+        'Caching the whole page for ever and ever',
       ],
       1,
       'A short timeout limits how long each call holds a thread, and the fallback keeps the page useful. A bigger pool only delays exhaustion, and retries without delay add load to the sick service.',
