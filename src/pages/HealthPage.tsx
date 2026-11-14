@@ -1,15 +1,23 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
+  BOSS_GAP,
+  BREAKS_TASK,
   GOALS,
   HABITS,
   PENALTY_TASKS,
-  EMPTY_DAY,
+  RITUAL,
+  SKILL_PATHS,
+  WATER_TASK,
   addDays,
+  dayLog,
   daysBetween,
   formatDay,
+  freeMealDay,
   initialState,
   summarize,
   useHealth,
+  weeklyReport,
+  type BossResult,
   type DayLog,
   type HealthState,
   type QuestTask,
@@ -67,7 +75,7 @@ function TaskRow({ task, done, onSet }: { task: QuestTask; done: number; onSet: 
           {task.hint ? <small>{task.hint}</small> : null}
         </span>
         <span className="hunter-task-count">
-          [{round1(done)}/{task.target} {task.unit}]
+          [{Math.round(done * 100) / 100}/{task.target} {task.unit}]
         </span>
       </div>
       <span className="project-bar" aria-hidden="true">
@@ -156,7 +164,7 @@ function TrendChart({ points, target, unit, label }: { points: Point[]; target?:
 }
 
 function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () => void }) {
-  const { state, updateDay, updateProfile, exportJson, importJson } = useHealth(initial);
+  const { state, updateDay, updateProfile, clearStage, undoStage, exportJson, importJson } = useHealth(initial);
   const { completedCount } = useProgress();
   const today = dayKey();
   const [selected, setSelected] = useState(today);
@@ -165,11 +173,14 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
   const [restores, setRestores] = useState(0);
 
   const summary = useMemo(() => summarize(state, today), [state, today]);
+  const report = useMemo(() => weeklyReport(state, summary, today), [state, summary, today]);
   const { profile } = state;
   const start = profile.startDate <= today ? profile.startDate : today;
   const day = selected < start ? start : selected;
   const info = summary.days[day];
-  const log: DayLog = state.days[day] ?? EMPTY_DAY;
+  const log: DayLog = dayLog(state, day);
+  const sunday = !info.busy && info.tasks.length === 2;
+  const mealDay = freeMealDay(state, day);
 
   const weights = useMemo(() => {
     const logged: Point[] = Object.entries(state.days)
@@ -186,6 +197,19 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
         .sort((a, b) => a.key.localeCompare(b.key)),
     [state.days],
   );
+  const bosses = useMemo(
+    () =>
+      Object.entries(state.days)
+        .filter(([, entry]) => entry.boss && (entry.boss.pushups || entry.boss.plank || entry.boss.run))
+        .map(([key, entry]) => ({ key, ...entry.boss! }))
+        .sort((a, b) => a.key.localeCompare(b.key)),
+    [state.days],
+  );
+  const best = {
+    pushups: Math.max(0, ...bosses.map((boss) => boss.pushups ?? 0)),
+    plank: Math.max(0, ...bosses.map((boss) => boss.plank ?? 0)),
+    run: Math.min(...bosses.map((boss) => boss.run || Infinity)),
+  };
 
   const latest = weights[weights.length - 1];
   const lost = round1(profile.startWeight - latest.value);
@@ -201,17 +225,26 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
   const penaltyActive = info.penalty && !info.penaltyCleared;
   const message = penaltyActive
     ? 'Penalty quest issued. The previous daily quest was not completed. Clear the penalty, or rewards for this day are halved.'
-    : info.questDone
-      ? `Daily quest complete. Rewards granted: ${info.xp} XP so far for this day.`
-      : 'Daily quest has arrived: preparation to become strong.';
+    : info.shielded
+      ? 'This day was missed. A streak shield absorbed it: the streak stands and no penalty was issued.'
+      : info.questDone
+        ? `${info.busy ? 'Busy-day quest' : 'Daily quest'} complete. Rewards granted: ${info.xp} XP so far for this day.`
+        : info.busy
+          ? 'Busy-day quest active: ten minutes is enough to keep the streak alive.'
+          : 'Daily quest has arrived: preparation to become strong.';
 
   const statRows = [
-    { name: 'Strength', value: 10 + summary.stats.str, source: 'push-ups, strength gates' },
-    { name: 'Agility', value: 10 + summary.stats.agi, source: 'walking, running, steps' },
+    { name: 'Strength', value: 10 + summary.stats.str, source: 'push-ups, strength gates, pull-up path, boss fights' },
+    { name: 'Agility', value: 10 + summary.stats.agi, source: 'walking, running, steps, movement breaks' },
     { name: 'Vitality', value: 10 + summary.stats.vit, source: 'squats, core, sleep' },
-    { name: 'Sense', value: 10 + summary.stats.sense, source: 'food habits, water' },
+    { name: 'Sense', value: 10 + summary.stats.sense, source: 'habits, morning ritual, water, urges resisted' },
     { name: 'Intelligence', value: 10 + completedCount, source: 'lessons completed here' },
   ];
+  const earnedTitles = summary.titles.filter((title) => title.earned).length;
+
+  const setBoss = (patch: BossResult) => updateDay(day, (entry) => ({ ...entry, boss: { ...entry.boss, ...patch } }));
+  const toggle = (group: 'habits' | 'ritual' | 'penalty' | 'dungeon', id: string | number) =>
+    updateDay(day, (entry) => ({ ...entry, [group]: { ...entry[group], [id]: !entry[group][id] } }));
 
   function download() {
     const url = URL.createObjectURL(new Blob([exportJson()], { type: 'application/json' }));
@@ -235,7 +268,7 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
         <h1 className="lesson-title">Hunter status</h1>
         <p className="lesson-summary">
           From {profile.startWeight} kg to {profile.targetWeight} kg, one daily quest at a time. Clear the
-          quest to earn XP, level up and raise your rank. Miss a day and a penalty quest is waiting.
+          quest to earn XP and level up. On a day with no time, the 10-minute quest keeps the streak alive.
         </p>
         <button type="button" className="btn btn-ghost btn-small hunter-lock" onClick={onLock}>
           Lock
@@ -259,7 +292,12 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
               <span style={{ width: `${(summary.into / summary.needed) * 100}%` }} />
             </span>
             <p className="hunter-level-line is-meta">
-              <span>Streak {summary.streak} {summary.streak === 1 ? 'day' : 'days'}</span>
+              <span>
+                Streak {summary.streak} {summary.streak === 1 ? 'day' : 'days'} (best {summary.bestStreak})
+              </span>
+              <span>
+                {summary.shields} {summary.shields === 1 ? 'shield' : 'shields'}
+              </span>
               <span>{summary.xp} XP in total</span>
             </p>
           </div>
@@ -305,9 +343,7 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
         </button>
         <strong>
           {day === today ? 'Today' : formatDay(day)}
-          <small>
-            {day === today ? formatDay(day) : 'editing a past day'} · rank {info.rank} quest
-          </small>
+          <small>{day === today ? formatDay(day) : 'editing a past day'}</small>
         </strong>
         <button
           type="button"
@@ -319,7 +355,10 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
         </button>
       </div>
 
-      <p className={`hunter-message${penaltyActive ? ' is-penalty' : info.questDone ? ' is-clear' : ''}`} role="status">
+      <p
+        className={`hunter-message${penaltyActive ? ' is-penalty' : info.questDone || info.shielded ? ' is-clear' : ''}`}
+        role="status"
+      >
         <span>System</span>
         {message}
       </p>
@@ -333,9 +372,7 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
                 key={task.id}
                 label={task.label}
                 checked={Boolean(log.penalty[task.id])}
-                onToggle={() =>
-                  updateDay(day, (entry) => ({ ...entry, penalty: { ...entry.penalty, [task.id]: !entry.penalty[task.id] } }))
-                }
+                onToggle={() => toggle('penalty', task.id)}
               />
             ))}
           </ul>
@@ -343,10 +380,30 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
         </section>
       ) : null}
 
+      <section className="hunter-window" aria-labelledby="ritual-title">
+        <h2 id="ritual-title">
+          Morning ritual
+          <small>4 XP each · +9 XP for all four</small>
+        </h2>
+        <ol className="hunter-checks hunter-ritual">
+          {RITUAL.map((step) => (
+            <CheckRow
+              key={step.id}
+              label={step.label}
+              checked={Boolean(log.ritual[step.id])}
+              onToggle={() => toggle('ritual', step.id)}
+            />
+          ))}
+        </ol>
+        <p className="hunter-note">Do them in this order. The night before, put out your training clothes and a bottle of water.</p>
+      </section>
+
       <section className="hunter-window" aria-labelledby="quest-title">
         <h2 id="quest-title">
-          {info.tasks.length === 2 ? 'Recovery quest' : 'Daily quest'}
-          <small>{info.questDone ? 'complete' : '15 XP each · +40 XP for all'}</small>
+          {info.busy ? 'Busy-day quest' : sunday ? 'Recovery quest' : 'Daily quest'}
+          <small>
+            {info.questDone ? 'complete' : info.busy ? '8 XP each · +10 XP for all' : '15 XP each · +40 XP for all'}
+          </small>
         </h2>
         <ul className="hunter-tasks">
           {info.tasks.map((task) => (
@@ -358,9 +415,19 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             />
           ))}
         </ul>
+        <div className="hunter-task-actions hunter-busy">
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={() => updateDay(day, (entry) => ({ ...entry, busy: !entry.busy }))}
+          >
+            {info.busy ? 'Back to the full quest' : 'No time today? Switch to the 10-minute quest'}
+          </button>
+        </div>
         <p className="hunter-note">
-          Split the reps into sets across the day if you need to. The quest grows with your rank: E 20 reps
-          and 2 km, D 40 and 3 km, C 60 and 5 km, B 80 and 6 km, A 100 and 8 km, S 100 and 10 km.
+          {info.busy
+            ? 'A busy-day quest keeps the streak and avoids the penalty, for about a third of the XP. It does not count toward growing the quest.'
+            : `Split the reps into sets across the day if you need to. The quest is at ${info.size.reps} reps and ${info.size.km} km. It grows by 5 reps after every 7 full quests and by 0.5 km after every 14; ${summary.untilGrowth} more to the next step.`}
         </p>
       </section>
 
@@ -377,9 +444,7 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
                 label={exercise.name}
                 detail={exercise.dose}
                 checked={Boolean(log.dungeon[index])}
-                onToggle={() =>
-                  updateDay(day, (entry) => ({ ...entry, dungeon: { ...entry.dungeon, [index]: !entry.dungeon[index] } }))
-                }
+                onToggle={() => toggle('dungeon', index)}
               />
             ))}
           </ul>
@@ -392,8 +457,8 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
 
       <section className="hunter-window" aria-labelledby="habits-title">
         <h2 id="habits-title">
-          Food and recovery
-          <small>5 XP each</small>
+          Habit quests
+          <small>5 XP each · +15 XP for a clean Saturday or Sunday</small>
         </h2>
         <ul className="hunter-checks">
           {HABITS.map((habit) => (
@@ -401,12 +466,45 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
               key={habit.id}
               label={habit.label}
               checked={Boolean(log.habits[habit.id])}
-              onToggle={() =>
-                updateDay(day, (entry) => ({ ...entry, habits: { ...entry.habits, [habit.id]: !entry.habits[habit.id] } }))
-              }
+              onToggle={() => toggle('habits', habit.id)}
             />
           ))}
         </ul>
+        <ul className="hunter-tasks hunter-counters">
+          <TaskRow
+            task={WATER_TASK}
+            done={log.water ?? 0}
+            onSet={(amount) => updateDay(day, (entry) => ({ ...entry, water: round1(amount * 100) / 100 }))}
+          />
+          <TaskRow
+            task={BREAKS_TASK}
+            done={log.breaks ?? 0}
+            onSet={(amount) => updateDay(day, (entry) => ({ ...entry, breaks: amount }))}
+          />
+        </ul>
+        <div className="hunter-urge">
+          <p>
+            <strong>Urges resisted: {log.urges ?? 0}</strong>
+            <small>Wanted to eat without being hungry? Drink water or walk for 5 minutes, then press the button. 3 XP each, up to 3 a day.</small>
+          </p>
+          <div className="hunter-task-actions">
+            <button
+              type="button"
+              className="btn btn-ghost btn-small"
+              onClick={() => updateDay(day, (entry) => ({ ...entry, urges: (entry.urges ?? 0) + 1 }))}
+            >
+              I resisted one
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-small"
+              onClick={() => updateDay(day, (entry) => ({ ...entry, urges: 0 }))}
+              disabled={!log.urges}
+            >
+              Reset
+            </button>
+          </div>
+        </div>
         <div className="hunter-fields" key={`${day}:${restores}`}>
           <NumField
             label={`Steps (goal ${GOALS.steps.toLocaleString()})`}
@@ -415,18 +513,164 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             onChange={(value) => updateDay(day, (entry) => ({ ...entry, steps: value }))}
           />
           <NumField
-            label={`Water (goal ${GOALS.water} L)`}
-            unit="L"
-            value={log.water}
-            onChange={(value) => updateDay(day, (entry) => ({ ...entry, water: value }))}
-          />
-          <NumField
             label={`Sleep last night (goal ${GOALS.sleep} h)`}
             unit="h"
             value={log.sleep}
             onChange={(value) => updateDay(day, (entry) => ({ ...entry, sleep: value }))}
           />
         </div>
+        <label className={`hunter-check${log.freeMeal ? ' is-done' : ''}`}>
+          <input
+            type="checkbox"
+            checked={Boolean(log.freeMeal)}
+            disabled={Boolean(mealDay) && mealDay !== day}
+            onChange={() => updateDay(day, (entry) => ({ ...entry, freeMeal: !entry.freeMeal }))}
+          />
+          <span>Use this week's free meal today</span>
+          <em>{mealDay && mealDay !== day ? `used on ${formatDay(mealDay)}` : 'one per week'}</em>
+        </label>
+        <p className="hunter-note">
+          The free meal is one meal a week where you eat what you like, planned in advance. It is one meal,
+          not a day: the habits still apply to the rest of that day.
+        </p>
+      </section>
+
+      <section className="lesson-section" aria-labelledby="report-title">
+        <h2 id="report-title">Weekly report</h2>
+        <dl className="dash-stats">
+          <div className="stat">
+            <dt className="stat-label">Quests cleared</dt>
+            <dd className="stat-value">
+              {report.quests}/{report.days}
+            </dd>
+          </div>
+          <div className="stat">
+            <dt className="stat-label">Busy-day quests</dt>
+            <dd className="stat-value">{report.busy}</dd>
+          </div>
+          <div className="stat">
+            <dt className="stat-label">Dungeons</dt>
+            <dd className="stat-value">
+              {report.dungeons}/{report.dungeonsOffered}
+            </dd>
+          </div>
+          <div className="stat">
+            <dt className="stat-label">XP earned</dt>
+            <dd className="stat-value">{report.xp}</dd>
+          </div>
+          <div className="stat">
+            <dt className="stat-label">Weight change</dt>
+            <dd className="stat-value">
+              {report.weightChange === undefined ? '–' : `${report.weightChange > 0 ? '+' : ''}${report.weightChange} kg`}
+            </dd>
+          </div>
+        </dl>
+        <p className="study-source">
+          Covers the last {report.days} {report.days === 1 ? 'day' : 'days'}, ending today. Weight change needs two
+          weigh-ins in that time.
+        </p>
+        <p>
+          <strong>Weakest spot:</strong> {report.weakest}. <strong>Focus for next week:</strong> {report.focus}
+        </p>
+      </section>
+
+      <section className="lesson-section" aria-labelledby="skills-title">
+        <h2 id="skills-title">Skill paths</h2>
+        <p>
+          Two long quests for muscle and stamina. Work on the current stage two or three times a week,
+          after the daily quest. When you can do it, mark it cleared: +50 XP, recorded on {formatDay(day)}.
+        </p>
+        <div className="hunter-paths">
+          {SKILL_PATHS.map((path) => {
+            const cleared = state.skills?.[path.id] ?? [];
+            return (
+              <div key={path.id} className="hunter-path">
+                <h3 className="hunter-chart-title">
+                  {path.name}
+                  <small>
+                    {cleared.length}/{path.stages.length}
+                  </small>
+                </h3>
+                <ol>
+                  {path.stages.map((stage, index) => (
+                    <li
+                      key={stage}
+                      className={index < cleared.length ? 'is-done' : index === cleared.length ? 'is-current' : ''}
+                    >
+                      <span>{stage}</span>
+                      {index < cleared.length ? <em>cleared {formatDay(cleared[index])}</em> : null}
+                      {index === cleared.length ? (
+                        <button type="button" className="btn btn-primary btn-small" onClick={() => clearStage(path.id, day)}>
+                          Stage cleared
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+                {cleared.length > 0 ? (
+                  <button type="button" className="btn btn-ghost btn-small" onClick={() => undoStage(path.id)}>
+                    Undo last stage
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="lesson-section" aria-labelledby="boss-title">
+        <h2 id="boss-title">Boss fight</h2>
+        <p>
+          A test day, once every {BOSS_GAP} days: your most push-ups in one set, your longest plank and your
+          2 km time. Fill in all three for +60 XP. It shows progress in the weeks when the scale does not
+          move.{' '}
+          {summary.nextBoss
+            ? `The next fight that earns XP opens on ${formatDay(summary.nextBoss)}.`
+            : 'A fight is available now.'}
+        </p>
+        <div className="hunter-fields" key={`${day}:${restores}`}>
+          <NumField label={`Push-ups in one set on ${formatDay(day)}`} unit="reps" value={log.boss?.pushups} onChange={(value) => setBoss({ pushups: value })} />
+          <NumField label="Longest plank" unit="s" value={log.boss?.plank} onChange={(value) => setBoss({ plank: value })} />
+          <NumField label="2 km time" unit="min" value={log.boss?.run} onChange={(value) => setBoss({ run: value })} />
+        </div>
+        {bosses.length === 0 ? (
+          <p className="study-empty">No fights yet. Do the first one this week so you have a baseline to beat.</p>
+        ) : (
+          <table className="hunter-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Push-ups</th>
+                <th>Plank</th>
+                <th>2 km</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bosses.map((boss) => (
+                <tr key={boss.key}>
+                  <td>{formatDay(boss.key)}</td>
+                  <td className={boss.pushups === best.pushups && best.pushups > 0 ? 'is-best' : ''}>{boss.pushups ?? '–'}</td>
+                  <td className={boss.plank === best.plank && best.plank > 0 ? 'is-best' : ''}>{boss.plank ? `${boss.plank} s` : '–'}</td>
+                  <td className={boss.run === best.run ? 'is-best' : ''}>{boss.run ? `${boss.run} min` : '–'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section className="lesson-section" aria-labelledby="titles-title">
+        <h2 id="titles-title">
+          Titles ({earnedTitles}/{summary.titles.length})
+        </h2>
+        <ul className="hunter-titles">
+          {summary.titles.map((title) => (
+            <li key={title.name} className={title.earned ? 'is-earned' : ''}>
+              <strong>{title.name}</strong>
+              <span>{title.how}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="lesson-section" aria-labelledby="body-title">
@@ -471,23 +715,29 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
         <ul>
           <li>
             <strong>Daily quest.</strong> Push-ups, sit-ups, squats and a walk or run, Monday to Saturday.
-            Sunday is a recovery quest: an easy walk and stretching.
+            Sunday is a recovery quest. It starts at 20 reps and 2 km and grows a little after every 7 full
+            quests, so it only gets harder as fast as you keep up.
+          </li>
+          <li>
+            <strong>Busy-day quest.</strong> Ten push-ups, ten squats and a 10-minute walk. It keeps the
+            streak and avoids the penalty for less XP. A short day is always better than a missed one.
           </li>
           <li>
             <strong>Dungeons.</strong> Dumbbell strength gates on Monday, Wednesday and Friday; a core gate
             on Tuesday, Thursday and Saturday. They are bonus XP and do not affect the streak.
           </li>
           <li>
-            <strong>Penalty.</strong> A missed daily quest resets the streak and issues a penalty quest the
-            next day.
+            <strong>Shields and penalty.</strong> Every 7 days in a row earns a streak shield (you can hold
+            two). A missed day uses a shield automatically. With no shield, the streak resets and a penalty
+            quest is issued the next day.
           </li>
           <li>
             <strong>Ranks.</strong> E to level 9, D from 10, C from 20, B from 35, A from 50, S from 70. A
-            full day is worth about 200 XP.
+            full day is worth about 250 XP.
           </li>
           <li>
             <strong>Belly fat.</strong> You cannot burn fat from one spot; sit-ups build the muscle under
-            it. The belly shrinks as total body fat drops, which comes mostly from the food habits and the
+            it. The belly shrinks as total body fat drops, which comes mostly from the habit quests and the
             daily walking.
           </li>
         </ul>
@@ -516,7 +766,7 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
           </label>
         </div>
         <p>
-          The log is encrypted in this browser with your passcode. The backup file is not encrypted, so
+          The log is encrypted in this browser with your password. The backup file is not encrypted, so
           keep it somewhere private.
         </p>
         <div className="exercise-actions">
