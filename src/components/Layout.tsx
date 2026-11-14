@@ -61,9 +61,6 @@ export function Layout({ children }: { children: ReactNode }) {
             <a className={`nav-link${active === 'coverage' ? ' is-active' : ''}`} href="#/coverage">
               Coverage
             </a>
-            <a className={`nav-link${active === 'health' ? ' is-active' : ''}`} href="#/health">
-              Health
-            </a>
             <a className={`nav-link${active === 'study' ? ' is-active' : ''}`} href="#/study">
               Study{studyCount > 0 ? <span className="nav-badge">{studyCount}</span> : null}
             </a>
@@ -111,7 +108,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <footer className="site-footer">
         <div className="footer-inner">
           <p>
-            <strong>JVM Path</strong> — a curriculum for Java and the backend systems around it.
+            {/* Unmarked on purpose: this line is the only way into the private health page. */}
+            <a className="footer-door" href="#/health">
+              <strong>JVM Path</strong> — a curriculum for Java and the backend systems around it.
+            </a>
           </p>
           <p className="footer-note">
             Progress is stored in this browser only. No account, no tracking.
