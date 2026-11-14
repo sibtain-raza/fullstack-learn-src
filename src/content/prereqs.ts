@@ -29,6 +29,8 @@ export const prerequisites: Record<string, string[]> = {
   'mockmvc-slices': ['unit-junit', 'rest-api'],
   'integration-testcontainers': ['unit-junit', 'entity-mapping'],
   'security-jwt': ['auth-methods', 'rest-api'],
+  'aws-cognito-auth': ['auth-methods', 'security-jwt'],
+  'aws-cognito-spring': ['aws-cognito-auth', 'security-jwt'],
   caching: ['sql-indexes', 'rest-api'],
   'messaging-kafka': ['concurrency', 'transactions'],
   'message-brokers': ['messaging-kafka'],

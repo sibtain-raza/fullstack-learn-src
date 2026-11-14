@@ -31,6 +31,8 @@ import { awsElasticacheRedis } from './aws/aws-elasticache-redis';
 import { awsMskKafka } from './aws/aws-msk-kafka';
 import { awsCloudwatch } from './aws/aws-cloudwatch';
 import { awsGrafana } from './aws/aws-grafana';
+import { awsCognitoAuth } from './aws/aws-cognito-auth';
+import { awsCognitoSpring } from './aws/aws-cognito-spring';
 import { entityMapping } from './data/entity-mapping';
 import { jpaFetching } from './data/jpa-fetching';
 import { jpaPersistenceContext } from './data/jpa-n-plus-one';
@@ -137,6 +139,8 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     awsSnsFanout,
     awsDynamodb,
     awsSecretsConfig,
+    awsCognitoAuth,
+    awsCognitoSpring,
     awsElasticacheRedis,
     awsMskKafka,
     awsCloudwatch,

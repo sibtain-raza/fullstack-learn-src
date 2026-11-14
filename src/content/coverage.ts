@@ -96,8 +96,8 @@ export const roadmapCoverage: CoverageGroup[] = [
       { topic: 'SOAP, gRPC, GraphQL', lessons: ['api-styles'] },
       { topic: 'Open API specs', lessons: ['api-styles'] },
       { topic: 'Authentication: basic, token, cookie', lessons: ['auth-methods'] },
-      { topic: 'JWT', lessons: ['security-jwt', 'auth-methods'] },
-      { topic: 'OAuth, OpenID, SAML', lessons: ['auth-methods'] },
+      { topic: 'JWT', lessons: ['security-jwt', 'auth-methods', 'aws-cognito-spring'] },
+      { topic: 'OAuth, OpenID, SAML', lessons: ['auth-methods', 'aws-cognito-auth'] },
     ],
   },
   {
