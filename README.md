@@ -116,6 +116,6 @@ Progress is per-browser: clearing site data resets it. There is no server, so no
 
 `#/health` is a personal fitness tracker styled after Solo Leveling: a daily quest that grows with
 your rank, dumbbell and core "dungeons", a penalty quest after a missed day, food and recovery habits,
-and weight and waist charts. The page sits behind a passcode: the log is stored in this browser
+and weight and waist charts. The page sits behind the owner's password (only a salted hash is in the source): the log is stored in this browser
 encrypted with AES-GCM (`jvm-path:health:vault:v1` in localStorage, key derived from the passcode
 with PBKDF2), and it has its own backup file.

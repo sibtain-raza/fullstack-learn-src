@@ -14,7 +14,7 @@ import {
   type HealthState,
   type QuestTask,
 } from '../lib/health';
-import { createVault, eraseVault, hasVault, lock, unlock, unlockedState } from '../lib/healthVault';
+import { createVault, eraseVault, hasVault, lock, unlock, unlockedState, verifyOwner } from '../lib/healthVault';
 import { dayKey, useProgress } from '../lib/progress';
 
 type Point = { key: string; value: number };
@@ -538,12 +538,11 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
   );
 }
 
-/** The login in front of the tracker: set a passcode on the first visit, enter it afterwards. */
+/** The login in front of the tracker. Only the owner's password opens it. */
 export function HealthPage() {
   const [state, setState] = useState<HealthState | null>(unlockedState);
   const [exists, setExists] = useState(hasVault);
   const [passcode, setPasscode] = useState('');
-  const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [erasing, setErasing] = useState(false);
@@ -563,22 +562,23 @@ export function HealthPage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError('');
-    if (!exists && passcode.length < 6) return setError('Use at least 6 characters.');
-    if (!exists && passcode !== confirm) return setError('The two passcodes do not match.');
     setBusy(true);
     try {
-      const opened = exists ? await unlock(passcode) : await createVault(passcode, initialState());
-      if (opened) {
-        setExists(true);
-        setState(opened);
+      if (!(await verifyOwner(passcode))) {
+        setError('Wrong password.');
       } else {
-        setError('Wrong passcode.');
+        const opened = exists ? await unlock(passcode) : await createVault(passcode, initialState());
+        if (opened) {
+          setExists(true);
+          setState(opened);
+        } else {
+          setError('The saved log was encrypted with a different password. Erase it below to start over.');
+        }
       }
     } catch {
       setError('This browser blocked encryption or storage. Try a normal (not private) window.');
     }
     setPasscode('');
-    setConfirm('');
     setBusy(false);
   }
 
@@ -586,48 +586,39 @@ export function HealthPage() {
     <div className="study-page hunter-page">
       <header className="lesson-header">
         <p className="eyebrow">Health</p>
-        <h1 className="lesson-title">{exists ? 'Hunter login' : 'Set a passcode'}</h1>
+        <h1 className="lesson-title">Hunter login</h1>
         <p className="lesson-summary">
-          {exists
-            ? 'Your health log is encrypted. Enter your passcode to open it.'
-            : 'Your health log is private. Choose a passcode; it encrypts the log in this browser. There is no reset, so a forgotten passcode means the log is gone unless you kept a backup file.'}
+          This page is private. Enter the password to open it. The health log is encrypted with it and
+          never leaves this browser.
         </p>
       </header>
 
       <form className="hunter-window hunter-gate" onSubmit={(event) => void submit(event)}>
         <label className="hunter-field">
-          <span>Passcode</span>
+          <span>Password</span>
           <span className="hunter-field-input">
             <input
               type="password"
-              autoComplete={exists ? 'current-password' : 'new-password'}
+              autoComplete="current-password"
               autoFocus
               value={passcode}
               onChange={(event) => setPasscode(event.target.value)}
             />
           </span>
         </label>
-        {exists ? null : (
-          <label className="hunter-field">
-            <span>Repeat passcode</span>
-            <span className="hunter-field-input">
-              <input type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} />
-            </span>
-          </label>
-        )}
         {error ? (
           <p className="hunter-gate-error" role="alert">
             {error}
           </p>
         ) : null}
         <button type="submit" className="btn btn-primary" disabled={busy || passcode.length === 0}>
-          {busy ? 'Working…' : exists ? 'Unlock' : 'Set passcode and start'}
+          {busy ? 'Working…' : 'Unlock'}
         </button>
       </form>
 
       {exists ? (
         <p className="study-source">
-          Forgot the passcode? It cannot be recovered.{' '}
+          Cannot open the log? It cannot be recovered.{' '}
           {erasing ? (
             <>
               This deletes the whole health log.{' '}

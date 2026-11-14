@@ -48,6 +48,23 @@ async function deriveKey(passcode: string, salt: Uint8Array<ArrayBuffer>): Promi
   );
 }
 
+/**
+ * A salted PBKDF2 hash of the owner's password. Only the hash ships with the site, never the
+ * password, and it uses a different salt from the vault so it cannot be used as the AES key.
+ */
+const OWNER = { salt: 'JEZjbJXvFZrY0u5bWoLn4A==', hash: '3DlL26xotxnuVFOomEBuSrDi3xBjFE1LnMjGrdfAV+4=' };
+
+/** True when this is the owner's password. Everyone else is stopped at the login page. */
+export async function verifyOwner(passcode: string): Promise<boolean> {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(passcode), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: fromBase64(OWNER.salt), iterations: ITERATIONS, hash: 'SHA-256' },
+    material,
+    256,
+  );
+  return toBase64(new Uint8Array(bits)) === OWNER.hash;
+}
+
 async function write(key: CryptoKey, salt: string, state: HealthState): Promise<void> {
   // A fresh IV for every write: AES-GCM must never reuse one with the same key.
   const iv = crypto.getRandomValues(new Uint8Array(12));
