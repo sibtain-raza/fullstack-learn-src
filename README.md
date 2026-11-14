@@ -1,8 +1,8 @@
 # JVM Path
 
-An interactive curriculum for learning **Java** and all the backend systems needed to build and run a real service. Twelve tracks, 87 lessons (about 102,000 words), 435 quiz questions, 261 recall cards, 87 runnable labs, saved progress, spaced-repetition review, bookmarks, a light/dark theme, a four-week bridge plan and four projects placed between the tracks.
+An interactive curriculum for learning **Java** and all the backend systems needed to build and run a real service. Twelve tracks, 92 lessons (about 108,000 words), 466 quiz questions, 276 recall cards, 92 runnable labs, saved progress, spaced-repetition review, bookmarks, a light/dark theme, a four-week bridge plan and five projects placed between the tracks.
 
-Reading is not enough to learn backend work, so every lesson ends in practice: a quiz of five questions written to be hard to guess, three recall cards, an exercise, and a **lab** in the companion repository `jvm-path-labs`, where you write code until JUnit tests go green. Most labs need only JDK 17 and Maven. The eleven AWS labs in track 11 also need Docker and the free Floci AWS emulator (setup is in the first AWS lesson); the Grafana lab also needs Grafana in Docker (`monitoring/grafana.sh start` in the labs repo).
+Reading is not enough to learn backend work, so every lesson ends in practice: a quiz of five questions written to be hard to guess, three recall cards, an exercise, and a **lab** in the companion repository `jvm-path-labs`, where you write code until JUnit tests go green. Most labs need only JDK 17 and Maven. The thirteen AWS labs in track 11 also need Docker and the free Floci AWS emulator (setup is in the first AWS lesson); the Grafana lab also needs Grafana in Docker (`monitoring/grafana.sh start` in the labs repo).
 
 It is aligned with two reference curricula, and the **Coverage** page maps every topic in both to the lesson that teaches it:
 
@@ -45,7 +45,7 @@ The layout adapts from a 320px phone to an ultrawide monitor, and was checked at
 - **Recall cards:** a prompt, a space to think or type, then reveal and grade yourself honestly ("missed" or "got it").
 - **Completion checklist:** a lesson is marked complete only after you have answered the quiz and attempted the exercise; the lab adds a separate "practised" mark. "Skip for now" moves on without marking it complete.
 - **Labs:** the lab panel shows the command to run (`./lab <lesson-id>`), the steps, and a field for the completion code the lab prints when its tests pass.
-- **Projects as milestones:** four projects sit between tracks on the roadmap, and the Today card puts the next project step ahead of new reading once its lessons are done.
+- **Projects as milestones:** five projects sit between tracks on the roadmap, and the Today card puts the next project step ahead of new reading once its lessons are done.
 - **Write before you reveal:** exercises have an attempt box; hints and solutions unlock once you have written something.
 - **Coverage:** two tabs (roadmap.sh and the system design primer) listing every topic with links to its lessons.
 - **Bookmarks, review list and theme:** star lessons, collect wrong answers until you get them right, and switch light/dark (follows your OS until you pick).
@@ -94,7 +94,7 @@ src/
     prereqs.ts        lesson prerequisites
     coverage.ts       topic-to-lesson map for the Coverage page
     diagrams.ts       step-through architecture diagrams, keyed by lesson id
-    projects.ts       the four projects and where they sit
+    projects.ts       the five projects and where they sit
   lib/                router, progress (localStorage), labCode, theme, RichText
   components/         Layout, Quiz, RecallCards, LabPanel, DesignFirst, Exercises, ...
   pages/              Home, LessonPage, Roadmap, ReviewPage, ProgressPage, ...

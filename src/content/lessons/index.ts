@@ -23,6 +23,8 @@ import { llmApiSpring } from './ai/llm-api-spring';
 import { aiAssistedCoding } from './ai/ai-assisted-coding';
 import { agentsMcp } from './ai/agents-mcp';
 import { awsS3 } from './aws/aws-s3';
+import { awsIam } from './aws/aws-iam';
+import { awsLambdaApiGateway } from './aws/aws-lambda-api-gateway';
 import { awsSqsDlq } from './aws/aws-sqs-dlq';
 import { awsSnsFanout } from './aws/aws-sns-fanout';
 import { awsDynamodb } from './aws/aws-dynamodb';
@@ -33,6 +35,7 @@ import { awsCloudwatch } from './aws/aws-cloudwatch';
 import { awsGrafana } from './aws/aws-grafana';
 import { awsCognitoAuth } from './aws/aws-cognito-auth';
 import { awsCognitoSpring } from './aws/aws-cognito-spring';
+import { connectionPools } from './data/connection-pools';
 import { entityMapping } from './data/entity-mapping';
 import { jpaFetching } from './data/jpa-fetching';
 import { jpaPersistenceContext } from './data/jpa-n-plus-one';
@@ -79,6 +82,8 @@ import { typesControlFlow } from './java/types-control-flow';
 import { configProfiles } from './spring/config-profiles';
 import { diIoc } from './spring/di-ioc';
 import { restApi } from './spring/rest-api';
+import { springBackgroundJobs } from './spring/spring-background-jobs';
+import { springHttpClients } from './spring/spring-http-clients';
 import { springTroubleshooting } from './spring/spring-troubleshooting';
 import { validationErrors } from './spring/validation-errors';
 import { firstSpringApp } from './start/first-spring-app';
@@ -113,6 +118,7 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     jpaFetching,
     transactions,
     transactionIsolationLocking,
+    connectionPools,
     nosqlDatabases,
     scalingDatabases,
     migrations,
@@ -135,10 +141,12 @@ export const migratedTracks: Record<string, LessonSource[]> = {
   ai: [llmBasicsRag, llmApiSpring, aiAssistedCoding, agentsMcp],
   aws: [
     awsS3,
+    awsIam,
     awsSqsDlq,
     awsSnsFanout,
     awsDynamodb,
     awsSecretsConfig,
+    awsLambdaApiGateway,
     awsCognitoAuth,
     awsCognitoSpring,
     awsElasticacheRedis,
@@ -168,5 +176,13 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     designScaleAws,
   ],
   build: [mavenGradle, projectStructure],
-  spring: [diIoc, restApi, validationErrors, configProfiles, springTroubleshooting],
+  spring: [
+    diIoc,
+    restApi,
+    validationErrors,
+    configProfiles,
+    springHttpClients,
+    springBackgroundJobs,
+    springTroubleshooting,
+  ],
 };

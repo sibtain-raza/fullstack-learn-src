@@ -304,6 +304,121 @@ ENTRYPOINT ["java", "-jar", "/app.jar"]`,
       },
     ],
   },
+  {
+    id: 'aws-orders',
+    afterTrack: 'aws',
+    kicker: 'Project 5',
+    title: 'Capstone: an order service on AWS',
+    summary:
+      'One service that uses the whole AWS track together: Cognito for login, DynamoDB for orders, S3 for invoices, SNS and SQS for events, Redis for rate limiting, CloudWatch for metrics. It runs entirely against the Floci emulator on your machine.',
+    hours: 14,
+    outcomes: [
+      'Combine six AWS services in one Spring Boot application',
+      'Protect an API with Cognito tokens and group-based roles',
+      'Process events reliably with retries, a dead-letter queue and idempotent handlers',
+      'Publish metrics, set an alarm and write the least-privilege policy the service would need',
+    ],
+    steps: [
+      {
+        title: 'Create the project and its AWS clients',
+        body: 'Generate a Spring Boot app (Web, Validation, Security, OAuth2 Resource Server) with Java 17 and add the AWS SDK v2 BOM. Define one `@Configuration` class that creates each client as a bean with the endpoint read from a property, so the same code points at Floci locally (`http://localhost:4566`) and at real AWS with no override. Add a startup check that fails with a clear message when the emulator is not running.',
+        lessons: ['aws-s3', 'config-profiles', 'aws-secrets-config'],
+        doneWhen: [
+          'No endpoint, region or credential is hard-coded outside configuration',
+          'The app refuses to start, with a readable error, when the emulator is down',
+        ],
+        sample: {
+          lang: 'java',
+          file: 'AwsConfig.java',
+          code: `@Configuration
+class AwsConfig {
+    @Bean
+    DynamoDbClient dynamo(@Value("\${aws.endpoint:}") String endpoint) {
+        var builder = DynamoDbClient.builder().region(Region.EU_WEST_1);
+        if (!endpoint.isBlank()) builder.endpointOverride(URI.create(endpoint));   // local emulator only
+        return builder.build();                         // on AWS: credentials come from the task role
+    }
+}`,
+        },
+      },
+      {
+        title: 'Sign-up, login and a protected API',
+        body: 'Create a Cognito user pool and app client at startup (or with a script). Add `POST /auth/register`, `/auth/confirm` and `/auth/login` that call Cognito, and configure the resource server so every `/orders/**` route needs a valid **access** token from your pool. Map the `admin` group to `ROLE_ADMIN`.',
+        lessons: ['aws-cognito-auth', 'aws-cognito-spring', 'security-jwt'],
+        doneWhen: [
+          'A request without a token gets 401 and an ID token is rejected',
+          'A wrong password and an unknown user produce the same response',
+          'Only a member of the admin group can call `GET /admin/orders`',
+        ],
+      },
+      {
+        title: 'Orders in DynamoDB',
+        body: 'Design one table for orders: partition key the customer id (the token\'s `sub`), sort key the order id, so "my orders, newest first" is a single query. Implement create, get and list. Creating takes an `Idempotency-Key` header and uses a conditional write so a retried request does not create a second order. Status changes use optimistic locking with a version attribute.',
+        lessons: ['aws-dynamodb', 'partitioning-idempotency', 'rest-api'],
+        doneWhen: [
+          'A customer can never read another customer\'s order (the key comes from the token, not the URL)',
+          'Sending the same create request twice returns the same order',
+          'Two concurrent status updates: one succeeds, one gets 409',
+        ],
+      },
+      {
+        title: 'Invoices in S3',
+        body: 'When an order is created, write a small invoice document to S3 under `invoices/{customerId}/{orderId}.txt`. Add `GET /orders/{id}/invoice` that returns a **presigned URL** valid for five minutes instead of streaming the file through your service.',
+        lessons: ['aws-s3'],
+        doneWhen: [
+          'The bucket is private; the presigned URL works with plain `curl` and stops working after it expires',
+          'The URL is only issued to the owner of the order',
+        ],
+      },
+      {
+        title: 'Events with SNS, SQS and a dead-letter queue',
+        body: 'Publish an `OrderCreated` event to an SNS topic. Subscribe two SQS queues: one for a "confirmation email" worker and one for a "loyalty points" worker, each with its own dead-letter queue. Write the workers as `@Scheduled` polling loops with long polling. Make them idempotent, delete a message only after it is processed, and move a message that keeps failing to the DLQ.',
+        lessons: ['aws-sns-fanout', 'aws-sqs-dlq', 'spring-background-jobs', 'async-communication'],
+        doneWhen: [
+          'One order produces exactly one email record and one points record, even if the message is delivered twice',
+          'A message that always fails ends in the DLQ after three receives and does not block the others',
+          'Stopping a worker for a minute loses nothing: its queue drains when it restarts',
+        ],
+      },
+      {
+        title: 'Rate limiting with Redis',
+        body: 'Add a filter that limits each user to 30 order creations per minute, using an ElastiCache (Valkey) cluster in the emulator and an atomic Lua script. Return `429` with a `Retry-After` header when the limit is hit.',
+        lessons: ['aws-elasticache-redis', 'caching'],
+        doneWhen: [
+          'The 31st request in a minute gets 429 and the header says when to retry',
+          'The limit holds when two instances of the app run at the same time',
+        ],
+      },
+      {
+        title: 'Metrics, an alarm and a dashboard',
+        body: 'Publish `OrdersCreated`, `OrderLatency` and `WorkerFailures` to CloudWatch in batches. Create an alarm on the DLQ depth being above zero. Build a Grafana dashboard with the request rate, p95 latency and DLQ depth, created through the Grafana API so it is reproducible.',
+        lessons: ['aws-cloudwatch', 'aws-grafana', 'observability'],
+        doneWhen: [
+          'Creating orders moves the graphs within a minute',
+          'Poisoning one message puts the DLQ alarm into the ALARM state',
+        ],
+      },
+      {
+        title: 'Harden the edges and write the policy',
+        body: 'Give every AWS client and the Redis connection explicit timeouts, and make the SNS publish retry with backoff. Then write the IAM policy the service\'s task role would need on real AWS: only the actions it calls, only on its table, bucket prefix, topic and queues. Check it with the policy simulator, including three things it must not be able to do.',
+        lessons: ['spring-http-clients', 'aws-iam', 'resilience'],
+        doneWhen: [
+          'No call to a dependency can block a request thread for more than a few seconds',
+          'The policy contains no `*` action and no `*` resource',
+          'The simulator denies deleting the table, reading another bucket and receiving from a queue the service only sends to',
+        ],
+      },
+      {
+        title: 'Add one serverless piece',
+        body: 'Move the invoice writer out of the service into a Lambda function triggered by the `OrderCreated` queue (or invoked directly by the service if you prefer). Keep the handler small and idempotent, and deploy it from a script.',
+        lessons: ['aws-lambda-api-gateway', 'architecture-patterns'],
+        doneWhen: [
+          'Creating an order still produces an invoice in S3, now written by the function',
+          'You can explain what a cold start costs here and why it does not matter for this job',
+        ],
+      },
+    ],
+  },
 ];
 
 export function findProject(id: string): Project | undefined {

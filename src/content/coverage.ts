@@ -51,7 +51,7 @@ export const roadmapCoverage: CoverageGroup[] = [
         ],
       },
       { topic: 'Build tools and project structure', lessons: ['maven-gradle', 'project-structure'] },
-      { topic: 'Framework: Spring Boot', lessons: ['first-spring-app', 'di-ioc', 'rest-api', 'validation-errors', 'config-profiles'] },
+      { topic: 'Framework: Spring Boot', lessons: ['first-spring-app', 'di-ioc', 'rest-api', 'validation-errors', 'config-profiles', 'spring-http-clients', 'spring-background-jobs'] },
       {
         topic: 'JavaScript, Python, Go, Ruby, C#, Rust, PHP',
         lessons: [],
@@ -81,8 +81,8 @@ export const roadmapCoverage: CoverageGroup[] = [
       { topic: 'N+1 problem', lessons: ['jpa-n-plus-one'] },
       { topic: 'Transactions and ACID', lessons: ['transactions'] },
       { topic: 'Migrations', lessons: ['migrations'] },
-      { topic: 'Profiling performance', lessons: ['sql-indexes', 'jvm-memory-gc'] },
-      { topic: 'Failure modes', lessons: ['building-for-scale', 'resilience'] },
+      { topic: 'Profiling performance', lessons: ['sql-indexes', 'jvm-memory-gc', 'connection-pools'] },
+      { topic: 'Failure modes', lessons: ['building-for-scale', 'resilience', 'spring-http-clients'] },
       { topic: 'Data replication', lessons: ['scaling-databases', 'consistency'] },
       { topic: 'Sharding strategies', lessons: ['scaling-databases', 'partitioning-idempotency'] },
       { topic: 'CAP theorem', lessons: ['consistency', 'sd-fundamentals'] },
@@ -123,7 +123,7 @@ export const roadmapCoverage: CoverageGroup[] = [
       { topic: 'HTTPS, SSL/TLS', lessons: ['web-security'] },
       { topic: 'CORS, CSP', lessons: ['web-security'] },
       { topic: 'OWASP risks', lessons: ['web-security'] },
-      { topic: 'Server security', lessons: ['web-security'] },
+      { topic: 'Server security', lessons: ['web-security', 'aws-iam'] },
     ],
   },
   {
@@ -141,7 +141,7 @@ export const roadmapCoverage: CoverageGroup[] = [
   {
     title: 'Architectural patterns',
     topics: [
-      { topic: 'Monolith, microservices, SOA, serverless', lessons: ['architecture-patterns'] },
+      { topic: 'Monolith, microservices, SOA, serverless', lessons: ['architecture-patterns', 'aws-lambda-api-gateway'] },
       { topic: 'Service mesh, twelve-factor apps', lessons: ['architecture-patterns'] },
     ],
   },
@@ -172,7 +172,7 @@ export const roadmapCoverage: CoverageGroup[] = [
   {
     title: 'Scaling databases and NoSQL',
     topics: [
-      { topic: 'Scaling databases', lessons: ['scaling-databases'] },
+      { topic: 'Scaling databases', lessons: ['scaling-databases', 'connection-pools'] },
       { topic: 'NoSQL: Redis, MongoDB, DynamoDB, Cassandra, Neo4j and others', lessons: ['nosql-databases', 'aws-dynamodb'] },
     ],
   },
@@ -264,7 +264,7 @@ export const primerCoverage: CoverageGroup[] = [
       { topic: 'Data structures for a social network', lessons: ['design-social-graph'] },
       { topic: 'Key-value store for a search engine', lessons: ['design-query-cache'] },
       { topic: 'Amazon sales rank by category', lessons: ['design-sales-rank'] },
-      { topic: 'Scale to millions of users on AWS', lessons: ['design-scale-aws', 'aws-s3'] },
+      { topic: 'Scale to millions of users on AWS', lessons: ['design-scale-aws', 'aws-s3', 'aws-iam', 'aws-lambda-api-gateway'] },
     ],
   },
   {
