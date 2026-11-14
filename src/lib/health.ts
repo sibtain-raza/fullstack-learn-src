@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { saveState } from './healthVault';
 import { dayKey } from './progress';
 
-const STORAGE_KEY = 'jvm-path:health:v1';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type Rank = 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
@@ -273,14 +273,14 @@ export function summarize(state: HealthState, today: string): Summary {
   return { xp, level, into, needed, rank: rankOf(level), streak, stats, days };
 }
 
-function initialState(): HealthState {
+export function initialState(): HealthState {
   return {
     profile: { startDate: dayKey(), startWeight: 85, targetWeight: 78, heightCm: 176 },
     days: {},
   };
 }
 
-function isState(value: unknown): value is HealthState {
+export function isState(value: unknown): value is HealthState {
   const candidate = value as HealthState | null;
   return Boolean(
     candidate &&
@@ -292,26 +292,12 @@ function isState(value: unknown): value is HealthState {
   );
 }
 
-function load(): HealthState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (isState(parsed)) return parsed;
-  } catch {
-    // Unreadable storage falls through to a fresh state.
-  }
-  return initialState();
-}
-
-export function useHealth() {
-  const [state, setState] = useState<HealthState>(load);
+/** Holds the unlocked log and writes every change back to the encrypted vault. */
+export function useHealth(initial: HealthState) {
+  const [state, setState] = useState<HealthState>(initial);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Private mode or a full disk: keep working in memory.
-    }
+    saveState(state);
   }, [state]);
 
   const updateDay = useCallback((key: string, change: (log: DayLog) => DayLog) => {

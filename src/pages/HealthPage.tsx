@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   GOALS,
   HABITS,
@@ -7,12 +7,14 @@ import {
   addDays,
   daysBetween,
   formatDay,
+  initialState,
   summarize,
   useHealth,
   type DayLog,
+  type HealthState,
   type QuestTask,
 } from '../lib/health';
-import { addPhoto, listPhotos, removePhoto, type Photo } from '../lib/healthPhotos';
+import { createVault, eraseVault, hasVault, lock, unlock, unlockedState } from '../lib/healthVault';
 import { dayKey, useProgress } from '../lib/progress';
 
 type Point = { key: string; value: number };
@@ -153,89 +155,8 @@ function TrendChart({ points, target, unit, label }: { points: Point[]; target?:
   );
 }
 
-function Photos({ date }: { date: string }) {
-  const [photos, setPhotos] = useState<(Photo & { url: string })[]>([]);
-  const [error, setError] = useState('');
-  const urls = useRef<string[]>([]);
-
-  async function refresh() {
-    try {
-      const stored = await listPhotos();
-      urls.current.forEach((url) => URL.revokeObjectURL(url));
-      const next = stored.map((photo) => ({ ...photo, url: URL.createObjectURL(photo.blob) }));
-      urls.current = next.map((photo) => photo.url);
-      setPhotos(next);
-    } catch {
-      setError('Photos are not available in this browser (private window or blocked storage).');
-    }
-  }
-
-  useEffect(() => {
-    void refresh();
-    return () => urls.current.forEach((url) => URL.revokeObjectURL(url));
-  }, []);
-
-  async function add(file: File | undefined) {
-    if (!file) return;
-    setError('');
-    try {
-      await addPhoto(date, file);
-      await refresh();
-    } catch {
-      setError('That photo could not be saved.');
-    }
-  }
-
-  return (
-    <section className="lesson-section" aria-labelledby="photos-title">
-      <h2 id="photos-title">Progress photos</h2>
-      <p>
-        One photo a week, same place, same light, same pose. Photos stay in this browser only and are
-        not part of the backup file.
-      </p>
-      <div className="exercise-actions">
-        <label className="btn btn-ghost btn-small backup-restore">
-          Add photo for {formatDay(date)}
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(event) => {
-              void add(event.target.files?.[0]);
-              event.target.value = '';
-            }}
-          />
-        </label>
-      </div>
-      {error ? (
-        <p className="exercise-attempt-note" role="status">
-          {error}
-        </p>
-      ) : null}
-      {photos.length === 0 ? (
-        <p className="study-empty">No photos yet. Take the first one today; it is the one you will want later.</p>
-      ) : (
-        <ul className="hunter-photos">
-          {photos.map((photo) => (
-            <li key={photo.id}>
-              <img src={photo.url} alt={`Progress photo from ${formatDay(photo.date)}`} />
-              <span>{formatDay(photo.date)}</span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-small"
-                onClick={() => void removePhoto(photo.id).then(refresh)}
-              >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-export function HealthPage() {
-  const { state, updateDay, updateProfile, exportJson, importJson } = useHealth();
+function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () => void }) {
+  const { state, updateDay, updateProfile, exportJson, importJson } = useHealth(initial);
   const { completedCount } = useProgress();
   const today = dayKey();
   const [selected, setSelected] = useState(today);
@@ -316,6 +237,9 @@ export function HealthPage() {
           From {profile.startWeight} kg to {profile.targetWeight} kg, one daily quest at a time. Clear the
           quest to earn XP, level up and raise your rank. Miss a day and a penalty quest is waiting.
         </p>
+        <button type="button" className="btn btn-ghost btn-small hunter-lock" onClick={onLock}>
+          Lock
+        </button>
       </header>
 
       <section className="hunter-window" aria-label="Status">
@@ -542,8 +466,6 @@ export function HealthPage() {
         ) : null}
       </section>
 
-      <Photos date={day} />
-
       <section className="lesson-section" aria-labelledby="rules-title">
         <h2 id="rules-title">How the system works</h2>
         <ul>
@@ -593,6 +515,10 @@ export function HealthPage() {
             </span>
           </label>
         </div>
+        <p>
+          The log is encrypted in this browser with your passcode. The backup file is not encrypted, so
+          keep it somewhere private.
+        </p>
         <div className="exercise-actions">
           <button type="button" className="btn btn-ghost btn-small" onClick={download}>
             Download health backup
@@ -608,6 +534,125 @@ export function HealthPage() {
           </p>
         ) : null}
       </section>
+    </div>
+  );
+}
+
+/** The login in front of the tracker: set a passcode on the first visit, enter it afterwards. */
+export function HealthPage() {
+  const [state, setState] = useState<HealthState | null>(unlockedState);
+  const [exists, setExists] = useState(hasVault);
+  const [passcode, setPasscode] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [erasing, setErasing] = useState(false);
+
+  if (state) {
+    return (
+      <HealthTracker
+        initial={state}
+        onLock={() => {
+          lock();
+          setState(null);
+        }}
+      />
+    );
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError('');
+    if (!exists && passcode.length < 6) return setError('Use at least 6 characters.');
+    if (!exists && passcode !== confirm) return setError('The two passcodes do not match.');
+    setBusy(true);
+    try {
+      const opened = exists ? await unlock(passcode) : await createVault(passcode, initialState());
+      if (opened) {
+        setExists(true);
+        setState(opened);
+      } else {
+        setError('Wrong passcode.');
+      }
+    } catch {
+      setError('This browser blocked encryption or storage. Try a normal (not private) window.');
+    }
+    setPasscode('');
+    setConfirm('');
+    setBusy(false);
+  }
+
+  return (
+    <div className="study-page hunter-page">
+      <header className="lesson-header">
+        <p className="eyebrow">Health</p>
+        <h1 className="lesson-title">{exists ? 'Hunter login' : 'Set a passcode'}</h1>
+        <p className="lesson-summary">
+          {exists
+            ? 'Your health log is encrypted. Enter your passcode to open it.'
+            : 'Your health log is private. Choose a passcode; it encrypts the log in this browser. There is no reset, so a forgotten passcode means the log is gone unless you kept a backup file.'}
+        </p>
+      </header>
+
+      <form className="hunter-window hunter-gate" onSubmit={(event) => void submit(event)}>
+        <label className="hunter-field">
+          <span>Passcode</span>
+          <span className="hunter-field-input">
+            <input
+              type="password"
+              autoComplete={exists ? 'current-password' : 'new-password'}
+              autoFocus
+              value={passcode}
+              onChange={(event) => setPasscode(event.target.value)}
+            />
+          </span>
+        </label>
+        {exists ? null : (
+          <label className="hunter-field">
+            <span>Repeat passcode</span>
+            <span className="hunter-field-input">
+              <input type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} />
+            </span>
+          </label>
+        )}
+        {error ? (
+          <p className="hunter-gate-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button type="submit" className="btn btn-primary" disabled={busy || passcode.length === 0}>
+          {busy ? 'Working…' : exists ? 'Unlock' : 'Set passcode and start'}
+        </button>
+      </form>
+
+      {exists ? (
+        <p className="study-source">
+          Forgot the passcode? It cannot be recovered.{' '}
+          {erasing ? (
+            <>
+              This deletes the whole health log.{' '}
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={() => {
+                  eraseVault();
+                  setExists(false);
+                  setErasing(false);
+                }}
+              >
+                Yes, erase it
+              </button>{' '}
+              <button type="button" className="btn btn-ghost btn-small" onClick={() => setErasing(false)}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => setErasing(true)}>
+              Erase the log and start over
+            </button>
+          )}
+        </p>
+      ) : null}
     </div>
   );
 }
