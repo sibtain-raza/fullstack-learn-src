@@ -11,6 +11,7 @@ import { ProjectPage, ProjectsPage } from './pages/ProjectsPage';
 import { ProgressPage } from './pages/ProgressPage';
 import { StudyPage } from './pages/StudyPage';
 import { CoveragePage } from './pages/CoveragePage';
+import { HealthPage } from './pages/HealthPage';
 
 export default function App() {
   const route = useRoute();
@@ -31,6 +32,7 @@ export default function App() {
         {route.name === 'project' ? <ProjectPage id={route.id} /> : null}
         {route.name === 'progress' ? <ProgressPage /> : null}
         {route.name === 'coverage' ? <CoveragePage /> : null}
+        {route.name === 'health' ? <HealthPage /> : null}
         {route.name === 'search' ? <SearchPage query={route.query} /> : null}
       </Layout>
     </ProgressProvider>

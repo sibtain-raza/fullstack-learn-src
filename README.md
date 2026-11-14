@@ -111,3 +111,10 @@ Add a lesson as `src/content/lessons/<track>/<id>.ts` exporting a `LessonSource`
 `npm run build` runs the content lint, which fails the build when: a lesson has under 800 words, no walkthrough, fewer than three recall cards, no lab, or too few code questions; the correct quiz answer is much longer than the other options (or is the longest in more than 35% of questions); two questions are near-duplicates; or a prerequisite, coverage or diagram entry points at a missing lesson. Run `node scripts/check-content.mjs --verbose` to see which questions to rebalance.
 
 Progress is per-browser: clearing site data resets it. There is no server, so nothing is shared or tracked.
+
+## Health page
+
+`#/health` is a personal fitness tracker styled after Solo Leveling: a daily quest that grows with
+your rank, dumbbell and core "dungeons", a penalty quest after a missed day, food and recovery habits,
+weight and waist charts, and weekly progress photos. The log is stored in this browser
+(`jvm-path:health:v1` in localStorage, photos in IndexedDB) and has its own backup file.

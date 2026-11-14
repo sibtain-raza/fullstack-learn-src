@@ -61,6 +61,9 @@ export function Layout({ children }: { children: ReactNode }) {
             <a className={`nav-link${active === 'coverage' ? ' is-active' : ''}`} href="#/coverage">
               Coverage
             </a>
+            <a className={`nav-link${active === 'health' ? ' is-active' : ''}`} href="#/health">
+              Health
+            </a>
             <a className={`nav-link${active === 'study' ? ' is-active' : ''}`} href="#/study">
               Study{studyCount > 0 ? <span className="nav-badge">{studyCount}</span> : null}
             </a>
