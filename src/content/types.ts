@@ -1,3 +1,5 @@
+export type PathId = 'backend' | 'frontend';
+
 export type Level = 'Beginner' | 'Intermediate' | 'Advanced';
 
 export type Accent = 'amber' | 'teal' | 'blue' | 'violet' | 'rose' | 'lime' | 'sky';
@@ -58,7 +60,7 @@ export interface RecallCard {
   answer: string;
 }
 
-export type LabModule = 'core' | 'web' | 'data' | 'production' | 'aws';
+export type LabModule = 'core' | 'web' | 'data' | 'production' | 'aws' | 'frontend';
 
 /** A runnable lab in the jvm-path-labs repository, run with `./lab <lesson id>`. */
 export interface Lab {
@@ -107,10 +109,12 @@ export interface Track {
   accent: Accent;
   /** Track ids that are worth finishing first. */
   requires: string[];
+  /** Which learning path the track belongs to. */
+  path: PathId;
   lessons: Lesson[];
 }
 
 /** A track as it is written, before times are computed. */
-export interface TrackSource extends Omit<Track, 'lessons'> {
+export interface TrackSource extends Omit<Track, 'lessons' | 'path'> {
   lessons: LessonSource[];
 }

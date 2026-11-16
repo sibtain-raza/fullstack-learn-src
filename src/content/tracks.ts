@@ -1,7 +1,7 @@
 import type { Track } from './types';
 
 /** Track details. The lessons of each track live in lessons/<track>/ and are assembled in lessons/index.ts. */
-export const trackMeta: Omit<Track, 'lessons'>[] = [
+export const trackMeta: Omit<Track, 'lessons' | 'path'>[] = [
   {
     "id": "start",
     "title": "Start here",

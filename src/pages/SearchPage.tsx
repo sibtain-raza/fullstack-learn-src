@@ -1,9 +1,11 @@
 import { lessonTrack, searchLessons } from '../content';
+import { usePath } from '../lib/path';
 import { useProgress } from '../lib/progress';
 import { lessonHref } from '../lib/router';
 
 export function SearchPage({ query }: { query: string }) {
-  const results = searchLessons(query);
+  const { path } = usePath();
+  const results = searchLessons(query, path);
   const { isComplete } = useProgress();
 
   return (
@@ -20,7 +22,7 @@ export function SearchPage({ query }: { query: string }) {
 
       {query && results.length === 0 ? (
         <div className="empty-state">
-          <p>Nothing matched that term. Try “transaction”, “Kafka”, “index” or “JWT”.</p>
+          <p>Nothing matched that term. {path === 'frontend' ? 'Try “closure”, “hook”, “CSS”, “XSS”.' : 'Try “transaction”, “Kafka”, “index” or “JWT”.'}</p>
           <a className="btn btn-ghost" href="#/roadmap">
             Browse the roadmap
           </a>

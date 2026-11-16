@@ -1,5 +1,7 @@
+import { pathProjects } from '../content/projects';
 import { useMemo } from 'react';
-import { findLesson, lessons, tracks } from '../content';
+import { findLesson } from '../content';
+import { usePath } from '../lib/path';
 import { dayKey, useProgress } from '../lib/progress';
 import { lessonHref } from '../lib/router';
 
@@ -19,13 +21,17 @@ function streakOf(activity: Record<string, number>): number {
 
 export function ProgressPage() {
   const { state, completedCount, percent, dueKeys } = useProgress();
+  const { path, lessons, tracks } = usePath();
 
   const streak = streakOf(state.activity);
   const activeDays = Object.keys(state.activity).length;
   const due = dueKeys().length;
   const exercisesSolved = Object.keys(state.exercises).length;
-  const stepsDone = Object.keys(state.projectSteps).length;
-  const labsPassed = Object.keys(state.labs).length;
+  const stepsDone = pathProjects(path).reduce(
+    (sum, project) => sum + Object.keys(state.projectSteps).filter((key) => key.startsWith(`${project.id}:`)).length,
+    0,
+  );
+  const labsPassed = lessons.filter((lesson) => state.labs[lesson.id]).length;
   const labsTotal = lessons.filter((lesson) => lesson.lab).length;
 
   const recent = useMemo(() => {

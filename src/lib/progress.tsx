@@ -7,8 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { lessons } from '../content';
 import type { Track } from '../content/types';
+import { usePath } from './path';
 
 const STORAGE_KEY = 'jvm-path:progress:v1';
 
@@ -162,6 +162,7 @@ const ProgressContext = createContext<ProgressApi | null>(null);
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ProgressState>(load);
+  const { lessons } = usePath();
 
   useEffect(() => {
     try {
@@ -294,11 +295,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const dueKeys = useCallback(() => {
     const now = Date.now();
+    const inPath = new Set(lessons.map((lesson) => lesson.id));
     return Object.entries(state.srs)
-      .filter(([, slot]) => Date.parse(slot.due) <= now)
+      .filter(([key, slot]) => Date.parse(slot.due) <= now && inPath.has(key.split(':')[0]))
       .sort((a, b) => a[1].due.localeCompare(b[1].due))
       .map(([key]) => key);
-  }, [state.srs]);
+  }, [state.srs, lessons]);
 
   const isStepDone = useCallback(
     (projectId: string, index: number) => Boolean(state.projectSteps[`${projectId}:${index}`]),
@@ -354,7 +356,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const reset = useCallback(() => setState(emptyState), []);
 
-  const completedCount = Object.keys(state.completed).length;
+  const completedCount = lessons.filter((lesson) => state.completed[lesson.id]).length;
   const percent = lessons.length === 0 ? 0 : Math.round((completedCount / lessons.length) * 100);
 
   const trackProgress = useCallback(

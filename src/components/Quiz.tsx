@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { QuizQuestion } from '../content/types';
 import { useProgress } from '../lib/progress';
 import { RichText } from '../lib/RichText';
+import { clock, quizMinutes } from '../lib/time';
+import { ClockIcon } from './ClockIcon';
 
 interface QuizProps {
   lessonId: string;
@@ -13,6 +15,9 @@ export function Quiz({ lessonId, questions }: QuizProps) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [attempt, setAttempt] = useState(0);
   const savedFor = useRef<string | null>(null);
+  // The clock starts at the first answer and stops when the last one is in.
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
 
   const answered = Object.keys(answers).length;
   const correct = questions.reduce(
@@ -21,6 +26,14 @@ export function Quiz({ lessonId, questions }: QuizProps) {
   );
   const complete = answered === questions.length;
   const previous = state.quiz[lessonId];
+
+  useEffect(() => {
+    if (startedAt === null || complete) return;
+    const tick = () => setElapsed(Math.round((Date.now() - startedAt) / 1000));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [startedAt, complete]);
 
   useEffect(() => {
     if (!complete) return;
@@ -32,12 +45,15 @@ export function Quiz({ lessonId, questions }: QuizProps) {
 
   function choose(questionIndex: number, optionIndex: number) {
     if (answers[questionIndex] !== undefined) return;
+    if (startedAt === null) setStartedAt(Date.now());
     setAnswers((current) => ({ ...current, [questionIndex]: optionIndex }));
     recordAnswer(lessonId, questionIndex, optionIndex === questions[questionIndex].answer);
   }
 
   function retry() {
     setAnswers({});
+    setStartedAt(null);
+    setElapsed(0);
     setAttempt((value) => value + 1);
   }
 
@@ -49,6 +65,17 @@ export function Quiz({ lessonId, questions }: QuizProps) {
           <h2 id="quiz-heading">Quick quiz</h2>
         </div>
         <span className="quiz-score">
+          <span className="quiz-time">
+            <ClockIcon />
+            {startedAt === null ? (
+              <>about {quizMinutes(questions.length)} min</>
+            ) : (
+              <span role="timer" aria-label={`Time taken ${clock(elapsed)}`}>
+                {clock(elapsed)}
+              </span>
+            )}
+          </span>
+          {' · '}
           {answered}/{questions.length} answered
         </span>
       </div>
@@ -111,6 +138,10 @@ export function Quiz({ lessonId, questions }: QuizProps) {
         {complete ? (
           <p className="quiz-result">
             Score: <strong>{correct}/{questions.length}</strong>
+            <span className="quiz-previous">
+              {' '}
+              · took {clock(elapsed)} (estimate {quizMinutes(questions.length)} min)
+            </span>
             {previous ? (
               <span className="quiz-previous">
                 {' '}

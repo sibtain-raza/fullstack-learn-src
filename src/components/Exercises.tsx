@@ -1,3 +1,4 @@
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { useState } from 'react';
 import type { Exercise } from '../content/types';
 import { useProgress } from '../lib/progress';
@@ -93,14 +94,9 @@ function ExerciseCard({
         >
           {showSolution ? 'Hide solution' : 'Reveal solution'}
         </button>
-        <label className="exercise-check">
-          <input
-            type="checkbox"
-            checked={done}
-            onChange={() => toggleExercise(lessonId, index)}
-          />
-          I solved it
-        </label>
+        <span className="exercise-check">
+          <CheckboxInput label="I solved it" value={done} onChange={() => toggleExercise(lessonId, index)} />
+        </span>
       </div>
 
       {showSolution ? (

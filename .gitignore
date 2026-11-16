@@ -5,3 +5,9 @@ dist/
 .env
 .env.local
 /freebuff-sites-build/
+
+# Local Netlify folder
+.netlify
+
+# Local GitHub Pages checkout used by scripts/deploy-pages.sh
+.pages-site/

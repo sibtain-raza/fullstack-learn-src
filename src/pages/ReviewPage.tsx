@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { lessons } from '../content';
+import type { Lesson } from '../content/types';
+import { usePath } from '../lib/path';
 import { CodeBlock } from '../components/CodeBlock';
 import { ReviewQuestion, parseKey, type ReviewItem } from '../components/ReviewQuestion';
 import { SelfGraded } from '../components/SelfGraded';
@@ -33,6 +34,7 @@ function buildSession(
   due: string[],
   seen: Set<string>,
   completed: Set<string>,
+  lessons: Lesson[],
 ): { items: ReviewItem[]; dueCount: number } {
   const items: ReviewItem[] = [];
   for (const key of due) {
@@ -108,10 +110,11 @@ function ReviewCard({ item, onAnswered }: { item: ReviewItem; onAnswered: (corre
 
 export function ReviewPage() {
   const { state, dueKeys } = useProgress();
+  const { lessons } = usePath();
 
   // Snapshot on mount so items stay on screen after you answer them.
   const [session] = useState(() =>
-    buildSession(dueKeys(), new Set(Object.keys(state.srs)), new Set(Object.keys(state.completed))),
+    buildSession(dueKeys(), new Set(Object.keys(state.srs)), new Set(Object.keys(state.completed)), lessons),
   );
   const [results, setResults] = useState<Record<string, boolean>>({});
 

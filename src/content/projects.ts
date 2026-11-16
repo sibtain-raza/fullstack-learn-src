@@ -1,4 +1,5 @@
-import type { CodeSample } from './types';
+import { frontendProjects } from './frontendProjects';
+import type { CodeSample, PathId } from './types';
 
 export interface ProjectStep {
   title: string;
@@ -13,6 +14,7 @@ export interface ProjectStep {
 
 export interface Project {
   id: string;
+  path: PathId;
   title: string;
   kicker: string;
   summary: string;
@@ -26,7 +28,7 @@ export interface Project {
   steps: ProjectStep[];
 }
 
-export const projects: Project[] = [
+const backendProjects: Omit<Project, 'path'>[] = [
   {
     id: 'task-api',
     afterTrack: 'spring',
@@ -420,6 +422,13 @@ class AwsConfig {
     ],
   },
 ];
+
+export const projects: Project[] = [
+  ...backendProjects.map((project) => ({ ...project, path: 'backend' as const })),
+  ...frontendProjects.map((project) => ({ ...project, path: 'frontend' as const })),
+];
+
+export const pathProjects = (path: PathId) => projects.filter((project) => project.path === path);
 
 export function findProject(id: string): Project | undefined {
   return projects.find((project) => project.id === id);

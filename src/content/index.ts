@@ -1,5 +1,7 @@
-import type { Lesson, LessonSource, QuizQuestion, Track } from './types';
+import type { Lesson, LessonSource, PathId, QuizQuestion, Track } from './types';
+import { frontendTrackMeta } from './frontendTracks';
 import { migratedTracks } from './lessons';
+import { frontendLessons } from './lessons/frontend';
 import { trackMeta } from './tracks';
 
 /** Small deterministic hash so a question always shuffles the same way. */
@@ -63,18 +65,37 @@ function timed(lesson: LessonSource): Lesson {
 }
 
 /** Lesson ids already rewritten in the deeper format. The content check is strict for these. */
-export const migratedIds = new Set(Object.values(migratedTracks).flatMap((list) => list.map((lesson) => lesson.id)));
+export const migratedIds = new Set(
+  [...Object.values(migratedTracks), ...Object.values(frontendLessons)].flatMap((list) => list.map((lesson) => lesson.id)),
+);
 
-export const tracks: Track[] = trackMeta.map((track) => ({
+const lessonSources: Record<string, LessonSource[]> = { ...migratedTracks, ...frontendLessons };
+
+export const tracks: Track[] = [
+  ...trackMeta.map((track) => ({ ...track, path: 'backend' as const })),
+  ...frontendTrackMeta.map((track) => ({ ...track, path: 'frontend' as const })),
+].map((track) => ({
   ...track,
-  lessons: (migratedTracks[track.id] ?? []).map((lesson) =>
-    timed({ ...lesson, quiz: lesson.quiz.map(shuffled) }),
-  ),
+  lessons: (lessonSources[track.id] ?? []).map((lesson) => timed({ ...lesson, quiz: lesson.quiz.map(shuffled) })),
 }));
 
 export const lessons: Lesson[] = tracks.flatMap((track) => track.lessons);
 
 export const totalMinutes = lessons.reduce((sum, lesson) => sum + lesson.minutes, 0);
+
+/** Tracks of one path that have lessons written, in study order. */
+export const pathTracks = (path: PathId): Track[] =>
+  tracks.filter((track) => track.path === path && track.lessons.length > 0);
+
+/** Tracks of one path that are planned but have no lessons yet. */
+export const plannedTracks = (path: PathId): Track[] =>
+  tracks.filter((track) => track.path === path && track.lessons.length === 0);
+
+export const pathLessons = (path: PathId): Lesson[] => pathTracks(path).flatMap((track) => track.lessons);
+
+export const pathMinutes = (path: PathId) => pathLessons(path).reduce((sum, lesson) => sum + lesson.minutes, 0);
+
+export const lessonPath = (lessonId: string): PathId | undefined => lessonTrack(lessonId)?.path;
 
 export function findLesson(id: string): { lesson: Lesson; track: Track; index: number } | undefined {
   for (const track of tracks) {
@@ -89,7 +110,7 @@ export function findTrack(id: string): Track | undefined {
 }
 
 export function neighbours(lessonId: string) {
-  const flat = lessons;
+  const flat = pathLessons(lessonPath(lessonId) ?? 'backend');
   const position = flat.findIndex((lesson) => lesson.id === lessonId);
   return {
     previous: position > 0 ? flat[position - 1] : undefined,
@@ -97,10 +118,10 @@ export function neighbours(lessonId: string) {
   };
 }
 
-export function searchLessons(query: string) {
+export function searchLessons(query: string, path?: PathId) {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
-  return lessons.filter((lesson) => {
+  return (path ? pathLessons(path) : lessons).filter((lesson) => {
     const haystack = [
       lesson.title,
       lesson.summary,

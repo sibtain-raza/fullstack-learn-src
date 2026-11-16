@@ -1,16 +1,35 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { lessons } from '../content';
+import { usePath } from '../lib/path';
+import { PATH_IDS, PATHS } from '../content/paths';
+import type { PathId } from '../content/types';
 import { useProgress } from '../lib/progress';
 import { navigate, useRoute } from '../lib/router';
 import { useTheme } from '../lib/theme';
+import { IconButton } from '@astryxdesign/core/IconButton';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
+
+const NAV = [
+  { label: 'Overview', href: '#/', routes: ['home'], paths: ['backend', 'frontend'] },
+  { label: 'Roadmap', href: '#/roadmap', routes: ['roadmap'], paths: ['backend', 'frontend'] },
+  { label: 'Projects', href: '#/projects', routes: ['projects', 'project'], paths: ['backend', 'frontend'] },
+  { label: 'Progress', href: '#/progress', routes: ['progress'], paths: ['backend', 'frontend'] },
+  { label: 'Coverage', href: '#/coverage', routes: ['coverage'], paths: ['backend'] },
+];
 
 export function Layout({ children }: { children: ReactNode }) {
   const route = useRoute();
   const { completedCount, percent, state, dueKeys } = useProgress();
   const [theme, toggleTheme] = useTheme();
+  const { path, setPath, info, lessons } = usePath();
   const dueCount = dueKeys().length;
   const studyCount = Object.keys(state.bookmarks).length + dueCount;
   const [query, setQuery] = useState(route.name === 'search' ? route.query : '');
+
+  useEffect(() => {
+    document.title = info.pageTitle;
+  }, [info.pageTitle]);
 
   useEffect(() => {
     if (route.name === 'search') setQuery(route.query);
@@ -24,6 +43,13 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const active = route.name;
 
+  function choosePath(next: PathId) {
+    if (next === path) return;
+    setPath(next);
+    // Pages that belong to one path go back to that path's overview.
+    if (['lesson', 'project', 'coverage', 'search'].includes(route.name)) navigate('/');
+  }
+
   return (
     <div className="app">
       <a className="skip-link" href="#main">
@@ -31,74 +57,88 @@ export function Layout({ children }: { children: ReactNode }) {
       </a>
 
       <header className="site-header">
-        <div className="header-inner">
-          <a className="brand" href="#/">
-            <span className="brand-mark" aria-hidden="true">
-              J
-            </span>
-            <span className="brand-text">
-              <span className="brand-name">JVM Path</span>
-              <span className="brand-tag">java → backend → systems</span>
-            </span>
-          </a>
-
-          <nav className="header-nav" aria-label="Main">
-            <a className={`nav-link${active === 'home' ? ' is-active' : ''}`} href="#/">
-              Overview
-            </a>
-            <a className={`nav-link${active === 'roadmap' ? ' is-active' : ''}`} href="#/roadmap">
-              Roadmap
-            </a>
-            <a
-              className={`nav-link${active === 'projects' || active === 'project' ? ' is-active' : ''}`}
-              href="#/projects"
-            >
-              Projects
-            </a>
-            <a className={`nav-link${active === 'progress' ? ' is-active' : ''}`} href="#/progress">
-              Progress
-            </a>
-            <a className={`nav-link${active === 'coverage' ? ' is-active' : ''}`} href="#/coverage">
-              Coverage
-            </a>
-            <a className={`nav-link${active === 'study' ? ' is-active' : ''}`} href="#/study">
-              Study{studyCount > 0 ? <span className="nav-badge">{studyCount}</span> : null}
-            </a>
-          </nav>
-
-          <form className="header-search" role="search" onSubmit={submit}>
-            <label className="sr-only" htmlFor="lesson-search">
-              Search lessons
-            </label>
-            <input
-              id="lesson-search"
-              className="search-input"
-              type="search"
-              placeholder={`Search ${lessons.length} lessons…`}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
+        <TopNav
+          label="Main"
+          heading={
+            <TopNavHeading
+              heading={info.title}
+              subheading={info.subtitle}
+              headingHref="#/"
+              logo={
+                <span className="brand-mark" aria-hidden="true">
+                  {info.mark}
+                </span>
+              }
             />
-          </form>
-
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          >
-            {theme === 'dark' ? '☀' : '☾'}
-          </button>
-
-          <a className="header-progress" href="#/roadmap" title="Your progress">
-            <span className="header-progress-bar" aria-hidden="true">
-              <span style={{ width: `${percent}%` }} />
-            </span>
-            <span className="header-progress-text">
-              {completedCount}/{lessons.length}
-            </span>
-          </a>
-        </div>
+          }
+          startContent={
+            <>
+              {NAV.filter((item) => item.paths.includes(path)).map((item) => (
+                <TopNavItem
+                  key={item.href}
+                  label={item.label}
+                  href={item.href}
+                  isSelected={item.routes.includes(active)}
+                />
+              ))}
+              <TopNavItem label="Study" href="#/study" isSelected={active === 'study'}>
+                Study{studyCount > 0 ? <span className="nav-badge">{studyCount}</span> : null}
+              </TopNavItem>
+            </>
+          }
+          endContent={
+            <div className="header-tools">
+              <div className="path-switch" role="group" aria-label="Learning path">
+                {PATH_IDS.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="path-switch-option"
+                    aria-pressed={path === id}
+                    onClick={() => choosePath(id)}
+                  >
+                    {PATHS[id].label}
+                  </button>
+                ))}
+              </div>
+              <form className="header-search" role="search" onSubmit={submit}>
+                <TextInput
+                  type="search"
+                  label="Search lessons"
+                  isLabelHidden
+                  size="sm"
+                  placeholder={`Search ${lessons.length} ${lessons.length === 1 ? 'lesson' : info.searchHint}…`}
+                  value={query}
+                  onChange={setQuery}
+                />
+              </form>
+              <IconButton
+                variant="ghost"
+                size="sm"
+                label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+                tooltip={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+                icon={<span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>}
+                onClick={toggleTheme}
+              />
+              <IconButton
+                variant={active === 'settings' ? 'secondary' : 'ghost'}
+                size="sm"
+                label="Settings"
+                tooltip="Settings"
+                href="#/settings"
+                icon={<span aria-hidden="true">⚙</span>}
+              />
+              <a className="header-progress" href="#/roadmap" title="Your progress">
+                <span className="header-progress-bar">
+                  <ProgressBar label="Lessons completed" isLabelHidden value={percent} />
+                </span>
+                <span className="header-progress-text">
+                  {completedCount}/{lessons.length}
+                </span>
+              </a>
+            </div>
+          }
+        />
       </header>
 
       <main id="main" className="page">
@@ -110,7 +150,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <p>
             {/* Unmarked on purpose: this line is the only way into the private health page. */}
             <a className="footer-door" href="#/health">
-              <strong>JVM Path</strong> — a curriculum for Java and the backend systems around it.
+              <strong>{info.title}</strong> — {info.footer}
             </a>
           </p>
           <p className="footer-note">

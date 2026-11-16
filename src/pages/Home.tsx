@@ -1,4 +1,6 @@
-import { findLesson, lessons, totalMinutes, tracks } from '../content';
+import { findLesson } from '../content';
+import { usePath } from '../lib/path';
+import { FrontendHome } from './FrontendHome';
 import { TodayCard } from '../components/TodayCard';
 import { TrackCard } from '../components/TrackCard';
 import { useProgress } from '../lib/progress';
@@ -65,10 +67,17 @@ const weeks = [
 ];
 
 export function Home() {
+  const { path } = usePath();
+  return path === 'frontend' ? <FrontendHome /> : <BackendHome />;
+}
+
+function BackendHome() {
   const { completedCount, percent, isComplete, state } = useProgress();
+  const { lessons, tracks, minutes: totalMinutes } = usePath();
   const total = lessons.length;
   const nextLesson = lessons.find((lesson) => !isComplete(lesson.id)) ?? lessons[0];
-  const resume = state.lastLesson ? findLesson(state.lastLesson) : undefined;
+  const last = state.lastLesson ? findLesson(state.lastLesson) : undefined;
+  const resume = last?.track.path === 'backend' ? last : undefined;
   const hours = Math.round((totalMinutes / 60) * 10) / 10;
   const circumference = 2 * Math.PI * 52;
 

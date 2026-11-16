@@ -1,14 +1,17 @@
-import { findLesson, lessons } from '../content';
-import { projects } from '../content/projects';
+import { findLesson } from '../content';
+import { pathProjects } from '../content/projects';
 import { dayKey, useProgress } from '../lib/progress';
+import { usePath } from '../lib/path';
 import { lessonHref } from '../lib/router';
 
 /** A short plan for today: resume, reviews, one exercise and the next project step. */
 export function TodayCard() {
   const { state, isComplete, isExerciseDone, isStepDone, dueKeys } = useProgress();
+  const { lessons, path } = usePath();
 
   const due = dueKeys().length;
-  const resume = state.lastLesson ? findLesson(state.lastLesson) : undefined;
+  const last = state.lastLesson ? findLesson(state.lastLesson) : undefined;
+  const resume = last?.track.path === path ? last : undefined;
   const nextLesson = lessons.find((lesson) => !isComplete(lesson.id));
 
   // The first unsolved exercise in the lesson you are on (or the next one to read).
@@ -16,7 +19,7 @@ export function TodayCard() {
   const exerciseIndex = focus?.exercises?.findIndex((_, index) => !isExerciseDone(focus.id, index)) ?? -1;
   const exercise = focus && exerciseIndex >= 0 ? focus.exercises![exerciseIndex] : undefined;
 
-  const project = projects.find((item) => item.steps.some((_, index) => !isStepDone(item.id, index)));
+  const project = pathProjects(path).find((item) => item.steps.some((_, index) => !isStepDone(item.id, index)));
   const stepIndex = project ? project.steps.findIndex((_, index) => !isStepDone(project.id, index)) : -1;
   const startedProject = project && Object.keys(state.projectSteps).some((key) => key.startsWith(`${project.id}:`));
   // A project step is ready once every lesson it leans on is finished. Building then beats reading on.

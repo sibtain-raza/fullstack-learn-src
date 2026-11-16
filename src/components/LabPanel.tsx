@@ -12,6 +12,7 @@ export function LabPanel({ lessonId, lab }: { lessonId: string; lab: Lab }) {
   const [message, setMessage] = useState('');
   const done = isLabDone(lessonId);
   const folder = lessonId.replace(/-/g, '_');
+  const isBuild = lab.module === 'frontend';
 
   async function check() {
     const expected = await labCode(lessonId);
@@ -32,19 +33,20 @@ export function LabPanel({ lessonId, lab }: { lessonId: string; lab: Lab }) {
     <section className="exercises" aria-labelledby="lab-heading">
       <div className="quiz-head">
         <div>
-          <p className="eyebrow">Run it</p>
-          <h2 id="lab-heading">Lab</h2>
+          <p className="eyebrow">{isBuild ? 'Build it' : 'Run it'}</p>
+          <h2 id="lab-heading">{isBuild ? 'Build' : 'Lab'}</h2>
         </div>
         <span className="quiz-score">about {lab.minutes ?? 25} min</span>
       </div>
       <div className={`exercise${done ? ' is-done' : ''}`}>
         <div className="exercise-head">
-          <h3>Make the tests pass</h3>
-          {done ? <span className="pill pill-done">✓ Passed</span> : null}
+          <h3>{isBuild ? 'Build it, then check it' : 'Make the tests pass'}</h3>
+          {done ? <span className="pill pill-done">{isBuild ? '✓ Built' : '✓ Passed'}</span> : null}
         </div>
         <p className="exercise-prompt">
           <RichText text={lab.goal} />
         </p>
+        {isBuild ? null : (
         <CodeBlock
           sample={{
             lang: 'bash',
@@ -52,6 +54,7 @@ export function LabPanel({ lessonId, lab }: { lessonId: string; lab: Lab }) {
             code: `./lab ${lessonId}            # run this lesson's tests\n# code:  ${lab.module}/src/main/java/labs/${folder}/\n# tests: ${lab.module}/src/test/java/labs/${folder}/`,
           }}
         />
+        )}
         {lab.needs === 'docker-floci' ? (
           <p className="lab-needs">
             <strong>Needs Docker and the Floci AWS emulator.</strong> Start them first (see the first AWS lesson):{' '}
@@ -66,7 +69,16 @@ export function LabPanel({ lessonId, lab }: { lessonId: string; lab: Lab }) {
           ))}
         </ol>
         {done ? (
-          <p className="exercise-attempt-note">Lab passed. Its exercise will come back in your review to redo from memory.</p>
+          <p className="exercise-attempt-note">
+            {isBuild ? 'Build done.' : 'Lab passed.'} Its exercise will come back in your review to redo from memory.
+          </p>
+        ) : isBuild ? (
+          <div className="lab-code">
+            <p>When every step above works in your own browser, mark it done. Be honest: this is for you.</p>
+            <button type="button" className="btn btn-primary btn-small" onClick={() => markLab(lessonId)}>
+              Mark build done
+            </button>
+          </div>
         ) : (
           <div className="lab-code">
             <label htmlFor={`lab-code-${lessonId}`}>Completion code</label>

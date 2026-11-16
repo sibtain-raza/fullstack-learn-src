@@ -1,0 +1,53 @@
+import type { PathId } from './types';
+
+export interface PathInfo {
+  id: PathId;
+  label: string;
+  /** Header title and subtitle. */
+  title: string;
+  subtitle: string;
+  mark: string;
+  eyebrow: string;
+  headline: string;
+  lede: string;
+  searchHint: string;
+  /** Browser tab title, footer line and Projects page intro. */
+  pageTitle: string;
+  footer: string;
+  projectsIntro: string;
+}
+
+export const PATHS: Record<PathId, PathInfo> = {
+  backend: {
+    id: 'backend',
+    label: 'Backend',
+    title: 'JVM Path',
+    subtitle: 'java → backend → systems',
+    mark: 'J',
+    eyebrow: 'The backend curriculum',
+    headline: 'Learn Java. Then learn what it takes to run it.',
+    lede: "A working engineer's path through the language, Spring Boot, SQL and JPA, testing, security, messaging and the system-design decisions behind every production backend. Read a lesson, pass the quiz, then build the capstone.",
+    searchHint: 'lessons',
+    pageTitle: 'JVM Path — Java & backend engineering',
+    footer: 'a curriculum for Java and the backend systems around it.',
+    projectsIntro:
+      'Four projects that grow into one service: a task API, then a URL shortener with real data, then a production-ready version, then a deployed one. Each step lists the lessons to read and a “done when” check, so you know when to move on.',
+  },
+  frontend: {
+    id: 'frontend',
+    label: 'Frontend',
+    title: 'Frontend Path',
+    subtitle: 'web → react → ai era',
+    mark: 'F',
+    eyebrow: 'The frontend curriculum',
+    headline: 'Learn the web platform. Then learn to direct the tools that write it.',
+    lede: 'A path for developers who can already build a page: JavaScript and TypeScript in depth, accessible CSS, React and Next.js, performance, testing, security and frontend system design, plus the habits that keep AI-generated code honest.',
+    searchHint: 'lessons',
+    pageTitle: 'Frontend Path — web, React and the AI era',
+    footer: 'a curriculum for the web platform, React and the tools that write code now.',
+    projectsIntro:
+      'Three capstones that prove the path: a product built with Next.js, a measured performance and accessibility case study, and an AI feature with evals. Each step lists the lessons to read and a “done when” check, and each ends in a write-up you can show.',
+  },
+};
+
+export const PATH_IDS = Object.keys(PATHS) as PathId[];

@@ -1,8 +1,9 @@
 import { Fragment } from 'react';
-import { lessons, totalMinutes, tracks } from '../content';
-import { projects } from '../content/projects';
+import { pathProjects } from '../content/projects';
 import type { Track } from '../content/types';
 import { useProgress } from '../lib/progress';
+import { useCollapse } from '../lib/collapse';
+import { usePath } from '../lib/path';
 import { lessonHref } from '../lib/router';
 
 const capstone = [
@@ -24,8 +25,16 @@ const capstone = [
   { text: 'A dashboard for p95 latency and error rate, with an alert on user-facing symptoms.', lesson: 'observability' },
 ];
 
-function TrackRow({ track, position }: { track: Track; position: number }) {
+interface TrackRowProps {
+  track: Track;
+  position: number;
+  open: boolean;
+  onToggle: () => void;
+}
+
+function TrackRow({ track, position, open, onToggle }: TrackRowProps) {
   const { trackProgress, isComplete, isLabDone } = useProgress();
+  const { tracks } = usePath();
   const progress = trackProgress(track);
   const ready = track.requires.every((id) => {
     const dependency = tracks.find((candidate) => candidate.id === id);
@@ -41,7 +50,20 @@ function TrackRow({ track, position }: { track: Track; position: number }) {
         <div className="roadmap-head">
           <div>
             <p className="eyebrow">{track.kicker}</p>
-            <h2>{track.title}</h2>
+            <h2>
+              <button
+                type="button"
+                className="roadmap-toggle"
+                aria-expanded={open}
+                aria-controls={`roadmap-${track.id}`}
+                onClick={onToggle}
+              >
+                <span className="collapse-chevron" aria-hidden="true">
+                  {open ? '▾' : '▸'}
+                </span>
+                {track.title}
+              </button>
+            </h2>
           </div>
           <div className="roadmap-status">
             <span className="status-tag">
@@ -54,17 +76,19 @@ function TrackRow({ track, position }: { track: Track; position: number }) {
             ) : null}
           </div>
         </div>
-        <p className="roadmap-desc">{track.description}</p>
         <div className="progress-bar" aria-hidden="true">
           <span style={{ width: `${progress.percent}%` }} />
         </div>
+        <div id={`roadmap-${track.id}`} hidden={!open}>
+        <p className="roadmap-desc">{track.description}</p>
         <ol className="roadmap-lessons">
           {track.lessons.map((lesson) => (
             <li key={lesson.id}>
               <a href={lessonHref(lesson.id)} className={isComplete(lesson.id) ? 'is-done' : undefined}>
                 <span className="roadmap-check" aria-hidden="true">
-                  {isComplete(lesson.id) ? '✓' : '·'}
+                  {isComplete(lesson.id) ? '✓' : ''}
                 </span>
+                <span className="sr-only">{isComplete(lesson.id) ? 'Completed: ' : 'Not completed: '}</span>
                 <span>
                   {lesson.title}
                   {isLabDone(lesson.id) ? <span className="roadmap-lab">lab ✓</span> : null}
@@ -74,6 +98,7 @@ function TrackRow({ track, position }: { track: Track; position: number }) {
             </li>
           ))}
         </ol>
+        </div>
       </div>
     </li>
   );
@@ -81,8 +106,11 @@ function TrackRow({ track, position }: { track: Track; position: number }) {
 
 export function Roadmap() {
   const { completedCount, reset, isStepDone, state } = useProgress();
-  const labsPassed = Object.keys(state.labs).length;
-  const hours = Math.round(totalMinutes / 60);
+  const { path, tracks, planned, lessons, minutes } = usePath();
+  const labsPassed = lessons.filter((lesson) => state.labs[lesson.id]).length;
+  const hours = Math.round(minutes / 60);
+  const collapse = useCollapse('jvm-path:roadmap-tracks');
+  const trackIds = tracks.map((track) => track.id);
 
   return (
     <div className="roadmap">
@@ -90,10 +118,18 @@ export function Roadmap() {
         <p className="eyebrow">The full path</p>
         <h1>Roadmap</h1>
         <p className="hero-lede">
-          {tracks.length} tracks in dependency order, with a project to build between them. {completedCount} of{' '}
+          {tracks.length} tracks in dependency order{path === 'backend' ? ', with a project to build between them' : ''}. {completedCount} of{' '}
           {lessons.length} lessons complete, {labsPassed} {labsPassed === 1 ? 'lab' : 'labs'} passed. Reading and practice together come to
-          about {hours} hours, plus the projects.
+          about {hours} hours', plus the projects'.
         </p>
+        <div className="roadmap-tools">
+          <button type="button" className="collapse-all" onClick={() => collapse.setAll(trackIds, false)}>
+            Collapse all
+          </button>
+          <button type="button" className="collapse-all" onClick={() => collapse.setAll(trackIds, true)}>
+            Expand all
+          </button>
+        </div>
         {completedCount > 0 ? (
           <div className="roadmap-tools">
             <button
@@ -112,8 +148,13 @@ export function Roadmap() {
       <ol className="roadmap-list">
         {tracks.map((track, index) => (
           <Fragment key={track.id}>
-            <TrackRow track={track} position={index + 1} />
-            {projects
+            <TrackRow
+              track={track}
+              position={index + 1}
+              open={collapse.isOpen(track.id)}
+              onToggle={() => collapse.toggle(track.id)}
+            />
+            {pathProjects(path)
               .filter((project) => project.afterTrack === track.id)
               .map((project) => {
                 const done = project.steps.filter((_, step) => isStepDone(project.id, step)).length;
@@ -135,6 +176,23 @@ export function Roadmap() {
         ))}
       </ol>
 
+      {planned.length > 0 ? (
+        <section className="planned-tracks" aria-labelledby="planned-title">
+          <h2 id="planned-title">Coming next</h2>
+          <p>These tracks are planned and being written, in this order.</p>
+          <ul>
+            {planned.map((track) => (
+              <li key={track.id}>
+                <p className="planned-kicker">{track.kicker}</p>
+                <strong>{track.title}</strong>
+                <p>{track.description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {path === 'backend' ? (
       <section className="capstone" aria-labelledby="capstone-title">
         <div className="capstone-intro">
           <p className="eyebrow">Capstone</p>
@@ -162,6 +220,7 @@ export function Roadmap() {
           ))}
         </ol>
       </section>
+      ) : null}
     </div>
   );
 }

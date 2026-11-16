@@ -1,23 +1,36 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { ClockIcon } from '../components/ClockIcon';
 import { CodeBlock } from '../components/CodeBlock';
 import { DiagramSteps } from '../components/DiagramSteps';
 import { DesignFirst } from '../components/DesignFirst';
+import { HighlightButton } from '../components/HighlightButton';
 import { Exercises } from '../components/Exercises';
+import { FocusBar } from '../components/FocusBar';
+import { SectionCheck } from '../components/SectionCheck';
 import { LabPanel } from '../components/LabPanel';
 import { Notes } from '../components/Notes';
 import { Quiz } from '../components/Quiz';
 import { RecallCards } from '../components/RecallCards';
 import { Sidebar } from '../components/Sidebar';
-import { findLesson, neighbours, tracks } from '../content';
+import { findLesson, neighbours, pathTracks } from '../content';
 import { diagrams } from '../content/diagrams';
 import { prerequisites } from '../content/prereqs';
+import { useCollapse } from '../lib/collapse';
+import { focusActions, useFocus } from '../lib/focus';
 import { planGlossary } from '../lib/glossary';
+import { usePath } from '../lib/path';
 import { RichText } from '../lib/RichText';
 import { useProgress } from '../lib/progress';
 import { lessonHref, navigate } from '../lib/router';
+import { quizMinutes } from '../lib/time';
 
 export function LessonPage({ id }: { id: string }) {
   const found = findLesson(id);
+  const { path, setPath } = usePath();
+  const sidebar = useCollapse('jvm-path:sidebar');
+  const highlights = useCollapse('jvm-path:highlights');
+  const hl = (key: string) => highlights.isOpen(`${id}:${key}`, false);
+  const toggleHl = (key: string) => highlights.toggle(`${id}:${key}`, false);
   const {
     state,
     isComplete,
@@ -35,6 +48,36 @@ export function LessonPage({ id }: { id: string }) {
   useEffect(() => {
     if (findLesson(id)) visit(id);
   }, [id, visit]);
+
+  // Focus mode: one section at a time, with a timer. `step` is the section on screen; past the last section the
+  // takeaways, practice and quiz show.
+  const focus = useFocus();
+  const focusOn = focus.on;
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    setStep(0);
+  }, [id]);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [step, id]);
+  useEffect(() => {
+    document.documentElement.classList.toggle('is-focus', focusOn);
+    return () => document.documentElement.classList.remove('is-focus');
+  }, [focusOn]);
+  useEffect(() => {
+    if (!focusOn) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') focusActions.setOn(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [focusOn]);
+
+  // A link into the other path switches the header and progress to it.
+  const lessonsPath = found?.track.path;
+  useEffect(() => {
+    if (lessonsPath && lessonsPath !== path) setPath(lessonsPath);
+  }, [lessonsPath, path, setPath]);
 
   const glossaryPlan = useMemo(() => (found ? planGlossary(found.lesson) : new Map<string, Set<string>>()), [id]);
 
@@ -79,66 +122,112 @@ export function LessonPage({ id }: { id: string }) {
     if (next) navigate(lessonHref(next.id));
   }
 
-  const body = (
-    <>
-      {diagrams[lesson.id] ? <DiagramSteps key={`diagram-${lesson.id}`} diagram={diagrams[lesson.id]} /> : null}
+  const sectionTotal = lesson.sections.length;
+  const atEnd = focusOn && step >= sectionTotal;
+  const showRest = !focusOn || atEnd;
+  const recallCards = lesson.recall ?? [];
 
-      {lesson.sections.map((section, sectionIndex) => (
-        <section className="lesson-section" key={section.heading}>
-          <h2>{section.heading}</h2>
-          {section.paragraphs.map((paragraph, paragraphIndex) => (
-            <p key={paragraph}>
-              <RichText text={paragraph} glossary={glossaryPlan.get(`${sectionIndex}:${paragraphIndex}`)} />
-            </p>
-          ))}
-          {section.code?.map((sample) => (
-            <CodeBlock sample={sample} key={`${sample.file}-${sample.code.slice(0, 24)}`} />
-          ))}
-          {section.walkthrough ? (
-            <div className="walkthrough">
-              <p className="callout-label">Step by step</p>
-              <p className="callout-title">{section.walkthrough.title}</p>
-              <ol>
-                {section.walkthrough.steps.map((step) => (
-                  <li key={step}>
-                    <RichText text={step} />
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ) : null}
-          {section.callout ? (
-            <aside className={`callout callout-${section.callout.tone}`}>
-              <p className="callout-label">
-                {section.callout.tone === 'warn'
-                  ? 'Watch out'
-                  : section.callout.tone === 'tip'
-                    ? 'Tip'
-                    : 'Deep dive'}
-              </p>
-              <p className="callout-title">{section.callout.title}</p>
-              <p className="callout-body">
-                <RichText text={section.callout.body} />
-              </p>
-            </aside>
-          ) : null}
-        </section>
+  const renderSection = (section: (typeof lesson.sections)[number], sectionIndex: number) => (
+    <section className="lesson-section" key={section.heading}>
+      <h2>{section.heading}</h2>
+      {section.paragraphs.map((paragraph, paragraphIndex) => (
+        <p key={paragraph} className={hl(`p${sectionIndex}.${paragraphIndex}`) ? 'is-highlighted' : undefined}>
+          <RichText text={paragraph} glossary={glossaryPlan.get(`${sectionIndex}:${paragraphIndex}`)} />
+          <HighlightButton
+            on={hl(`p${sectionIndex}.${paragraphIndex}`)}
+            onToggle={() => toggleHl(`p${sectionIndex}.${paragraphIndex}`)}
+          />
+        </p>
       ))}
+      {section.code?.map((sample) => (
+        <CodeBlock sample={sample} key={`${sample.file}-${sample.code.slice(0, 24)}`} />
+      ))}
+      {section.walkthrough ? (
+        <div className="walkthrough">
+          <p className="callout-label">Step by step</p>
+          <p className="callout-title">{section.walkthrough.title}</p>
+          <ol>
+            {section.walkthrough.steps.map((walkStep, stepIndex) => (
+              <li key={walkStep} className={hl(`w${sectionIndex}.${stepIndex}`) ? 'is-highlighted' : undefined}>
+                <RichText text={walkStep} />
+                <HighlightButton
+                  on={hl(`w${sectionIndex}.${stepIndex}`)}
+                  onToggle={() => toggleHl(`w${sectionIndex}.${stepIndex}`)}
+                />
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+      {section.callout ? (
+        <aside className={`callout callout-${section.callout.tone}`}>
+          <p className="callout-label">
+            {section.callout.tone === 'warn' ? 'Watch out' : section.callout.tone === 'tip' ? 'Tip' : 'Deep dive'}
+          </p>
+          <p className="callout-title">{section.callout.title}</p>
+          <p className="callout-body">
+            <RichText text={section.callout.body} />
+          </p>
+        </aside>
+      ) : null}
+    </section>
+  );
 
-      <section className="takeaways" aria-labelledby="takeaways-title">
-        <h2 id="takeaways-title">Remember this</h2>
-        <ul>
-          {lesson.takeaways.map((takeaway) => (
-            <li key={takeaway}>{takeaway}</li>
-          ))}
-        </ul>
-      </section>
+  const takeawaysEl = (
+    <section className="takeaways" aria-labelledby="takeaways-title">
+      <h2 id="takeaways-title">Remember this</h2>
+      <ul>
+        {lesson.takeaways.map((takeaway, takeawayIndex) => (
+          <li key={takeaway} className={hl(`t${takeawayIndex}`) ? 'is-highlighted' : undefined}>
+            {takeaway}
+            <HighlightButton on={hl(`t${takeawayIndex}`)} onToggle={() => toggleHl(`t${takeawayIndex}`)} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
+  const diagramEl = diagrams[lesson.id] ? <DiagramSteps key={`diagram-${lesson.id}`} diagram={diagrams[lesson.id]} /> : null;
+
+  const body = focusOn ? (
+    <>
+      {step === 0 ? diagramEl : null}
+      {step < sectionTotal ? renderSection(lesson.sections[step], step) : takeawaysEl}
+      {step < sectionTotal ? (
+        <SectionCheck
+          key={`${lesson.id}:${step}`}
+          lessonId={lesson.id}
+          heading={lesson.sections[step].heading}
+          card={recallCards[step]}
+          cardIndex={step}
+          noCheck={lesson.sections[step].heading === 'Go deeper'}
+          canBack={step > 0}
+          isLast={step === sectionTotal - 1}
+          onBack={() => setStep(step - 1)}
+          onNext={() => setStep(step + 1)}
+        />
+      ) : (
+        <div className="focus-nav">
+          <button type="button" className="btn btn-ghost" onClick={() => setStep(sectionTotal - 1)}>
+            ← Back to the last section
+          </button>
+          <span />
+        </div>
+      )}
+    </>
+  ) : (
+    <>
+      {diagramEl}
+      {lesson.sections.map(renderSection)}
+      {takeawaysEl}
     </>
   );
 
   return (
-    <div className="lesson-layout">
-      <Sidebar currentId={lesson.id} />
+    <>
+    {focusOn ? <FocusBar step={step} total={sectionTotal} onExit={() => focusActions.setOn(false)} /> : null}
+    <div className={`lesson-layout${sidebar.isOpen('sidebar') ? '' : ' is-sidebar-collapsed'}`}>
+      <Sidebar currentId={lesson.id} collapsed={!sidebar.isOpen('sidebar')} onToggle={() => sidebar.toggle('sidebar')} />
 
       <article className="lesson-main">
         <div className="mobile-lesson-nav">
@@ -148,7 +237,7 @@ export function LessonPage({ id }: { id: string }) {
             value={lesson.id}
             onChange={(event) => navigate(lessonHref(event.target.value))}
           >
-            {tracks.map((group) => (
+            {pathTracks(track.path).map((group) => (
               <optgroup label={group.title} key={group.id}>
                 {group.lessons.map((item) => (
                   <option value={item.id} key={item.id}>
@@ -175,14 +264,29 @@ export function LessonPage({ id }: { id: string }) {
           <h1 className="lesson-title">{lesson.title}</h1>
           <p className="lesson-summary">{lesson.summary}</p>
           <div className="lesson-meta">
-            <span className="pill">{lesson.readMinutes} min read</span>
-            <span className="pill">{lesson.practiceMinutes} min practice</span>
+            <span className="pill pill-time">
+              <ClockIcon /> {lesson.readMinutes} min read
+            </span>
+            <span className="pill pill-time">
+              <ClockIcon /> {lesson.practiceMinutes} min practice
+            </span>
+            <span className="pill pill-time">
+              <ClockIcon /> {quizMinutes(lesson.quiz.length)} min quiz
+            </span>
             <span className="pill">{lesson.level}</span>
             <span className="pill">
               {progress.done}/{progress.total} in track
             </span>
             {done ? <span className="pill pill-done">✓ Completed</span> : null}
             {labDone ? <span className="pill pill-done">✓ Lab passed</span> : null}
+            <button
+              type="button"
+              className="pill pill-button"
+              onClick={() => focusActions.setOn(true)}
+              aria-pressed={focusOn}
+            >
+              ◎ Focus mode
+            </button>
             <button
               type="button"
               className={`pill pill-button${saved ? ' is-saved' : ''}`}
@@ -194,7 +298,7 @@ export function LessonPage({ id }: { id: string }) {
           </div>
         </header>
 
-        {missingPrereqs.length > 0 ? (
+        {missingPrereqs.length > 0 && (!focusOn || step === 0) ? (
           <aside className="prereq-notice" aria-label="Recommended before this lesson">
             <strong>This lesson builds on:</strong>{' '}
             {missingPrereqs.map((item, position) => (
@@ -207,6 +311,7 @@ export function LessonPage({ id }: { id: string }) {
           </aside>
         ) : null}
 
+        {!focusOn || step === 0 ? (
         <section className="objectives" aria-labelledby="objectives-title">
           <h2 id="objectives-title">What you'll be able to do</h2>
           <ul>
@@ -215,6 +320,7 @@ export function LessonPage({ id }: { id: string }) {
             ))}
           </ul>
         </section>
+        ) : null}
 
         {lesson.designFirst ? (
           <DesignFirst key={`design-${lesson.id}`} lessonId={lesson.id} prompt={lesson.designFirst}>
@@ -224,20 +330,21 @@ export function LessonPage({ id }: { id: string }) {
           body
         )}
 
-        {lesson.exercises && lesson.exercises.length > 0 ? (
+        {showRest && lesson.exercises && lesson.exercises.length > 0 ? (
           <Exercises key={`ex-${lesson.id}`} lessonId={lesson.id} exercises={lesson.exercises} />
         ) : null}
 
-        {lesson.lab ? <LabPanel key={`lab-${lesson.id}`} lessonId={lesson.id} lab={lesson.lab} /> : null}
+        {showRest && lesson.lab ? <LabPanel key={`lab-${lesson.id}`} lessonId={lesson.id} lab={lesson.lab} /> : null}
 
-        <Quiz key={lesson.id} lessonId={lesson.id} questions={lesson.quiz} />
+        {showRest ? <Quiz key={lesson.id} lessonId={lesson.id} questions={lesson.quiz} /> : null}
 
-        {lesson.recall && lesson.recall.length > 0 ? (
+        {showRest && lesson.recall && lesson.recall.length > 0 ? (
           <RecallCards key={`recall-${lesson.id}`} lessonId={lesson.id} cards={lesson.recall} />
         ) : null}
 
-        <Notes key={`notes-${lesson.id}`} lessonId={lesson.id} />
+        {showRest ? <Notes key={`notes-${lesson.id}`} lessonId={lesson.id} /> : null}
 
+        {showRest ? (
         <section className="finish" aria-labelledby="finish-title">
           <h2 id="finish-title">Before you move on</h2>
           <ul className="finish-list">
@@ -280,7 +387,9 @@ export function LessonPage({ id }: { id: string }) {
             </p>
           ) : null}
         </section>
+        ) : null}
 
+        {showRest ? (
         <nav className="lesson-nav" aria-label="Lesson navigation">
           {previous ? (
             <a className="nav-btn" href={lessonHref(previous.id)}>
@@ -302,7 +411,9 @@ export function LessonPage({ id }: { id: string }) {
             </a>
           )}
         </nav>
+        ) : null}
       </article>
     </div>
+    </>
   );
 }

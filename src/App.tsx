@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Layout } from './components/Layout';
+import { PathProvider } from './lib/path';
 import { ProgressProvider } from './lib/progress';
 import { useRoute } from './lib/router';
 import { Home } from './pages/Home';
@@ -12,6 +13,7 @@ import { ProgressPage } from './pages/ProgressPage';
 import { StudyPage } from './pages/StudyPage';
 import { CoveragePage } from './pages/CoveragePage';
 import { HealthPage } from './pages/HealthPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 export default function App() {
   const route = useRoute();
@@ -21,6 +23,7 @@ export default function App() {
   }, [route]);
 
   return (
+    <PathProvider>
     <ProgressProvider>
       <Layout>
         {route.name === 'home' ? <Home /> : null}
@@ -33,8 +36,10 @@ export default function App() {
         {route.name === 'progress' ? <ProgressPage /> : null}
         {route.name === 'coverage' ? <CoveragePage /> : null}
         {route.name === 'health' ? <HealthPage /> : null}
+        {route.name === 'settings' ? <SettingsPage /> : null}
         {route.name === 'search' ? <SearchPage query={route.query} /> : null}
       </Layout>
     </ProgressProvider>
+    </PathProvider>
   );
 }

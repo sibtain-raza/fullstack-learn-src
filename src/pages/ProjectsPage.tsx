@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { findLesson } from '../content';
-import { findProject, projects, type Project } from '../content/projects';
+import { findProject, pathProjects, type Project } from '../content/projects';
+import { usePath } from '../lib/path';
 import { RichText } from '../lib/RichText';
 import { useProgress } from '../lib/progress';
 import { lessonHref } from '../lib/router';
@@ -15,21 +18,18 @@ function useProjectStats() {
 
 export function ProjectsPage() {
   const stats = useProjectStats();
+  const { path, info } = usePath();
 
   return (
     <div className="study-page">
       <header className="lesson-header">
         <p className="eyebrow">Build it</p>
         <h1 className="lesson-title">Projects</h1>
-        <p className="lesson-summary">
-          Four projects that grow into one service: a task API, then a URL shortener with real data,
-          then a production-ready version, then a deployed one. Each step lists the lessons to read and
-          a “done when” check, so you know when to move on.
-        </p>
+        <p className="lesson-summary">{info.projectsIntro}</p>
       </header>
 
       <div className="project-list">
-        {projects.map((project) => {
+        {pathProjects(path).map((project) => {
           const { done, total, percent } = stats(project);
           const parent = project.after ? findProject(project.after) : undefined;
           return (
@@ -58,6 +58,12 @@ export function ProjectPage({ id }: { id: string }) {
   const project = findProject(id);
   const { isStepDone, toggleStep } = useProgress();
   const stats = useProjectStats();
+  const { path, setPath } = usePath();
+  const projectPath = project?.path;
+
+  useEffect(() => {
+    if (projectPath && projectPath !== path) setPath(projectPath);
+  }, [projectPath, path, setPath]);
 
   if (!project) {
     return (
@@ -141,14 +147,11 @@ export function ProjectPage({ id }: { id: string }) {
                   </li>
                 ))}
               </ul>
-              <label className="exercise-check">
-                <input
-                  type="checkbox"
-                  checked={complete}
-                  onChange={() => toggleStep(project.id, index)}
-                />
-                Every “done when” is true
-              </label>
+              <CheckboxInput
+                label="Every “done when” is true"
+                value={complete}
+                onChange={() => toggleStep(project.id, index)}
+              />
             </li>
           );
         })}

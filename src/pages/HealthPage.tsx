@@ -1,3 +1,4 @@
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   BOSS_GAP,
@@ -99,11 +100,7 @@ function TaskRow({ task, done, onSet }: { task: QuestTask; done: number; onSet: 
 function CheckRow({ label, detail, checked, onToggle }: { label: string; detail?: string; checked: boolean; onToggle: () => void }) {
   return (
     <li>
-      <label className={`hunter-check${checked ? ' is-done' : ''}`}>
-        <input type="checkbox" checked={checked} onChange={onToggle} />
-        <span>{label}</span>
-        {detail ? <em>{detail}</em> : null}
-      </label>
+      <CheckboxInput label={label} description={detail} value={checked} onChange={onToggle} />
     </li>
   );
 }
@@ -519,16 +516,13 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             onChange={(value) => updateDay(day, (entry) => ({ ...entry, sleep: value }))}
           />
         </div>
-        <label className={`hunter-check${log.freeMeal ? ' is-done' : ''}`}>
-          <input
-            type="checkbox"
-            checked={Boolean(log.freeMeal)}
-            disabled={Boolean(mealDay) && mealDay !== day}
-            onChange={() => updateDay(day, (entry) => ({ ...entry, freeMeal: !entry.freeMeal }))}
-          />
-          <span>Use this week's free meal today</span>
-          <em>{mealDay && mealDay !== day ? `used on ${formatDay(mealDay)}` : 'one per week'}</em>
-        </label>
+        <CheckboxInput
+          label="Use this week's free meal today"
+          description={mealDay && mealDay !== day ? `used on ${formatDay(mealDay)}` : 'one per week'}
+          value={Boolean(log.freeMeal)}
+          isDisabled={Boolean(mealDay) && mealDay !== day}
+          onChange={() => updateDay(day, (entry) => ({ ...entry, freeMeal: !entry.freeMeal }))}
+        />
         <p className="hunter-note">
           The free meal is one meal a week where you eat what you like, planned in advance. It is one meal,
           not a day: the habits still apply to the rest of that day.
