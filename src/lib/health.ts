@@ -1,5 +1,6 @@
 import { deloadActive, deloadSize, proteinTarget, proteinTotal } from './healthCoach';
 import { addDays, daysBetween, formatDay, weekdayOf } from './healthDates';
+import { planDayFor, type PlanDay } from './healthPlan';
 import { dayKey } from './progress';
 
 export { addDays, daysBetween, formatDay, weekdayOf };
@@ -91,6 +92,8 @@ export interface HealthState {
   /** First day of each lighter (deload) week. */
   deloads?: string[];
   settings?: { hideWeight?: boolean };
+  /** The 60-day program, once started: day 1 is this date. */
+  plan?: { startDate: string };
 }
 
 export const EMPTY_DAY: DayLog = { counts: {}, dungeon: {}, habits: {}, penalty: {}, ritual: {} };
@@ -325,6 +328,10 @@ export interface DayInfo {
   deload: boolean;
   /** The boss fight on this day earned XP. */
   bossScored: boolean;
+  /** The day's step goal; the 60-day plan raises it week by week. */
+  stepsGoal: number;
+  /** This day's slot in the 60-day plan, when one is running. */
+  plan?: PlanDay;
   xp: number;
 }
 
@@ -376,12 +383,14 @@ export function summarize(state: HealthState, today: string): Summary {
   for (let key = start; key <= today; key = addDays(key, 1)) {
     const log = dayLog(state, key);
     // The size is fixed by the quests cleared before the day starts, so targets never move mid-day.
-    const deload = deloadActive(state, key);
+    const planned = planDayFor(state.plan?.startDate, key);
+    const deload = deloadActive(state, key) || Boolean(planned?.deload);
     const size = deload ? deloadSize(questSize(fullQuests)) : questSize(fullQuests);
     const off = Boolean(log.off);
     const busy = Boolean(log.busy);
-    const tasks = questFor(size, key, busy);
-    const dungeon = dungeonFor(key);
+    const tasks = busy || !planned ? questFor(size, key, busy) : planned.tasks;
+    const dungeon = planned ? planned.dungeon : dungeonFor(key);
+    const stepsGoal = planned?.stepsGoal ?? GOALS.steps;
     const penalty = !previousDone;
     const penaltyCleared = PENALTY_TASKS.every((task) => log.penalty[task.id]);
 
@@ -391,7 +400,7 @@ export function summarize(state: HealthState, today: string): Summary {
     const dungeonCleared = dungeon !== null && doneExercises === dungeon.exercises.length;
     const habitsDone = HABITS.filter((habit) => log.habits[habit.id]).length;
     const ritualDone = RITUAL.filter((step) => log.ritual[step.id]).length;
-    const stepsMet = (log.steps ?? 0) >= GOALS.steps;
+    const stepsMet = (log.steps ?? 0) >= stepsGoal;
     const waterMet = (log.water ?? 0) >= GOALS.water;
     const sleepMet = (log.sleep ?? 0) >= GOALS.sleep;
     const breaksMet = (log.breaks ?? 0) >= GOALS.breaks;
@@ -465,7 +474,7 @@ export function summarize(state: HealthState, today: string): Summary {
     if (log.weight) latestWeight = log.weight;
 
     xp += earned;
-    days[key] = { size, busy, tasks, dungeon, penalty, penaltyCleared, questDone, dungeonCleared, shielded, off, deload, bossScored, xp: earned };
+    days[key] = { size, busy, tasks, dungeon, penalty, penaltyCleared, questDone, dungeonCleared, shielded, off, deload, bossScored, stepsGoal, plan: planned ?? undefined, xp: earned };
   }
 
   const lost = state.profile.startWeight - latestWeight;
@@ -538,7 +547,7 @@ export function weeklyReport(state: HealthState, summary: Summary, today: string
     ritual: count((log) => RITUAL.every((step) => log.ritual[step.id])),
     water: count((log) => (log.water ?? 0) >= GOALS.water),
     breaks: count((log) => (log.breaks ?? 0) >= GOALS.breaks),
-    steps: count((log) => (log.steps ?? 0) >= GOALS.steps),
+    steps: infos.filter((info, index) => (logs[index].steps ?? 0) >= info.stepsGoal).length,
     sleep: count((log) => (log.sleep ?? 0) >= GOALS.sleep),
   };
   // Ties go to the earlier entry, so the quest wins over everything else.

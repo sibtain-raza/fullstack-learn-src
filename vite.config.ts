@@ -6,7 +6,13 @@ export default defineConfig({
   plugins: [react()],
   server: {
     // The sign-in and sync functions run on Vercel; locally `npm run dev:api` stands in for them.
-    proxy: { '/api': 'http://localhost:3001' },
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3001',
+        // The proxy changes the Host header, so drop Origin or the same-origin check would refuse every write.
+        configure: (proxy) => proxy.on('proxyReq', (request) => request.removeHeader('origin')),
+      },
+    },
     host: true,
     port: 3000,
     strictPort: false,

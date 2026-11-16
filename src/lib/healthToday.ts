@@ -96,9 +96,9 @@ export function todayItems(info: DayInfo, log: DayLog, weightKg: number): TodayG
   items.push({
     id: 'steps',
     label: 'Steps',
-    detail: `${steps}/${GOALS.steps}`,
-    done: steps >= GOALS.steps,
-    progress: ratio(steps, GOALS.steps),
+    detail: `${steps}/${info.stepsGoal}`,
+    done: steps >= info.stepsGoal,
+    progress: ratio(steps, info.stepsGoal),
     anchor: 'habits-title',
   });
 

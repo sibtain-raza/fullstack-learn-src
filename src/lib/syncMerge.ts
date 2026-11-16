@@ -89,6 +89,7 @@ export function mergeHealth(local: HealthState, remote: HealthState): HealthStat
     skills,
     deloads,
     settings: { ...remote.settings, ...local.settings },
+    plan: local.plan ?? remote.plan,
   };
 }
 

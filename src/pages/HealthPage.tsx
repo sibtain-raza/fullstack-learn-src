@@ -24,6 +24,7 @@ import {
   type QuestTask,
 } from '../lib/health';
 import { Fold, TodayCard, TodayShortcut } from '../components/HealthToday';
+import { PlanCard } from '../components/HealthPlan';
 import { todayItems } from '../lib/healthToday';
 import { CoachReview, DayModes, EnergyCard, LiftLog, PaceNote, ProteinCard, SleepCard, VolumePanel } from '../components/HealthCoach';
 import {
@@ -186,7 +187,7 @@ function HealthTracker({
   notice?: ReactNode;
   onLock: () => void;
 }) {
-  const { state, save, updateDay, updateProfile, updateSettings, toggleDeload, clearStage, undoStage, exportJson, importJson } =
+  const { state, save, updateDay, updateProfile, updateSettings, toggleDeload, startPlan, clearStage, undoStage, exportJson, importJson } =
     useHealth(initial, version);
   const { completedCount } = useProgress();
   const today = dayKey();
@@ -202,7 +203,7 @@ function HealthTracker({
   const day = selected < start ? start : selected;
   const info = summary.days[day];
   const log: DayLog = dayLog(state, day);
-  const sunday = !info.busy && info.tasks.length === 2;
+  const sunday = !info.busy && !info.plan && info.tasks.length === 2;
   const mealDay = freeMealDay(state, day);
 
   const weights = useMemo(() => {
@@ -431,6 +432,8 @@ function HealthTracker({
         </section>
       ) : null}
 
+      <PlanCard planStart={state.plan?.startDate} today={today} onStart={startPlan} />
+
       <section className="hunter-window" aria-labelledby="ritual-title">
         <h2 id="ritual-title">
           Morning ritual
@@ -451,7 +454,7 @@ function HealthTracker({
 
       <section className="hunter-window" aria-labelledby="quest-title">
         <h2 id="quest-title">
-          {info.busy ? 'Busy-day quest' : sunday ? 'Recovery quest' : 'Daily quest'}
+          {info.busy ? 'Busy-day quest' : info.plan ? info.plan.title : sunday ? 'Recovery quest' : 'Daily quest'}
           <small>
             {info.questDone ? 'complete' : info.busy ? '8 XP each · +10 XP for all' : '15 XP each · +40 XP for all'}
           </small>
@@ -478,7 +481,9 @@ function HealthTracker({
         <p className="hunter-note">
           {info.busy
             ? 'A busy-day quest keeps the streak and avoids the penalty, for about a third of the XP. It does not count toward growing the quest.'
-            : `Split the reps into sets across the day if you need to. The quest is at ${info.size.reps} reps and ${info.size.km} km. It grows by 5 reps after every 7 full quests and by 0.5 km after every 14; ${summary.untilGrowth} more to the next step.`}
+            : info.plan
+              ? `Day ${info.plan.day} of the 60-day plan. ${info.plan.note}`
+              : `Split the reps into sets across the day if you need to. The quest is at ${info.size.reps} reps and ${info.size.km} km. It grows by 5 reps after every 7 full quests and by 0.5 km after every 14; ${summary.untilGrowth} more to the next step.`}
         </p>
       </section>
 
@@ -563,7 +568,7 @@ function HealthTracker({
         </div>
         <div className="hunter-fields" key={`${day}:${restores}:${log.bed ?? ''}:${log.wake ?? ''}`}>
           <NumField
-            label={`Steps (goal ${GOALS.steps.toLocaleString()})`}
+            label={`Steps (goal ${info.stepsGoal.toLocaleString()})`}
             unit="steps"
             value={log.steps}
             onChange={(value) => updateDay(day, (entry) => ({ ...entry, steps: value }))}

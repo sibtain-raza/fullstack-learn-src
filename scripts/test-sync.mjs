@@ -123,6 +123,12 @@ test('health: logged protein and lift sets keep the longer list', () => {
   assert.equal(merged.lifts.Row.length, 2);
   assert.equal(merged.lifts.Squat.length, 1);
 });
+test('health: the 60-day plan start survives a merge from either side', () => {
+  const started = health({}, { plan: { startDate: '2026-11-17' } });
+  assert.equal(mergeHealth(started, health({})).plan?.startDate, '2026-11-17');
+  assert.equal(mergeHealth(health({}), started).plan?.startDate, '2026-11-17');
+});
+
 test('health: the boss result keeps local values and fills in the rest', () => {
   const merged = mergeHealth(health({ d: day({ boss: { pushups: 30 } }) }), health({ d: day({ boss: { pushups: 25, plank: 90 } }) })).days.d;
   assert.deepEqual(merged.boss, { pushups: 30, plank: 90 });

@@ -13,7 +13,8 @@
     "auth:set": "node scripts/auth-set.mjs",
     "dev:api": "node scripts/dev-api.mjs",
     "test:sync": "node scripts/test-sync.mjs",
-    "test": "npm run test:api && npm run test:sync"
+    "test": "npm run test:api && npm run test:sync && npm run test:plan",
+    "test:plan": "node scripts/test-plan.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.16",

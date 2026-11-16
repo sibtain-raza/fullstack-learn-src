@@ -112,6 +112,11 @@ export function useHealth(initial: HealthState, startVersion: number) {
     });
   }, []);
 
+  /** Starts the 60-day plan with day 1 on the given date, or starts it again. */
+  const startPlan = useCallback((startDate: string) => {
+    setState((current) => ({ ...current, plan: { startDate } }));
+  }, []);
+
   const updateSettings = useCallback((patch: NonNullable<HealthState['settings']>) => {
     setState((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
   }, []);
@@ -137,5 +142,5 @@ export function useHealth(initial: HealthState, startVersion: number) {
     }
   }, []);
 
-  return { state, save, updateDay, updateProfile, updateSettings, toggleDeload, clearStage, undoStage, exportJson, importJson };
+  return { state, save, updateDay, updateProfile, updateSettings, toggleDeload, startPlan, clearStage, undoStage, exportJson, importJson };
 }

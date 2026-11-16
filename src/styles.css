@@ -4061,3 +4061,13 @@ a.btn-primary,
   .gate-panel { align-items: start; padding-top: clamp(48px, 14vh, 120px); }
   .gate-mark-small { display: grid; margin-bottom: var(--s5); }
 }
+
+/* ---------- 60-day plan ---------- */
+
+.plan-week h3 { margin: var(--s4) 0 var(--s2); font-size: 15px; color: var(--muted); }
+.plan-days { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.plan-days li { display: flex; gap: var(--s3); align-items: baseline; padding: 6px var(--s3); border-radius: 8px; font-size: 15px; }
+.plan-days li.is-today { background: color-mix(in srgb, var(--color-accent) 18%, transparent); font-weight: 600; }
+.plan-day-n { flex: none; min-width: 56px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.plan-fold { margin-top: var(--s4); }
+.plan-fold summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
