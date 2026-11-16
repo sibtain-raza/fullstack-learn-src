@@ -17,6 +17,13 @@ import { contentionPatterns } from './design/contention-patterns';
 import { distributedLocksCdc } from './design/distributed-locks-cdc';
 import { blobStorageUploads } from './design/blob-storage-uploads';
 import { machineCodingDrill } from './machinecoding/machine-coding-drill';
+import { designTicketBooking } from './design/design-ticket-booking';
+import { designInventoryQuickCommerce } from './design/design-inventory-quickcommerce';
+import { designDistributedRateLimiter } from './design/design-distributed-rate-limiter';
+import { designJobScheduler } from './design/design-job-scheduler';
+import { designChatSystem } from './design/design-chat-system';
+import { designPaymentsWallet } from './design/design-payments-wallet';
+import { designQaPlatform } from './design/design-qa-platform';
 import { dddCqrs } from './architecture/ddd-cqrs';
 import { multiTenancy } from './architecture/multi-tenancy';
 import { apiEvolution } from './apis/api-evolution';
@@ -196,6 +203,13 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     designSalesRank,
     designScaleAws,
     designNotificationSystem,
+    designTicketBooking,
+    designInventoryQuickCommerce,
+    designDistributedRateLimiter,
+    designJobScheduler,
+    designChatSystem,
+    designPaymentsWallet,
+    designQaPlatform,
   ],
   machinecoding: [machineCodingDrill],
   build: [mavenGradle, projectStructure],
