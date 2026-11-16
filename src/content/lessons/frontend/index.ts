@@ -87,6 +87,9 @@ import { gridResponsive } from './css/grid-responsive';
 import { flexbox } from './css/flexbox';
 import { cascadeBoxModel } from './css/cascade-box-model';
 import { semanticHtml } from './css/semantic-html';
+import { positioningStacking } from './css/positioning-stacking';
+import { animationMotion } from './css/animation-motion';
+import { browserApis } from './js/browser-apis';
 import { configTooling } from './ts/config-tooling';
 import { reactBoundaries } from './ts/react-boundaries';
 import { advancedTypes } from './ts/advanced-types';
@@ -108,9 +111,9 @@ import { executionScopeHoisting } from './js/execution-scope-hoisting';
 /** Frontend lessons by track id, in study order. */
 export const frontendLessons: Record<string, LessonSource[]> = {
   'fe-start': [browserMentalModel, frontendTooling, workingWithAiTools],
-  'fe-js': [executionScopeHoisting, closures, thisPrototypes, classes, typesCoercion, arraysIterators, functionsHigherOrder, eventLoop, promisesAsync, errorsModules, domEvents, fetchStorage],
+  'fe-js': [executionScopeHoisting, closures, thisPrototypes, classes, typesCoercion, arraysIterators, functionsHigherOrder, eventLoop, promisesAsync, errorsModules, domEvents, fetchStorage, browserApis],
   'fe-ts': [typesInference, narrowing, generics, advancedTypes, reactBoundaries, configTooling],
-  'fe-css': [semanticHtml, cascadeBoxModel, flexbox, gridResponsive, modernTokens, a11yFoundations, ariaComponents, tailwindArchitecture, a11yReview],
+  'fe-css': [semanticHtml, cascadeBoxModel, positioningStacking, flexbox, gridResponsive, modernTokens, animationMotion, a11yFoundations, ariaComponents, tailwindArchitecture, a11yReview],
   'fe-react': [renderModel, stateDesign, effects, customHooks, formsLists, contextComposition, reactPerformance, concurrent],
   'fe-next': [nextRenderingModel, nextAppRouter, nextServerClient, nextDataCaching, nextMutations, nextAuthDeploy, nextAssetsSeo],
   'fe-data': [serverState, stateMachines, apiClients, realtime],
