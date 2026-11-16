@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AuthGate } from './components/AuthGate';
 import { Layout } from './components/Layout';
 import { AccountProvider } from './lib/account';
 import { PathProvider } from './lib/path';
@@ -29,6 +30,7 @@ export default function App() {
     <ProgressProvider>
     <AccountProvider>
     <SyncProvider>
+      <AuthGate>
       <Layout>
         {route.name === 'home' ? <Home /> : null}
         {route.name === 'lesson' ? <LessonPage id={route.id} /> : null}
@@ -43,6 +45,7 @@ export default function App() {
         {route.name === 'settings' ? <SettingsPage /> : null}
         {route.name === 'search' ? <SearchPage query={route.query} /> : null}
       </Layout>
+      </AuthGate>
     </SyncProvider>
     </AccountProvider>
     </ProgressProvider>
