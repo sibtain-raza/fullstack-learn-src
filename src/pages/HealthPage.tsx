@@ -23,6 +23,18 @@ import {
   type HealthState,
   type QuestTask,
 } from '../lib/health';
+import { Fold, TodayCard, TodayShortcut } from '../components/HealthToday';
+import { todayItems } from '../lib/healthToday';
+import { CoachReview, DayModes, EnergyCard, LiftLog, PaceNote, ProteinCard, SleepCard, VolumePanel } from '../components/HealthCoach';
+import {
+  coachReview,
+  deloadDue,
+  energyInsights,
+  sleepRegularity,
+  trendSeries,
+  weeklyRate,
+  weightPoints,
+} from '../lib/healthCoach';
 import { createVault, eraseVault, hasVault, lock, unlock, unlockedState, verifyOwner } from '../lib/healthVault';
 import { dayKey, useProgress } from '../lib/progress';
 
@@ -161,7 +173,8 @@ function TrendChart({ points, target, unit, label }: { points: Point[]; target?:
 }
 
 function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () => void }) {
-  const { state, updateDay, updateProfile, clearStage, undoStage, exportJson, importJson } = useHealth(initial);
+  const { state, updateDay, updateProfile, updateSettings, toggleDeload, clearStage, undoStage, exportJson, importJson } =
+    useHealth(initial);
   const { completedCount } = useProgress();
   const today = dayKey();
   const [selected, setSelected] = useState(today);
@@ -219,8 +232,24 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
   const eta = weekly > 0 && remaining > 0 ? addDays(latest.key, Math.ceil((remaining / weekly) * 7)) : '';
   const waistChange = waists.length >= 2 ? round1(waists[waists.length - 1].value - waists[0].value) : 0;
 
+  const updateLog = (change: (entry: DayLog) => DayLog) => updateDay(day, change);
+  const loggedWeights = useMemo(() => weightPoints(state), [state]);
+  const trend = useMemo(() => trendSeries(loggedWeights), [loggedWeights]);
+  const rate = useMemo(() => weeklyRate(loggedWeights, today), [loggedWeights, today]);
+  const regularity = useMemo(() => sleepRegularity(state, day), [state, day]);
+  const insights = useMemo(() => energyInsights(state, today), [state, today]);
+  const review = useMemo(() => coachReview(state, today), [state, today]);
+  const hideWeight = Boolean(state.settings?.hideWeight);
+  const trendNow = trend.length ? trend[trend.length - 1].value : undefined;
+  const shownWeight = hideWeight && trendNow !== undefined ? trendNow : latest.value;
+  const deloadStart = (state.deloads ?? []).find((first) => daysBetween(first, day) >= 0 && daysBetween(first, day) < 7);
+  const deloadIsDue = deloadDue(state, today);
+
+  const glance = todayItems(info, log, latest.value);
   const penaltyActive = info.penalty && !info.penaltyCleared;
-  const message = penaltyActive
+  const message = info.off && !info.questDone
+    ? 'Rest day: no quest is expected today. The streak stands, no shield is used and no penalty follows.'
+    : penaltyActive
     ? 'Penalty quest issued. The previous daily quest was not completed. Clear the penalty, or rewards for this day are halved.'
     : info.shielded
       ? 'This day was missed. A streak shield absorbed it: the streak stands and no penalty was issued.'
@@ -310,8 +339,8 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
         <div className="hunter-weight">
           <p className="hunter-level-line">
             <strong>
-              {latest.value} kg
-              <small> now</small>
+              {shownWeight} kg
+              <small>{hideWeight ? ' 7-day average' : ' now'}</small>
             </strong>
             <span>
               {lost > 0 ? `${lost} kg lost` : lost < 0 ? `${-lost} kg gained` : 'no change yet'} ·{' '}
@@ -328,6 +357,14 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
           </p>
         </div>
       </section>
+
+      <TodayCard
+        title={day === today ? 'Today' : formatDay(day)}
+        dateLabel={day === today ? formatDay(day) : 'editing a past day'}
+        glance={glance}
+        penalty={penaltyActive}
+        streak={summary.streak}
+      />
 
       <div className="hunter-daynav">
         <button
@@ -445,6 +482,11 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
               />
             ))}
           </ul>
+          <div className="hc-lifts">
+            {info.dungeon.exercises.map((exercise) => (
+              <LiftLog key={exercise.name} state={state} day={day} exercise={exercise.name} dose={exercise.dose} update={updateLog} />
+            ))}
+          </div>
           <p className="hunter-note">
             Rest 60–90 seconds between sets. When you reach the top of a rep range on every set, use heavier
             dumbbells next time. Stop a set when your form breaks, not when the number is reached.
@@ -502,7 +544,7 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             </button>
           </div>
         </div>
-        <div className="hunter-fields" key={`${day}:${restores}`}>
+        <div className="hunter-fields" key={`${day}:${restores}:${log.bed ?? ''}:${log.wake ?? ''}`}>
           <NumField
             label={`Steps (goal ${GOALS.steps.toLocaleString()})`}
             unit="steps"
@@ -529,8 +571,20 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
         </p>
       </section>
 
-      <section className="lesson-section" aria-labelledby="report-title">
-        <h2 id="report-title">Weekly report</h2>
+      <ProteinCard log={log} weight={latest.value} update={updateLog} />
+      <SleepCard log={log} regularity={regularity} update={updateLog} />
+      <EnergyCard log={log} insights={insights} update={updateLog} />
+
+      <DayModes
+        log={log}
+        day={day}
+        update={updateLog}
+        deloadStart={deloadStart}
+        deloadDue={deloadIsDue}
+        toggleDeload={toggleDeload}
+      />
+
+      <Fold id="report-title" title="Weekly report">
         <dl className="dash-stats">
           <div className="stat">
             <dt className="stat-label">Quests cleared</dt>
@@ -566,10 +620,14 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
         <p>
           <strong>Weakest spot:</strong> {report.weakest}. <strong>Focus for next week:</strong> {report.focus}
         </p>
-      </section>
+      </Fold>
 
-      <section className="lesson-section" aria-labelledby="skills-title">
-        <h2 id="skills-title">Skill paths</h2>
+      <Fold id="coach-title" title="Coach">
+        <CoachReview items={review} />
+        <VolumePanel state={state} today={today} />
+      </Fold>
+
+      <Fold id="skills-title" title="Skill paths">
         <p>
           Two long quests for muscle and stamina. Work on the current stage two or three times a week,
           after the daily quest. When you can do it, mark it cleared: +50 XP, recorded on {formatDay(day)}.
@@ -610,10 +668,9 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             );
           })}
         </div>
-      </section>
+      </Fold>
 
-      <section className="lesson-section" aria-labelledby="boss-title">
-        <h2 id="boss-title">Boss fight</h2>
+      <Fold id="boss-title" title="Boss fight">
         <p>
           A test day, once every {BOSS_GAP} days: your most push-ups in one set, your longest plank and your
           2 km time. Fill in all three for +60 XP. It shows progress in the weeks when the scale does not
@@ -651,12 +708,9 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             </tbody>
           </table>
         )}
-      </section>
+      </Fold>
 
-      <section className="lesson-section" aria-labelledby="titles-title">
-        <h2 id="titles-title">
-          Titles ({earnedTitles}/{summary.titles.length})
-        </h2>
+      <Fold id="titles-title" title={`Titles (${earnedTitles}/${summary.titles.length})`}>
         <ul className="hunter-titles">
           {summary.titles.map((title) => (
             <li key={title.name} className={title.earned ? 'is-earned' : ''}>
@@ -665,10 +719,9 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             </li>
           ))}
         </ul>
-      </section>
+      </Fold>
 
-      <section className="lesson-section" aria-labelledby="body-title">
-        <h2 id="body-title">Body log</h2>
+      <Fold id="body-title" title="Body log">
         <p>
           Weigh yourself in the morning, after the toilet and before eating. Measure your waist once a
           week at the navel, relaxed. Weight jumps around by a kilogram from day to day, so judge the
@@ -688,8 +741,15 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             onChange={(value) => updateDay(day, (entry) => ({ ...entry, waist: value }))}
           />
         </div>
-        <h3 className="hunter-chart-title">Weight</h3>
-        <TrendChart points={weights} target={profile.targetWeight} unit="kg" label="Weight over time against the target" />
+        {hideWeight ? null : (
+          <>
+            <h3 className="hunter-chart-title">Weight</h3>
+            <TrendChart points={weights} target={profile.targetWeight} unit="kg" label="Weight over time against the target" />
+          </>
+        )}
+        <h3 className="hunter-chart-title">7-day trend</h3>
+        <TrendChart points={trend} target={profile.targetWeight} unit="kg" label="Seven-day average weight against the target" />
+        <PaceNote rate={rate} hidden={hideWeight} onToggleHidden={() => updateSettings({ hideWeight: !hideWeight })} />
         <p className="study-source">
           {weekly > 0
             ? `Losing about ${round1(weekly)} kg a week.${eta ? ` At this pace you reach ${profile.targetWeight} kg around ${formatDay(eta)}.` : ''}`
@@ -702,10 +762,9 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             {waistChange < 0 ? `${-waistChange} cm off your waist since the first measurement.` : `Waist change since the first measurement: +${waistChange} cm.`}
           </p>
         ) : null}
-      </section>
+      </Fold>
 
-      <section className="lesson-section" aria-labelledby="rules-title">
-        <h2 id="rules-title">How the system works</h2>
+      <Fold id="rules-title" title="How the system works">
         <ul>
           <li>
             <strong>Daily quest.</strong> Push-ups, sit-ups, squats and a walk or run, Monday to Saturday.
@@ -730,6 +789,23 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             full day is worth about 250 XP.
           </li>
           <li>
+            <strong>Protein.</strong> Add foods through the day. Your range is 1.6 to 2.2 g per kg of
+            bodyweight, which helps keep muscle while you lose fat. Reaching the minimum earns 5 XP.
+          </li>
+          <li>
+            <strong>Strength log.</strong> In each dungeon, log the weight and reps for every set. It shows
+            last time, your best, and what to try next: once you hit the top of the rep range on every
+            set, add a little weight. The Coach section counts hard sets per muscle for the week.
+          </li>
+          <li>
+            <strong>Sleep schedule and energy.</strong> Bedtime and wake time give you the hours and a
+            regularity score. A quick energy and focus rating each day builds a picture of what helps you.
+          </li>
+          <li>
+            <strong>Rest, sick and deload.</strong> A rest, sick or injured day keeps the streak without
+            using a shield. A lighter week cuts the quest to about 60% and does not count toward growing it.
+          </li>
+          <li>
             <strong>Belly fat.</strong> You cannot burn fat from one spot; sit-ups build the muscle under
             it. The belly shrinks as total body fat drops, which comes mostly from the habit quests and the
             daily walking.
@@ -739,10 +815,9 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
           If you have chest pain, dizziness or joint pain that gets worse during exercise, stop and see a
           doctor before continuing.
         </p>
-      </section>
+      </Fold>
 
-      <section className="lesson-section" aria-labelledby="settings-title">
-        <h2 id="settings-title">Settings and backup</h2>
+      <Fold id="settings-title" title="Settings and backup">
         <div className="hunter-fields" key={restores}>
           <NumField label="Start weight" unit="kg" value={profile.startWeight} onChange={(value) => value && updateProfile({ startWeight: value })} />
           <NumField label="Target weight" unit="kg" value={profile.targetWeight} onChange={(value) => value && updateProfile({ targetWeight: value })} />
@@ -777,7 +852,8 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
             {backupMessage}
           </p>
         ) : null}
-      </section>
+      </Fold>
+      <TodayShortcut />
     </div>
   );
 }

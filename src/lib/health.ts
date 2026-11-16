@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { saveState } from './healthVault';
+import { deloadActive, deloadSize, proteinTarget, proteinTotal } from './healthCoach';
+import { addDays, daysBetween, formatDay, weekdayOf } from './healthDates';
 import { dayKey } from './progress';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+export { addDays, daysBetween, formatDay, weekdayOf };
 
 export type Rank = 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
 export type Stat = 'str' | 'agi' | 'vit' | 'sense';
@@ -34,6 +36,12 @@ export interface BossResult {
   run?: number;
 }
 
+export interface LiftSet {
+  /** Weight in kg; 0 for bodyweight. */
+  w: number;
+  r: number;
+}
+
 export interface DayLog {
   /** Task id -> amount done so far (reps, km or minutes). */
   counts: Record<string, number>;
@@ -56,6 +64,18 @@ export interface DayLog {
   boss?: BossResult;
   weight?: number;
   waist?: number;
+  /** Protein eaten, one entry for each food added. */
+  protein?: { food: string; grams: number }[];
+  /** Bedtime and wake time as HH:MM. */
+  bed?: string;
+  wake?: string;
+  /** 1 to 5 check-ins. */
+  energy?: number;
+  focus?: number;
+  /** A rest, sick or injury day: no quest is expected and nothing breaks. */
+  off?: 'rest' | 'sick' | 'injury';
+  /** Exercise name -> the sets done that day. */
+  lifts?: Record<string, LiftSet[]>;
 }
 
 export interface Profile {
@@ -70,6 +90,9 @@ export interface HealthState {
   days: Record<string, DayLog>;
   /** Skill path id -> the day each stage was cleared, in stage order. */
   skills?: Record<string, string[]>;
+  /** First day of each lighter (deload) week. */
+  deloads?: string[];
+  settings?: { hideWeight?: boolean };
 }
 
 export const EMPTY_DAY: DayLog = { counts: {}, dungeon: {}, habits: {}, penalty: {}, ritual: {} };
@@ -205,29 +228,6 @@ const DUNGEONS: (Dungeon | null)[] = [
   CORE,
 ];
 
-function parseKey(key: string): Date {
-  const [year, month, day] = key.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
-export function addDays(key: string, amount: number): string {
-  const date = parseKey(key);
-  date.setDate(date.getDate() + amount);
-  return dayKey(date);
-}
-
-export function daysBetween(from: string, to: string): number {
-  return Math.round((parseKey(to).getTime() - parseKey(from).getTime()) / DAY_MS);
-}
-
-export function formatDay(key: string): string {
-  return parseKey(key).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-}
-
-export function weekdayOf(key: string): number {
-  return parseKey(key).getDay();
-}
-
 /** The Monday of the week a day belongs to. */
 function weekStart(key: string): string {
   return addDays(key, -((weekdayOf(key) + 6) % 7));
@@ -321,6 +321,10 @@ export interface DayInfo {
   dungeonCleared: boolean;
   /** The day was missed but a streak shield covered it. */
   shielded: boolean;
+  /** A rest, sick or injury day. */
+  off: boolean;
+  /** Inside a lighter deload week. */
+  deload: boolean;
   /** The boss fight on this day earned XP. */
   bossScored: boolean;
   xp: number;
@@ -374,7 +378,9 @@ export function summarize(state: HealthState, today: string): Summary {
   for (let key = start; key <= today; key = addDays(key, 1)) {
     const log = dayLog(state, key);
     // The size is fixed by the quests cleared before the day starts, so targets never move mid-day.
-    const size = questSize(fullQuests);
+    const deload = deloadActive(state, key);
+    const size = deload ? deloadSize(questSize(fullQuests)) : questSize(fullQuests);
+    const off = Boolean(log.off);
     const busy = Boolean(log.busy);
     const tasks = questFor(size, key, busy);
     const dungeon = dungeonFor(key);
@@ -394,6 +400,7 @@ export function summarize(state: HealthState, today: string): Summary {
     const urges = Math.min(3, log.urges ?? 0);
     const weekend = weekdayOf(key) === 0 || weekdayOf(key) === 6;
     const stagesCleared = SKILL_PATHS.map((path) => (skills[path.id] ?? []).filter((day) => day === key).length);
+    const proteinMet = proteinTotal(log) >= proteinTarget(latestWeight).low;
     const bossScored = bossComplete(log.boss) && (!lastBoss || daysBetween(lastBoss, key) >= BOSS_GAP);
 
     // A busy-day quest keeps the streak but is worth about a third of the full one.
@@ -403,6 +410,7 @@ export function summarize(state: HealthState, today: string): Summary {
     earned += ritualDone * 4 + (ritualDone === RITUAL.length ? 9 : 0);
     earned += [stepsMet, waterMet, sleepMet, breaksMet].filter(Boolean).length * 5;
     earned += urges * 3;
+    earned += proteinMet ? 5 : 0;
     earned += log.weight ? 5 : 0;
     if (weekend && questDone && habitsDone === HABITS.length) earned += 15;
     if (penalty && !penaltyCleared) earned = Math.floor(earned / 2);
@@ -415,6 +423,7 @@ export function summarize(state: HealthState, today: string): Summary {
     if (stepsMet) stats.agi += 1;
     if (breaksMet) stats.agi += 1;
     if (sleepMet) stats.vit += 1;
+    if (proteinMet) stats.vit += 1;
     if (waterMet) stats.sense += 1;
     if (urges > 0) stats.sense += 1;
     if (habitsDone === HABITS.length) stats.sense += 1;
@@ -431,9 +440,12 @@ export function summarize(state: HealthState, today: string): Summary {
     if (questDone) {
       streak += 1;
       questsCleared += 1;
-      if (!busy && weekdayOf(key) !== 0) fullQuests += 1;
+      if (!busy && !deload && weekdayOf(key) !== 0) fullQuests += 1;
       // One shield for every 7 days in a row; two can be held.
       if (streak % 7 === 0) shields = Math.min(2, shields + 1);
+      previousDone = true;
+    } else if (off) {
+      // A rest, sick or injury day: no quest is expected, so nothing breaks and no shield is used.
       previousDone = true;
     } else if (key !== today) {
       if (shields > 0) {
@@ -455,7 +467,7 @@ export function summarize(state: HealthState, today: string): Summary {
     if (log.weight) latestWeight = log.weight;
 
     xp += earned;
-    days[key] = { size, busy, tasks, dungeon, penalty, penaltyCleared, questDone, dungeonCleared, shielded, bossScored, xp: earned };
+    days[key] = { size, busy, tasks, dungeon, penalty, penaltyCleared, questDone, dungeonCleared, shielded, off, deload, bossScored, xp: earned };
   }
 
   const lost = state.profile.startWeight - latestWeight;
@@ -597,6 +609,18 @@ export function useHealth(initial: HealthState) {
     });
   }, []);
 
+  /** Starts or cancels a lighter week beginning on the given day. */
+  const toggleDeload = useCallback((start: string) => {
+    setState((current) => {
+      const list = current.deloads ?? [];
+      return { ...current, deloads: list.includes(start) ? list.filter((day) => day !== start) : [...list, start].sort() };
+    });
+  }, []);
+
+  const updateSettings = useCallback((patch: NonNullable<HealthState['settings']>) => {
+    setState((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
+  }, []);
+
   const updateProfile = useCallback((patch: Partial<Profile>) => {
     setState((current) => ({ ...current, profile: { ...current.profile, ...patch } }));
   }, []);
@@ -618,5 +642,5 @@ export function useHealth(initial: HealthState) {
     }
   }, []);
 
-  return { state, updateDay, updateProfile, clearStage, undoStage, exportJson, importJson };
+  return { state, updateDay, updateProfile, updateSettings, toggleDeload, clearStage, undoStage, exportJson, importJson };
 }
