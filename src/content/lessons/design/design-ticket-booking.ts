@@ -197,7 +197,7 @@ INSERT INTO payment_event VALUES (:pid, :booking, 'SUCCESS') ON CONFLICT (paymen
       undefined,
       'The seat map is served from a cache that can be two seconds stale. Why is this safe?',
       [
-        'The hold is a conditional update, so a stale view cannot cause a double booking',
+        'The hold is a conditional update, so a stale view is harmless',
         'Two seconds is shorter than any possible network delay between users',
         'Stale data is corrected when the user submits the payment form',
         'The cache is cleared automatically whenever any user taps on a seat',
@@ -234,7 +234,7 @@ INSERT INTO payment_event VALUES (:pid, :booking, 'SUCCESS') ON CONFLICT (paymen
       undefined,
       'The gateway call to charge the card times out. What is the correct handling?',
       [
-        'Treat the payment as unknown and resolve it by polling or waiting for the callback',
+        'Treat the payment as unknown and resolve it by polling',
         'Treat it as failed, release the seats and let the user try again',
         'Treat it as succeeded, confirm the booking and fix any problem later',
         'Charge the card a second time to make sure that the payment goes through',

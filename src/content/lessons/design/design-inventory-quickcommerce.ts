@@ -226,7 +226,7 @@ UPDATE store_inventory SET buffer = buffer + 2 WHERE store_id = 118 AND sku = 'M
       undefined,
       'The warehouse system and the app disagree about stock. What is the most robust way to manage this?',
       [
-        'One authority per fact, idempotent events, and periodic counts with reconciliation',
+        'One authority per fact, idempotent events, and reconciliation',
         'Make the app overwrite the warehouse numbers every second with its own',
         'Block all sales whenever the two numbers differ by even a single unit',
         'Let each system keep its number and show customers whichever is higher',

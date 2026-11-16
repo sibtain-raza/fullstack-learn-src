@@ -259,7 +259,7 @@ Spread each time-zone wave over the allowed window instead of enqueuing it all a
       'Predict the output',
       'Both receipts for notification 42 arrive. What should the `delivered` handler do with the duplicate?',
       [
-        'Ignore it safely: the update is idempotent and the status is already delivered',
+        'Ignore it safely: the update is idempotent',
         'Record a second delivery and increment the delivered counter again',
         'Reject it with an error so that the provider stops sending receipts',
         'Mark the notification as failed because it was delivered twice',

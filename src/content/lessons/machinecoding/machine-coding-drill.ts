@@ -262,7 +262,7 @@ class ParkingService {
       undefined,
       'Which approach to money is correct in a machine-coding solution?',
       [
-        'Integer paise or BigDecimal, with the rounding remainder assigned explicitly',
+        'Integer paise or BigDecimal, with an explicit remainder rule',
         'A double value, because the sample input only uses whole numbers',
         'A float value, which is precise enough for amounts under one lakh',
         'A String that is parsed again every time an amount is needed',

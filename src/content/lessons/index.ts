@@ -24,6 +24,16 @@ import { designJobScheduler } from './design/design-job-scheduler';
 import { designChatSystem } from './design/design-chat-system';
 import { designPaymentsWallet } from './design/design-payments-wallet';
 import { designQaPlatform } from './design/design-qa-platform';
+import { mcSplitwise } from './machinecoding/mc-splitwise';
+import { mcCacheEviction } from './machinecoding/mc-cache-eviction';
+import { mcSlotBooking } from './machinecoding/mc-slot-booking';
+import { mcRideBooking } from './machinecoding/mc-ride-booking';
+import { mcFoodOrdering } from './machinecoding/mc-food-ordering';
+import { mcPubsubQueue } from './machinecoding/mc-pubsub-queue';
+import { mcTaskScheduler } from './machinecoding/mc-task-scheduler';
+import { mcWalletBnpl } from './machinecoding/mc-wallet-bnpl';
+import { mcSnakeLadder } from './machinecoding/mc-snake-ladder';
+import { mcInmemoryFs } from './machinecoding/mc-inmemory-fs';
 import { dddCqrs } from './architecture/ddd-cqrs';
 import { multiTenancy } from './architecture/multi-tenancy';
 import { apiEvolution } from './apis/api-evolution';
@@ -211,7 +221,19 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     designPaymentsWallet,
     designQaPlatform,
   ],
-  machinecoding: [machineCodingDrill],
+  machinecoding: [
+    machineCodingDrill,
+    mcSplitwise,
+    mcCacheEviction,
+    mcSlotBooking,
+    mcRideBooking,
+    mcFoodOrdering,
+    mcPubsubQueue,
+    mcTaskScheduler,
+    mcWalletBnpl,
+    mcSnakeLadder,
+    mcInmemoryFs,
+  ],
   build: [mavenGradle, projectStructure],
   spring: [
     diIoc,

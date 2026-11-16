@@ -247,7 +247,7 @@ COMMIT;`,
       undefined,
       'Why is "exactly-once execution" not something a scheduler can guarantee?',
       [
-        'A crash can occur after the side effect and before the acknowledgement',
+        'A crash can occur between the side effect and the ack',
         'Queues always deliver every message twice by their design',
         'Cron expressions cannot represent a single moment in time',
         'Databases cannot store a job whose handler has side effects',

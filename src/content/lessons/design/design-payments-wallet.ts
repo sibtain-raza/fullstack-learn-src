@@ -318,7 +318,7 @@ class WithdrawalService {
       undefined,
       'Why does the lesson recommend a relational ACID store for balances instead of an eventually consistent store?',
       [
-        'Balances need strict consistency, and the write rate is modest for one database',
+        'Balances need strict consistency and the write rate is modest',
         'Relational databases are always faster than every distributed store',
         'Eventually consistent stores cannot hold integer values for money',
         'Regulators forbid using any store other than a relational database',
