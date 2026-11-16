@@ -13,6 +13,10 @@ import { oodSolid } from './design/ood-solid';
 import { oodPatterns } from './design/ood-patterns';
 import { oodWorkedDesigns } from './design/ood-worked-designs';
 import { designNotificationSystem } from './design/design-notification-system';
+import { contentionPatterns } from './design/contention-patterns';
+import { distributedLocksCdc } from './design/distributed-locks-cdc';
+import { blobStorageUploads } from './design/blob-storage-uploads';
+import { machineCodingDrill } from './machinecoding/machine-coding-drill';
 import { dddCqrs } from './architecture/ddd-cqrs';
 import { multiTenancy } from './architecture/multi-tenancy';
 import { apiEvolution } from './apis/api-evolution';
@@ -175,6 +179,9 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     consistency,
     partitioningIdempotency,
     resilience,
+    contentionPatterns,
+    distributedLocksCdc,
+    blobStorageUploads,
     oodLruCache,
     oodSolid,
     oodPatterns,
@@ -190,6 +197,7 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     designScaleAws,
     designNotificationSystem,
   ],
+  machinecoding: [machineCodingDrill],
   build: [mavenGradle, projectStructure],
   spring: [
     diIoc,

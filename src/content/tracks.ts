@@ -122,4 +122,15 @@ export const trackMeta: Omit<Track, 'lessons' | 'path'>[] = [
       "spring"
     ]
   }
+  ,{
+    "id": "machinecoding",
+    "title": "Machine coding & LLD practice",
+    "kicker": "Track 12",
+    "description": "The runnable-code round used by Indian product companies: a reusable skeleton, then the problems reported most often (Splitwise, caches, booking, ride sharing, schedulers, wallets), each with the seam an interviewer will test and the extension they will ask for.",
+    "accent": "rose",
+    "requires": [
+      "java",
+      "spring"
+    ]
+  }
 ];
