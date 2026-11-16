@@ -28,7 +28,7 @@ export interface ReviewSlot {
   due: string;
 }
 
-interface ProgressState {
+export interface ProgressState {
   completed: Record<string, string>;
   quiz: Record<string, QuizResult>;
   /** lesson id -> ISO time it was saved */
@@ -437,3 +437,5 @@ export function useProgress(): ProgressApi {
   if (!context) throw new Error('useProgress must be used inside ProgressProvider');
   return context;
 }
+
+export { normalize as normalizeProgress };

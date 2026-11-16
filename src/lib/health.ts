@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useState } from 'react';
-import { saveState } from './healthVault';
 import { deloadActive, deloadSize, proteinTarget, proteinTotal } from './healthCoach';
 import { addDays, daysBetween, formatDay, weekdayOf } from './healthDates';
 import { dayKey } from './progress';
@@ -577,70 +575,4 @@ export function isState(value: unknown): value is HealthState {
       candidate.days &&
       typeof candidate.days === 'object',
   );
-}
-
-/** Holds the unlocked log and writes every change back to the encrypted vault. */
-export function useHealth(initial: HealthState) {
-  const [state, setState] = useState<HealthState>(initial);
-
-  useEffect(() => {
-    saveState(state);
-  }, [state]);
-
-  const updateDay = useCallback((key: string, change: (log: DayLog) => DayLog) => {
-    setState((current) => ({
-      ...current,
-      days: { ...current.days, [key]: change({ ...EMPTY_DAY, ...current.days[key] }) },
-    }));
-  }, []);
-
-  /** Records the next stage of a skill path as cleared on the given day. */
-  const clearStage = useCallback((path: string, key: string) => {
-    setState((current) => {
-      const skills = current.skills ?? {};
-      return { ...current, skills: { ...skills, [path]: [...(skills[path] ?? []), key] } };
-    });
-  }, []);
-
-  const undoStage = useCallback((path: string) => {
-    setState((current) => {
-      const skills = current.skills ?? {};
-      return { ...current, skills: { ...skills, [path]: (skills[path] ?? []).slice(0, -1) } };
-    });
-  }, []);
-
-  /** Starts or cancels a lighter week beginning on the given day. */
-  const toggleDeload = useCallback((start: string) => {
-    setState((current) => {
-      const list = current.deloads ?? [];
-      return { ...current, deloads: list.includes(start) ? list.filter((day) => day !== start) : [...list, start].sort() };
-    });
-  }, []);
-
-  const updateSettings = useCallback((patch: NonNullable<HealthState['settings']>) => {
-    setState((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
-  }, []);
-
-  const updateProfile = useCallback((patch: Partial<Profile>) => {
-    setState((current) => ({ ...current, profile: { ...current.profile, ...patch } }));
-  }, []);
-
-  const exportJson = useCallback(
-    () => JSON.stringify({ app: 'jvm-path-health', version: 1, exportedAt: new Date().toISOString(), state }, null, 2),
-    [state],
-  );
-
-  /** Replaces the log with a backup. Returns an error message, or undefined on success. */
-  const importJson = useCallback((text: string): string | undefined => {
-    try {
-      const parsed = JSON.parse(text) as { app?: string; state?: unknown };
-      if (parsed.app !== 'jvm-path-health' || !isState(parsed.state)) return 'This file is not a health backup.';
-      setState(parsed.state);
-      return undefined;
-    } catch {
-      return 'This file could not be read.';
-    }
-  }, []);
-
-  return { state, updateDay, updateProfile, updateSettings, toggleDeload, clearStage, undoStage, exportJson, importJson };
 }

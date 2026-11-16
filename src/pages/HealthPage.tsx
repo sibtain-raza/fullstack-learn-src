@@ -1,5 +1,5 @@
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   BOSS_GAP,
   BREAKS_TASK,
@@ -16,10 +16,10 @@ import {
   freeMealDay,
   initialState,
   summarize,
-  useHealth,
   weeklyReport,
   type BossResult,
   type DayLog,
+  isState,
   type HealthState,
   type QuestTask,
 } from '../lib/health';
@@ -35,7 +35,10 @@ import {
   weeklyRate,
   weightPoints,
 } from '../lib/healthCoach';
-import { createVault, eraseVault, hasVault, lock, unlock, unlockedState, verifyOwner } from '../lib/healthVault';
+import { signInMessage, useAccount } from '../lib/account';
+import { ApiError, getRemote, putRemote } from '../lib/api';
+import { decryptOldLog, eraseOldLog, hasEncryptedLog, hasPlainLog, plainLog } from '../lib/healthVault';
+import { useHealth } from '../lib/useHealth';
 import { dayKey, useProgress } from '../lib/progress';
 
 type Point = { key: string; value: number };
@@ -172,9 +175,19 @@ function TrendChart({ points, target, unit, label }: { points: Point[]; target?:
   );
 }
 
-function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () => void }) {
-  const { state, updateDay, updateProfile, updateSettings, toggleDeload, clearStage, undoStage, exportJson, importJson } =
-    useHealth(initial);
+function HealthTracker({
+  initial,
+  version,
+  notice,
+  onLock,
+}: {
+  initial: HealthState;
+  version: number;
+  notice?: ReactNode;
+  onLock: () => void;
+}) {
+  const { state, save, updateDay, updateProfile, updateSettings, toggleDeload, clearStage, undoStage, exportJson, importJson } =
+    useHealth(initial, version);
   const { completedCount } = useProgress();
   const today = dayKey();
   const [selected, setSelected] = useState(today);
@@ -296,8 +309,12 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
           From {profile.startWeight} kg to {profile.targetWeight} kg, one daily quest at a time. Clear the
           quest to earn XP and level up. On a day with no time, the 10-minute quest keeps the streak alive.
         </p>
+        <p className="hunter-note hc-savestatus" role="status" aria-live="polite">
+          {save === 'saved' ? 'Saved' : save === 'saving' ? 'Saving…' : 'Offline. Your changes are kept here and will save when the connection is back.'}
+        </p>
+        {notice}
         <button type="button" className="btn btn-ghost btn-small hunter-lock" onClick={onLock}>
-          Lock
+          Sign out
         </button>
       </header>
 
@@ -858,112 +875,213 @@ function HealthTracker({ initial, onLock }: { initial: HealthState; onLock: () =
   );
 }
 
-/** The login in front of the tracker. Only the owner's password opens it. */
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'ready'; state: HealthState; version: number; imported?: boolean }
+  /** Nothing is saved on the server, but this browser still holds a log from the old version. */
+  | { kind: 'import' };
+
+/** The page is private. Signing in with the site password opens it, and the log is read from the server. */
 export function HealthPage() {
-  const [state, setState] = useState<HealthState | null>(unlockedState);
-  const [exists, setExists] = useState(hasVault);
-  const [passcode, setPasscode] = useState('');
+  const account = useAccount();
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [password, setPassword] = useState('');
+  const [oldPassword, setOldPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [erasing, setErasing] = useState(false);
+  const [erased, setErased] = useState(false);
 
-  if (state) {
-    return (
-      <HealthTracker
-        initial={state}
-        onLock={() => {
-          lock();
-          setState(null);
-        }}
-      />
-    );
-  }
+  useEffect(() => {
+    if (account.status !== 'signedIn') {
+      setLoad({ kind: 'loading' });
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const remote = await getRemote<HealthState>('health');
+        if (cancelled) return;
+        if (remote.data && isState(remote.data)) return setLoad({ kind: 'ready', state: remote.data, version: remote.version });
+        if (hasEncryptedLog() || hasPlainLog()) return setLoad({ kind: 'import' });
+        const fresh = initialState();
+        const saved = await putRemote('health', fresh, 0);
+        if (!cancelled) setLoad({ kind: 'ready', state: fresh, version: saved.version });
+      } catch (caught) {
+        if (cancelled) return;
+        if (caught instanceof ApiError && caught.status === 401) void account.refresh();
+        setLoad({ kind: 'error' });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Only a change of sign-in status should reload the log.
+  }, [account.status]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError('');
     setBusy(true);
-    try {
-      if (!(await verifyOwner(passcode))) {
-        setError('Wrong password.');
-      } else {
-        const opened = exists ? await unlock(passcode) : await createVault(passcode, initialState());
-        if (opened) {
-          setExists(true);
-          setState(opened);
-        } else {
-          setError('The saved log was encrypted with a different password. Erase it below to start over.');
-        }
-      }
-    } catch {
-      setError('This browser blocked encryption or storage. Try a normal (not private) window.');
-    }
-    setPasscode('');
+    const result = await account.signIn(password);
+    if (!result.ok) setError(signInMessage(result));
+    setPassword('');
     setBusy(false);
   }
 
-  return (
-    <div className="study-page hunter-page">
-      <header className="lesson-header">
-        <p className="eyebrow">Health</p>
-        <h1 className="lesson-title">Hunter login</h1>
-        <p className="lesson-summary">
-          This page is private. Enter the password to open it. The health log is encrypted with it and
-          never leaves this browser.
-        </p>
-      </header>
+  async function startWith(state: HealthState, imported: boolean) {
+    setError('');
+    setBusy(true);
+    try {
+      const saved = await putRemote('health', state, 0);
+      setLoad({ kind: 'ready', state, version: saved.version, imported });
+    } catch {
+      setError('Could not save to the server. Check your connection and try again.');
+    }
+    setBusy(false);
+  }
 
-      <form className="hunter-window hunter-gate" onSubmit={(event) => void submit(event)}>
-        <label className="hunter-field">
-          <span>Password</span>
-          <span className="hunter-field-input">
-            <input
-              type="password"
-              autoComplete="current-password"
-              autoFocus
-              value={passcode}
-              onChange={(event) => setPasscode(event.target.value)}
-            />
-          </span>
-        </label>
-        {error ? (
-          <p className="hunter-gate-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <button type="submit" className="btn btn-primary" disabled={busy || passcode.length === 0}>
-          {busy ? 'Working…' : 'Unlock'}
-        </button>
-      </form>
+  async function importOld(event: FormEvent) {
+    event.preventDefault();
+    setError('');
+    setBusy(true);
+    const old = hasEncryptedLog() ? await decryptOldLog(oldPassword) : plainLog();
+    setOldPassword('');
+    if (!old) {
+      setError('That is not the old Health password.');
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
+    await startWith(old, true);
+  }
 
-      {exists ? (
-        <p className="study-source">
-          Cannot open the log? It cannot be recovered.{' '}
-          {erasing ? (
-            <>
-              This deletes the whole health log.{' '}
+  const header = (title: string, text: string) => (
+    <header className="lesson-header">
+      <p className="eyebrow">Health</p>
+      <h1 className="lesson-title">{title}</h1>
+      <p className="lesson-summary">{text}</p>
+    </header>
+  );
+
+  if (load.kind === 'ready' && account.status === 'signedIn') {
+    return (
+      <HealthTracker
+        initial={load.state}
+        version={load.version}
+        onLock={() => void account.signOut()}
+        notice={
+          load.imported && !erased ? (
+            <p className="hunter-note">
+              Your old log is now on the server.{' '}
               <button
                 type="button"
                 className="btn btn-ghost btn-small"
                 onClick={() => {
-                  eraseVault();
-                  setExists(false);
-                  setErasing(false);
+                  eraseOldLog();
+                  setErased(true);
                 }}
               >
-                Yes, erase it
-              </button>{' '}
-              <button type="button" className="btn btn-ghost btn-small" onClick={() => setErasing(false)}>
-                Cancel
+                Delete the old copy from this browser
               </button>
-            </>
+            </p>
+          ) : null
+        }
+      />
+    );
+  }
+
+  if (account.status === 'checking') {
+    return <div className="study-page hunter-page">{header('Hunter login', 'Checking the sign-in…')}</div>;
+  }
+
+  if (account.status === 'unavailable' || account.status === 'unconfigured') {
+    return (
+      <div className="study-page hunter-page">
+        {header(
+          'Hunter login',
+          account.status === 'unconfigured'
+            ? 'Sign-in has not been set up on the server yet.'
+            : 'The server could not be reached, so this page cannot open. Check your connection and reload.',
+        )}
+      </div>
+    );
+  }
+
+  if (account.status === 'signedOut') {
+    return (
+      <div className="study-page hunter-page">
+        {header('Hunter login', 'This page is private. Sign in with the site password to open it.')}
+        <form className="hunter-window hunter-gate" onSubmit={(event) => void submit(event)}>
+          <label className="hunter-field">
+            <span>Password</span>
+            <span className="hunter-field-input">
+              <input
+                type="password"
+                autoComplete="current-password"
+                autoFocus
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </span>
+          </label>
+          {error ? (
+            <p className="hunter-gate-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button type="submit" className="btn btn-primary" disabled={busy || password.length === 0}>
+            {busy ? 'Working…' : 'Sign in'}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  if (load.kind === 'import') {
+    const encrypted = hasEncryptedLog();
+    return (
+      <div className="study-page hunter-page">
+        {header('Bring your log across', 'This browser still holds the health log from before. It can be moved to the server once.')}
+        <form className="hunter-window hunter-gate" onSubmit={(event) => void importOld(event)}>
+          {encrypted ? (
+            <label className="hunter-field">
+              <span>Old Health password (one last time)</span>
+              <span className="hunter-field-input">
+                <input
+                  type="password"
+                  autoComplete="off"
+                  autoFocus
+                  value={oldPassword}
+                  onChange={(event) => setOldPassword(event.target.value)}
+                />
+              </span>
+            </label>
           ) : (
-            <button type="button" className="btn btn-ghost btn-small" onClick={() => setErasing(true)}>
-              Erase the log and start over
-            </button>
+            <p className="hunter-note">The old log is not encrypted, so it can be moved straight away.</p>
           )}
+          {error ? (
+            <p className="hunter-gate-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button type="submit" className="btn btn-primary" disabled={busy || (encrypted && oldPassword.length === 0)}>
+            {busy ? 'Working…' : 'Import my log'}
+          </button>
+          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void startWith(initialState(), false)}>
+            Skip it and start a new log
+          </button>
+        </form>
+        <p className="study-source">
+          The old copy stays in this browser until you delete it. Starting a new log does not remove it.
         </p>
-      ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="study-page hunter-page">
+      {header('Hunter login', load.kind === 'error' ? 'Could not load the log. Check your connection and reload.' : 'Loading your log…')}
     </div>
   );
 }

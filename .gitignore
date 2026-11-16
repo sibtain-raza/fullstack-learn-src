@@ -11,3 +11,6 @@ dist/
 
 .vercel
 .env*
+
+# Local MCP config (holds Supabase project ref)
+.mcp.json

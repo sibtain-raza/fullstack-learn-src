@@ -5,6 +5,8 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   server: {
+    // The sign-in and sync functions run on Vercel; locally `npm run dev:api` stands in for them.
+    proxy: { '/api': 'http://localhost:3001' },
     host: true,
     port: 3000,
     strictPort: false,

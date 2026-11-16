@@ -8,7 +8,12 @@
     "build": "tsc --noEmit && node scripts/check-content.mjs && vite build",
     "preview": "vite preview",
     "check": "node scripts/check-content.mjs",
-    "ai:demo": "node scripts/openrouter-demo.mjs"
+    "ai:demo": "node scripts/openrouter-demo.mjs",
+    "test:api": "node scripts/test-api.mjs",
+    "auth:set": "node scripts/auth-set.mjs",
+    "dev:api": "node scripts/dev-api.mjs",
+    "test:sync": "node scripts/test-sync.mjs",
+    "test": "npm run test:api && npm run test:sync"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.16",

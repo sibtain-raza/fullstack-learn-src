@@ -7,6 +7,7 @@ import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { FONT_OPTIONS, useFontFamily } from '../lib/fontFamily';
 import { DEFAULT_FONT_SCALE, useFontScale } from '../lib/fontSize';
+import { AccountCard } from '../components/AccountCard';
 import { useProgress } from '../lib/progress';
 
 export function SettingsPage() {
@@ -91,12 +92,14 @@ export function SettingsPage() {
           </Stack>
         </Card>
 
+        <AccountCard />
+
         <Card>
           <Stack gap={3}>
             <Heading level={2}>Your data</Heading>
             <Text type="supporting">
-              Progress, notes and attempts live only in this browser ({completedCount} lessons
-              completed). Download a backup to keep it or move it to another device.
+              Progress, notes and attempts live in this browser ({completedCount} lessons completed), and
+              sync between devices when you are signed in. Download a backup to keep a copy of your own.
             </Text>
             <Stack direction="horizontal" gap={2} wrap="wrap">
               <Button label="Download backup" onClick={download} />

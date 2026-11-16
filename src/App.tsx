@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { Layout } from './components/Layout';
+import { AccountProvider } from './lib/account';
 import { PathProvider } from './lib/path';
 import { ProgressProvider } from './lib/progress';
+import { SyncProvider } from './lib/sync';
 import { useRoute } from './lib/router';
 import { Home } from './pages/Home';
 import { LessonPage } from './pages/LessonPage';
@@ -25,6 +27,8 @@ export default function App() {
   return (
     <PathProvider>
     <ProgressProvider>
+    <AccountProvider>
+    <SyncProvider>
       <Layout>
         {route.name === 'home' ? <Home /> : null}
         {route.name === 'lesson' ? <LessonPage id={route.id} /> : null}
@@ -39,6 +43,8 @@ export default function App() {
         {route.name === 'settings' ? <SettingsPage /> : null}
         {route.name === 'search' ? <SearchPage query={route.query} /> : null}
       </Layout>
+    </SyncProvider>
+    </AccountProvider>
     </ProgressProvider>
     </PathProvider>
   );
