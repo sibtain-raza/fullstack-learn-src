@@ -50,4 +50,13 @@ export const prerequisites: Record<string, string[]> = {
   'design-scale-aws': ['scaling-load-balancing', 'sd-edge-layer'],
   'llm-api-spring': ['llm-basics-rag', 'rest-api'],
   'agents-mcp': ['llm-api-spring'],
+  'ood-solid': ['oop-interfaces'],
+  'ood-patterns': ['ood-solid'],
+  'ood-worked-designs': ['ood-lru-cache', 'ood-patterns'],
+  'ddd-cqrs': ['project-structure', 'transactions'],
+  'multi-tenancy': ['jpa-n-plus-one', 'security-jwt'],
+  'api-evolution': ['rest-api', 'validation-errors'],
+  'infrastructure-as-code': ['aws-iam', 'ci-cd-pipelines'],
+  'incident-management': ['observability'],
+  'design-notification-system': ['async-communication', 'resilience', 'partitioning-idempotency'],
 };

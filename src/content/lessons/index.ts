@@ -9,6 +9,15 @@ import { consistency } from './design/consistency';
 import { partitioningIdempotency } from './design/partitioning-idempotency';
 import { resilience } from './design/resilience';
 import { oodLruCache } from './design/ood-lru-cache';
+import { oodSolid } from './design/ood-solid';
+import { oodPatterns } from './design/ood-patterns';
+import { oodWorkedDesigns } from './design/ood-worked-designs';
+import { designNotificationSystem } from './design/design-notification-system';
+import { dddCqrs } from './architecture/ddd-cqrs';
+import { multiTenancy } from './architecture/multi-tenancy';
+import { apiEvolution } from './apis/api-evolution';
+import { infrastructureAsCode } from './production/infrastructure-as-code';
+import { incidentManagement } from './production/incident-management';
 import { designUrlShortener } from './design/design-url-shortener';
 import { designPastebin } from './design/design-pastebin';
 import { designTwitterTimeline } from './design/design-twitter-timeline';
@@ -123,7 +132,7 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     scalingDatabases,
     migrations,
   ],
-  apis: [apiStyles, authMethods, webServersProxies, webSecurity, realtimeData],
+  apis: [apiStyles, authMethods, webServersProxies, webSecurity, realtimeData, apiEvolution],
   testing: [unitJunit, mockmvcSlices, integrationTestcontainers, testStrategy],
   production: [
     securityJwt,
@@ -136,8 +145,10 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     dockerDeploy,
     kubernetesBasics,
     ciCdPipelines,
+    infrastructureAsCode,
+    incidentManagement,
   ],
-  architecture: [architecturePatterns, buildingForScale],
+  architecture: [architecturePatterns, buildingForScale, dddCqrs, multiTenancy],
   ai: [llmBasicsRag, llmApiSpring, aiAssistedCoding, agentsMcp],
   aws: [
     awsS3,
@@ -165,6 +176,9 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     partitioningIdempotency,
     resilience,
     oodLruCache,
+    oodSolid,
+    oodPatterns,
+    oodWorkedDesigns,
     designUrlShortener,
     designPastebin,
     designTwitterTimeline,
@@ -174,6 +188,7 @@ export const migratedTracks: Record<string, LessonSource[]> = {
     designQueryCache,
     designSalesRank,
     designScaleAws,
+    designNotificationSystem,
   ],
   build: [mavenGradle, projectStructure],
   spring: [
