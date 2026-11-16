@@ -44,10 +44,10 @@ export function Layout({ children }: { children: ReactNode }) {
   const active = route.name;
 
   function choosePath(next: PathId) {
-    if (next === path) return;
+    if (next === path && route.name !== 'health') return;
     setPath(next);
     // Pages that belong to one path go back to that path's overview.
-    if (['lesson', 'project', 'coverage', 'search'].includes(route.name)) navigate('/');
+    if (['lesson', 'project', 'coverage', 'search', 'health'].includes(route.name)) navigate('/');
   }
 
   return (
@@ -94,12 +94,20 @@ export function Layout({ children }: { children: ReactNode }) {
                     key={id}
                     type="button"
                     className="path-switch-option"
-                    aria-pressed={path === id}
+                    aria-pressed={path === id && active !== 'health'}
                     onClick={() => choosePath(id)}
                   >
                     {PATHS[id].label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  className="path-switch-option"
+                  aria-pressed={active === 'health'}
+                  onClick={() => navigate('/health')}
+                >
+                  Health
+                </button>
               </div>
               <form className="header-search" role="search" onSubmit={submit}>
                 <TextInput
@@ -148,13 +156,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <footer className="site-footer">
         <div className="footer-inner">
           <p>
-            {/* Unmarked on purpose: this line is the only way into the private health page. */}
-            <a className="footer-door" href="#/health">
-              <strong>{info.title}</strong> — {info.footer}
-            </a>
+            <strong>{info.title}</strong> — {info.footer}
           </p>
           <p className="footer-note">
-            Progress is stored in this browser only. No account, no tracking.
+            Progress is saved in this browser and synced to your account. No tracking.
           </p>
         </div>
       </footer>
