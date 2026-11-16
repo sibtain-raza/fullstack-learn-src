@@ -14,3 +14,6 @@ dist/
 
 # Local MCP config (holds Supabase project ref)
 .mcp.json
+
+# Working notes from research runs (the finished report lives in reports/)
+research_notes/
