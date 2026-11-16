@@ -118,9 +118,9 @@ export function Roadmap() {
         <p className="eyebrow">The full path</p>
         <h1>Roadmap</h1>
         <p className="hero-lede">
-          {tracks.length} tracks in dependency order{path === 'backend' ? ', with a project to build between them' : ''}. {completedCount} of{' '}
+          {tracks.length} tracks in dependency order, with projects to build along the way. {completedCount} of{' '}
           {lessons.length} lessons complete, {labsPassed} {labsPassed === 1 ? 'lab' : 'labs'} passed. Reading and practice together come to
-          about {hours} hours', plus the projects'.
+          about {hours} hours, plus the projects.
         </p>
         <div className="roadmap-tools">
           <button type="button" className="collapse-all" onClick={() => collapse.setAll(trackIds, false)}>

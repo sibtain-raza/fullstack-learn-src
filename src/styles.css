@@ -1746,6 +1746,8 @@ select {
 }
 
 .roadmap-minutes {
+  flex: none;
+  white-space: nowrap;
   margin-left: auto;
   color: var(--dim);
   font-family: var(--font-label);
@@ -3852,4 +3854,83 @@ a.btn-primary,
     padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--accent); color: var(--color-on-accent);
     font: inherit; font-weight: 600; box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.5);
   }
+}
+
+/* ---------- phone header (the Astryx top nav) ---------- */
+
+@media (max-width: 720px) {
+  /* Three rows of header would eat a quarter of the screen, so it scrolls away instead of staying fixed. */
+  .site-header { position: static; }
+
+  .site-header .astryx-top-nav { padding-inline: 12px; row-gap: 6px; }
+
+  /* The brand and the menu items: the menu becomes one row you can swipe. */
+  .site-header .astryx-top-nav > div { flex: 1 1 100%; width: 100%; min-width: 0; }
+  .site-header .astryx-top-nav > div > div { min-width: 0; }
+  .site-header div:has(> .astryx-top-nav-item) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    gap: 4px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .site-header div:has(> .astryx-top-nav-item)::-webkit-scrollbar { display: none; }
+  .site-header .astryx-top-nav-item { flex: none; min-height: 40px; }
+
+  /* The tools wrap, and the search takes a full row of its own. */
+  .site-header .header-tools { flex-wrap: wrap; width: 100%; gap: 8px; }
+  .site-header .header-search { order: 9; flex: 1 1 100%; width: 100%; max-width: none; }
+  .site-header .header-search .astryx-field,
+  .site-header .header-search .astryx-text-input { width: 100%; }
+  .site-header .header-tools input { font-size: 16px; }
+  .site-header .path-switch-option { min-height: 36px; padding-inline: 14px; }
+}
+
+/* ---------- phones: comfortable tap targets ---------- */
+
+/* The question number must never wrap, even though the prompt may break long words. */
+.quiz-number { flex: none; white-space: nowrap; overflow-wrap: normal; }
+
+@media (max-width: 720px), (pointer: coarse) {
+  /* The highlight button keeps its look; only its tappable area grows. */
+  .hl-btn { position: relative; padding-inline: 0.4em; }
+  .hl-btn::after { content: ''; position: absolute; inset: -14px -10px; }
+
+  .copy-btn { min-height: 40px; padding-inline: 14px; }
+
+  .site-header .header-tools .astryx-button { min-width: 40px; min-height: 40px; }
+  .site-header .header-progress { min-height: 40px; }
+
+  .collapse-all,
+  .capstone-link,
+  .track-open { display: inline-flex; align-items: center; min-height: 40px; }
+  .roadmap-toggle { min-height: 44px; }
+  .track-mini { min-height: 44px; }
+  .chip { min-height: 40px; display: inline-flex; align-items: center; }
+  .roadmap-lessons a,
+  .sidebar-lesson { padding-block: 10px; }
+  .week-items a { min-height: 40px; align-items: center; }
+  .breadcrumb a { display: inline-block; padding-block: 10px; }
+  .pill-button { min-height: 40px; }
+  .site-header .header-search input { min-height: 38px; }
+}
+
+/* ---------- focus mode on a phone: a two-row bar ---------- */
+
+@media (max-width: 720px) {
+  .focus-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px 12px;
+  }
+  .focus-progress { grid-column: 1; grid-row: 1; min-width: 0; }
+  .focus-bar > .btn { grid-column: 2; grid-row: 1; }
+  .focus-timer { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; gap: 8px; }
+  .focus-clock { font-size: 1.35rem; }
+  .focus-alert { position: static; }
+  .is-focus .lesson-main { padding-inline: 4px; }
 }
