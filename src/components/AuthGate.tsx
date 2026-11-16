@@ -7,6 +7,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
 
   // Without a reachable or configured server there is nothing to sign in to, so the site stays open.
   if (account.status === 'signedIn' || account.status === 'unavailable' || account.status === 'unconfigured') {
@@ -14,7 +15,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (account.status === 'checking') {
-    return <div className="study-page hunter-page" aria-busy="true" />;
+    return <div className="gate" aria-busy="true" />;
   }
 
   async function submit(event: FormEvent) {
@@ -28,33 +29,59 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="study-page hunter-page">
-      <header className="lesson-header">
-        <h1 className="lesson-title">Sign in</h1>
-        <p className="lesson-summary">This site is private. Sign in once and this browser stays signed in for 30 days.</p>
-      </header>
-      <form className="hunter-window hunter-gate" onSubmit={(event) => void submit(event)}>
-        <label className="hunter-field">
-          <span>Password</span>
-          <span className="hunter-field-input">
+    <main className="gate">
+      <section className="gate-brand" aria-hidden="true">
+        <span className="gate-mark">&lt;/&gt;</span>
+        <h2 className="gate-brand-title">Your study path, on every device.</h2>
+        <ul className="gate-points">
+          <li>Lessons, quizzes and notes in one place</li>
+          <li>Progress that follows you between phone and laptop</li>
+          <li>Signed in once per browser for 30 days</li>
+        </ul>
+      </section>
+      <section className="gate-panel">
+        <form className="gate-card" onSubmit={(event) => void submit(event)}>
+          <span className="gate-mark gate-mark-small" aria-hidden="true">
+            &lt;/&gt;
+          </span>
+          <h1 className="gate-title">Welcome back</h1>
+          <p className="gate-lead">This site is private. Enter the password to continue.</p>
+          <label className="gate-field" htmlFor="gate-password">
+            Password
+          </label>
+          <div className={`gate-input${error ? ' has-error' : ''}`}>
             <input
-              type="password"
+              id="gate-password"
+              type={show ? 'text' : 'password'}
               autoComplete="current-password"
               autoFocus
+              enterKeyHint="go"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'gate-error' : undefined}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (error) setError('');
+              }}
             />
-          </span>
-        </label>
-        {error ? (
-          <p className="hunter-gate-error" role="alert">
+            <button
+              type="button"
+              className="gate-toggle"
+              aria-pressed={show}
+              onClick={() => setShow((value) => !value)}
+            >
+              {show ? 'Hide' : 'Show'}
+            </button>
+          </div>
+          <p id="gate-error" className="gate-error" role="alert">
             {error}
           </p>
-        ) : null}
-        <button type="submit" className="btn btn-primary" disabled={busy || password.length === 0}>
-          {busy ? 'Working…' : 'Sign in'}
-        </button>
-      </form>
-    </div>
+          <button type="submit" className="btn btn-primary gate-submit" disabled={busy || password.length === 0}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </button>
+          <p className="gate-foot">Stays signed in on this browser for 30 days.</p>
+        </form>
+      </section>
+    </main>
   );
 }
