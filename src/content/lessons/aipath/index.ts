@@ -37,6 +37,8 @@ import { inferenceArithmetic } from './inference-arithmetic';
 import { servingOpenModels } from './serving-open-models';
 import { observabilityTracing } from './observability-tracing';
 import { costLatencyControl } from './cost-latency-control';
+import { mlopsCore } from './mlops-core';
+import { llmopsSystemDesign } from './llmops-system-design';
 
 /** AI path lessons by track id, in study order. Lessons are added track by track. */
 export const aiPathLessons: Record<string, LessonSource[]> = {
@@ -46,6 +48,6 @@ export const aiPathLessons: Record<string, LessonSource[]> = {
   'aip-adapt': [hfEcosystem, sftLora, preferenceTuning, rlReasoning, scalingDistributed],
   'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval, toolsMcp, workflowsAgents, multiAgentCost, caseStudies],
   'aip-eval': [errorAnalysisEvals, llmAsJudge, evaluatingRag, evalsInCi, benchmarkLiteracy, llmSecurity],
-  'aip-serve': [inferenceArithmetic, servingOpenModels, observabilityTracing, costLatencyControl],
+  'aip-serve': [inferenceArithmetic, servingOpenModels, observabilityTracing, costLatencyControl, mlopsCore, llmopsSystemDesign],
   'aip-career': [],
 };
