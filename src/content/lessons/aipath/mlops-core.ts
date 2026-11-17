@@ -229,7 +229,7 @@ def test_gate_blocks_hard_gate_failure():
       undefined,
       'Why is "the latest data export" not enough to describe training data?',
       [
-        'It changes over time, so the run cannot be reproduced without a version or hash',
+        'It changes over time, so the run cannot be reproduced',
         'Exports are always too large to be used for training any model',
         'Training only works if the export contains no columns with text',
         'Git refuses to store any reference to a dataset by name',

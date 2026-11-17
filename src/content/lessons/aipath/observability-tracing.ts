@@ -249,7 +249,7 @@ def test_cost_alert_fires_on_change():
       'Spot the bug',
       'Traces store full user messages, including phone numbers and emails, in a vendor tool with no retention limit. What is the problem?',
       [
-        'Personal data is stored without redaction, minimisation or retention controls',
+        'Personal data is stored without redaction or retention limits',
         'Messages should never be stored, because traces cannot hold any text',
         'Phone numbers inside a trace make the spans impossible to nest correctly',
         'The vendor tool will refuse to display messages that are longer than a line',

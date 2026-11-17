@@ -39,6 +39,9 @@ import { observabilityTracing } from './observability-tracing';
 import { costLatencyControl } from './cost-latency-control';
 import { mlopsCore } from './mlops-core';
 import { llmopsSystemDesign } from './llmops-system-design';
+import { readingPapers } from './reading-papers';
+import { aiSystemDesignPractice } from './ai-system-design-practice';
+import { portfolioReadme } from './portfolio-readme';
 
 /** AI path lessons by track id, in study order. Lessons are added track by track. */
 export const aiPathLessons: Record<string, LessonSource[]> = {
@@ -49,5 +52,5 @@ export const aiPathLessons: Record<string, LessonSource[]> = {
   'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval, toolsMcp, workflowsAgents, multiAgentCost, caseStudies],
   'aip-eval': [errorAnalysisEvals, llmAsJudge, evaluatingRag, evalsInCi, benchmarkLiteracy, llmSecurity],
   'aip-serve': [inferenceArithmetic, servingOpenModels, observabilityTracing, costLatencyControl, mlopsCore, llmopsSystemDesign],
-  'aip-career': [],
+  'aip-career': [readingPapers, aiSystemDesignPractice, portfolioReadme],
 };

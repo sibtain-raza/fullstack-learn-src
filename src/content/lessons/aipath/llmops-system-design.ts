@@ -195,7 +195,7 @@ print(plan(a))
       'Spot the bug',
       'An internal assistant filters retrieved documents by permission after generating the answer, by deleting sentences that quote restricted text. What is wrong?',
       [
-        'Restricted content already reached the prompt and can leak in paraphrase',
+        'Restricted content already reached the prompt and can leak',
         'Deleting sentences makes the answer longer, which raises the cost',
         'Permissions cannot be stored with documents in any search index',
         'Filtering is only allowed to happen before the user signs in',
@@ -208,7 +208,7 @@ print(plan(a))
       'Which is better',
       'Estimated cost is ten times the budget. What is the strongest response in a design review?',
       [
-        'Propose measured levers (fewer passages, caching, routing) and keep the quality gates',
+        'Propose measured levers and keep the quality gates',
         'Ask the finance team to raise the budget until the design fits comfortably',
         'Switch to the cheapest model and skip the evaluation to save more money',
         'Remove the citations from the answers so that fewer tokens are generated',

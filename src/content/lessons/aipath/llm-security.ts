@@ -203,7 +203,7 @@ def test_egress_allow_list():
       undefined,
       'Why is indirect prompt injection more dangerous than direct injection?',
       [
-        'The attacker is a third party who targets a legitimate user through content the model ingests',
+        'A third party attacks a legitimate user through ingested content',
         'It always runs faster than direct injection, so it cannot be monitored in time',
         'It only works against models that were trained without any safety data',
         'It needs the user to type the malicious text into the chat box by hand',
@@ -240,7 +240,7 @@ def test_egress_allow_list():
       undefined,
       'A model\'s output is inserted into a web page as raw HTML. What is the main risk?',
       [
-        'Cross-site scripting, because output built from untrusted text can contain script',
+        'Cross-site scripting, since the output can contain script',
         'The page becomes slower, because HTML from models is larger than normal',
         'The browser refuses to render any text that came from a language model',
         'The model stops answering, as it detects that its output is rendered',
