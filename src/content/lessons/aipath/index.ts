@@ -22,6 +22,7 @@ import { scalingDistributed } from './scaling-distributed';
 import { modelApis } from './model-apis';
 import { contextEngineering } from './context-engineering';
 import { embeddingsRag } from './embeddings-rag';
+import { betterRetrieval } from './better-retrieval';
 
 /** AI path lessons by track id, in study order. Lessons are added track by track. */
 export const aiPathLessons: Record<string, LessonSource[]> = {
@@ -29,7 +30,7 @@ export const aiPathLessons: Record<string, LessonSource[]> = {
   'aip-ml': [linearRegression, probabilityLogistic, generalisationMetrics, treesClusteringPca, mlProduction],
   'aip-dl': [backprop, pytorchFundamentals, trainingWorks, tokenisation, attentionTransformer, smallGpt, modernArchitecture],
   'aip-adapt': [hfEcosystem, sftLora, preferenceTuning, rlReasoning, scalingDistributed],
-  'aip-apps': [modelApis, contextEngineering, embeddingsRag],
+  'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval],
   'aip-eval': [],
   'aip-serve': [],
   'aip-career': [],
