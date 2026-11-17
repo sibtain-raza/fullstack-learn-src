@@ -35,6 +35,8 @@ import { benchmarkLiteracy } from './benchmark-literacy';
 import { llmSecurity } from './llm-security';
 import { inferenceArithmetic } from './inference-arithmetic';
 import { servingOpenModels } from './serving-open-models';
+import { observabilityTracing } from './observability-tracing';
+import { costLatencyControl } from './cost-latency-control';
 
 /** AI path lessons by track id, in study order. Lessons are added track by track. */
 export const aiPathLessons: Record<string, LessonSource[]> = {
@@ -44,6 +46,6 @@ export const aiPathLessons: Record<string, LessonSource[]> = {
   'aip-adapt': [hfEcosystem, sftLora, preferenceTuning, rlReasoning, scalingDistributed],
   'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval, toolsMcp, workflowsAgents, multiAgentCost, caseStudies],
   'aip-eval': [errorAnalysisEvals, llmAsJudge, evaluatingRag, evalsInCi, benchmarkLiteracy, llmSecurity],
-  'aip-serve': [inferenceArithmetic, servingOpenModels],
+  'aip-serve': [inferenceArithmetic, servingOpenModels, observabilityTracing, costLatencyControl],
   'aip-career': [],
 };
