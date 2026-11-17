@@ -229,7 +229,7 @@ def test_triplets_pair_each_query_with_its_positive_and_a_negative():
       undefined,
       'When is fine-tuning a retriever most justified?',
       [
-        'When cheaper fixes have plateaued and errors come from domain vocabulary the model misjudges',
+        'When cheaper fixes plateau and domain vocabulary is misjudged',
         'As the first step, before checking chunking, hybrid search or reranking',
         'When the corpus is tiny and every document can fit inside the prompt',
         'Whenever a larger embedding model has been released by a provider',
@@ -253,7 +253,7 @@ def test_triplets_pair_each_query_with_its_positive_and_a_negative():
       'Spot the bug',
       'A training set for the retriever includes the same questions that were used in the frozen evaluation set. What is the problem?',
       [
-        'The evaluation is contaminated, so the measured gain overstates real performance',
+        'The evaluation is contaminated, so the gain is overstated',
         'The training set is too large for the contrastive loss to be computed',
         'The evaluation set should contain only questions that were unanswerable',
         'The temperature must be zero whenever evaluation and training overlap',
@@ -266,7 +266,7 @@ def test_triplets_pair_each_query_with_its_positive_and_a_negative():
       undefined,
       'Why skip the very top-ranked non-positives when mining hard negatives?',
       [
-        'They are often unlabelled true matches, and pushing them away harms the model',
+        'They are often unlabelled true matches that harm the model',
         'They are always easier to separate than random documents are',
         'They cost more to embed than documents that rank lower in the list',
         'They are removed by the temperature before the softmax is applied',
@@ -291,7 +291,7 @@ def test_triplets_pair_each_query_with_its_positive_and_a_negative():
       undefined,
       'What must you do after changing the embedding model of a deployed search index?',
       [
-        'Re-embed the corpus and queries with the same model, then switch with a rollback path',
+        'Re-embed everything with the same model, then switch with a rollback',
         'Keep the old document embeddings and only embed new queries with the new model',
         'Delete the evaluation set so that the old results cannot be compared',
         'Lower the number of retrieved passages until the scores look similar',

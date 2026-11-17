@@ -146,7 +146,7 @@ The path's weak points are where learners most need guidance. Python itself, ben
 
 ## 6. Build status and verification log (updated after the lessons were written)
 
-All eight tracks are written (43 lessons) with five capstone projects in `src/content/aiProjects.ts`.
+All eight tracks are written (51 lessons: 43 from the original plan plus eight added after a gap audit: responsible AI, computer vision, data for LLMs, agent memory and evaluation, embedding and reranker fine-tuning, recommenders and classical ML, deploying a model service, and multimodal applications) with five capstone projects in `src/content/aiProjects.ts`.
 
 **Code samples.** All 115 Python blocks pass `py_compile`. Standalone blocks and the per-lesson concatenations were executed with Python 3.13, with numpy, pandas, scikit-learn, pydantic, sqlglot and pytest installed. The exercise tests that can run without data files or an API pass (26 of 27; the remaining one needs the learner's own agent). One real bug was found and fixed: the gradient check in the calculus lesson failed because the badly scaled feature saturated the sigmoid; it now checks on standardised inputs. The PyTorch blocks (backprop, PyTorch fundamentals, training, attention, modern architecture, preference tuning, the LoRA check) also ran on CPU without errors. Blocks needing model downloads, API keys, sentence-transformers, transformers and datasets, or the learner's own files (a text corpus, input.txt) were checked for syntax only.
 

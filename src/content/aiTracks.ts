@@ -16,7 +16,7 @@ export const aiTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
     title: 'Classical ML & evaluation',
     kicker: 'AI 02',
     description:
-      'Regression, classification, trees and clustering with the maths taught beside them (least squares, maximum likelihood, cross-entropy, SVD), and the discipline that decides whether a model is any good: splits, leakage, metrics and production skew.',
+      'Regression, classification, trees and clustering with the maths taught beside them (least squares, maximum likelihood, cross-entropy, SVD), recommenders, ranking and forecasting baselines, and the discipline that decides whether a model is any good: splits, leakage, metrics and production skew.',
     accent: 'teal',
     requires: ['aip-python'],
   },
@@ -25,7 +25,7 @@ export const aiTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
     title: 'Deep learning & transformers',
     kicker: 'AI 03',
     description:
-      'Backpropagation by hand, PyTorch, what makes training work, tokenisation, attention, and a small GPT built and pretrained from scratch, then the modern details (RoPE, grouped-query attention, KV cache, mixture of experts).',
+      'Backpropagation by hand, PyTorch, what makes training work, convolutional networks and vision transformers, tokenisation, attention, and a small GPT built and pretrained from scratch, then the modern details (RoPE, grouped-query attention, KV cache, mixture of experts).',
     accent: 'violet',
     requires: ['aip-ml'],
   },
@@ -34,7 +34,7 @@ export const aiTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
     title: 'Adapting open models',
     kicker: 'AI 04',
     description:
-      'The open-model ecosystem and Hugging Face libraries, supervised fine-tuning with LoRA and QLoRA, preference tuning with DPO, reinforcement learning for reasoning, and what scaling laws and distributed training mean in practice.',
+      'The open-model ecosystem and Hugging Face libraries, building and cleaning training data, supervised fine-tuning with LoRA and QLoRA, preference tuning with DPO, reinforcement learning for reasoning, fine-tuning embedding models and rerankers, and what scaling laws and distributed training mean in practice.',
     accent: 'rose',
     requires: ['aip-dl'],
   },
@@ -43,7 +43,7 @@ export const aiTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
     title: 'Building LLM applications',
     kicker: 'AI 05',
     description:
-      'Model APIs, context engineering, embeddings and RAG, better retrieval, tools and MCP, workflows before agents, multi-agent cost, and what published production case studies teach. Can be taken earlier if you want to ship first.',
+      'Model APIs, context engineering, embeddings and RAG, better retrieval, tools and MCP, workflows before agents, multi-agent cost, agent memory and trajectory evaluation, multimodal applications (images, documents, speech), and what published production case studies teach. Can be taken earlier if you want to ship first.',
     accent: 'sky',
     requires: ['aip-python'],
   },
@@ -52,7 +52,7 @@ export const aiTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
     title: 'Evaluating & securing',
     kicker: 'AI 06',
     description:
-      'Error analysis and eval sets, LLM-as-judge and its biases, evaluating retrieval and generation separately, evals in CI, reading benchmarks critically, and the security of LLM applications: prompt injection and the lethal trifecta.',
+      'Error analysis and eval sets, LLM-as-judge and its biases, evaluating retrieval and generation separately, evals in CI, reading benchmarks critically, the security of LLM applications (prompt injection and the lethal trifecta), and responsible AI: fairness testing, privacy and governance.',
     accent: 'lime',
     requires: ['aip-apps'],
   },
@@ -61,7 +61,7 @@ export const aiTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
     title: 'Serving & operating',
     kicker: 'AI 07',
     description:
-      'Inference arithmetic, serving open models with continuous batching and PagedAttention, tracing and observability, cost and latency control, MLOps basics, and designing an LLM platform.',
+      'Inference arithmetic, serving open models with continuous batching and PagedAttention, deploying a model service with FastAPI, containers and Kubernetes, tracing and observability, cost and latency control, MLOps basics, and designing an LLM platform.',
     accent: 'blue',
     requires: ['aip-apps'],
   },

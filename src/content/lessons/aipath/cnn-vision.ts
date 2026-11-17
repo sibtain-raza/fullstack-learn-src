@@ -292,7 +292,7 @@ print(layer(x).shape)                      # torch.Size([1, 16, 30, 30]) with no
       'Spot the bug',
       'A fine-tuned classifier scores 98% on validation but 80% in production. Images of the same product appear in both train and validation. What is wrong?',
       [
-        'A random split by image leaked near-duplicates, so the validation score is inflated',
+        'A random split leaked near-duplicates, inflating validation',
         'The validation set was too small, so every score has to be rounded up',
         'The pretrained backbone cannot be fine-tuned by using a small learning rate',
         'Production images are always larger, and larger images lower accuracy',
@@ -317,7 +317,7 @@ print(layer(x).shape)                      # torch.Size([1, 16, 30, 30]) with no
       undefined,
       'What connects vision transformers to multimodal language models?',
       [
-        'Image patches become embeddings that behave like tokens in the same transformer stack',
+        'Image patches become embeddings that behave like tokens',
         'Images are first converted to a long string of plain English words',
         'Language models can read pixels directly with no encoder at all',
         'Vision transformers are only used to compress images before storage',

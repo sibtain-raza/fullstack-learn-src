@@ -243,7 +243,7 @@ def test_group_gaps_detect_unequal_opportunity():
       undefined,
       'Overall accuracy is 92%, yet customers writing in Hinglish report poor results. What is the best next step?',
       [
-        'Evaluate by language slice with intervals and add those slices to the golden set',
+        'Evaluate by language slice, with intervals, and gate the slices',
         'Raise the overall accuracy target so that every group is pulled up with it',
         'Remove the Hinglish inputs from the evaluation set so the average improves',
         'Increase the temperature so that answers vary more across the user groups',

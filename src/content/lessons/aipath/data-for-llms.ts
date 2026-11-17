@@ -303,7 +303,7 @@ def test_candidates_overlapping_the_eval_set_are_dropped():
       'Which is better',
       'You want to generate training data for SQL questions. Why is this a good fit for synthetic data?',
       [
-        'Each generated query can be executed, so correctness can be verified automatically',
+        'Each generated query can be executed and checked automatically',
         'SQL is short, so the generator rarely makes any mistakes in the examples',
         'Databases contain no personal data, so no review of the samples is needed',
         'Models cannot copy phrases from their training data when writing SQL',
@@ -327,7 +327,7 @@ def test_candidates_overlapping_the_eval_set_are_dropped():
       undefined,
       'When should the evaluation set be created and frozen?',
       [
-        'Before the training data is built, then checked against every new training item',
+        'Before training data is built, then checked against every new item',
         'After the model is trained, using items that the model answered correctly',
         'At the same time as training, by sampling from the training data',
         'Only once the model is in production and real users have complained',

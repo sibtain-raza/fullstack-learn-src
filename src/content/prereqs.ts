@@ -119,4 +119,12 @@ export const prerequisites: Record<string, string[]> = {
   'aip-llmops-system-design': ['aip-cost-latency-control', 'aip-evals-in-ci'],
   'aip-system-design-practice': ['aip-llmops-system-design'],
   'aip-portfolio-readme': ['aip-evals-in-ci'],
+  'aip-responsible-ai': ['aip-llm-security', 'aip-evaluating-rag'],
+  'aip-cnn-vision': ['aip-training-works'],
+  'aip-data-for-llms': ['aip-hf-ecosystem', 'aip-error-analysis-evals'],
+  'aip-agent-memory-evals': ['aip-workflows-agents', 'aip-evals-in-ci'],
+  'aip-embedding-finetuning': ['aip-better-retrieval', 'aip-data-for-llms'],
+  'aip-recsys-ranking-classical': ['aip-trees-clustering-pca', 'aip-generalisation-metrics'],
+  'aip-deploying-ml-service': ['aip-serving-open-models', 'docker-deploy'],
+  'aip-multimodal-apps': ['aip-cnn-vision', 'aip-model-apis'],
 };

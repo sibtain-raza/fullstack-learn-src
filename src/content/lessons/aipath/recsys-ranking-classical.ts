@@ -266,7 +266,7 @@ print(walk_forward(series, season=24, horizon=24, folds=4))     # error stays lo
       undefined,
       'Why does a recommender use a funnel instead of scoring every item with the best model?',
       [
-        'Scoring millions of items with a heavy model is too slow for the latency budget',
+        'Scoring millions of items with a heavy model is too slow',
         'Heavy models are unable to read the features that describe a single item',
         'Candidate generation removes the need for any evaluation on held-out data',
         'The funnel guarantees that every user sees an identical list of items',
@@ -304,7 +304,7 @@ print(walk_forward(series, season=24, horizon=24, folds=4))     # error stays lo
       undefined,
       'Why does training a ranker on raw click logs reproduce the old ranking?',
       [
-        'Items at top positions get clicks because they are seen more, not only because they are better',
+        'Top positions get clicks because they are seen more',
         'Click logs contain no information about which items were displayed to users',
         'Clicks are always random, so a model can learn nothing from them at all',
         'Raw logs are too large to be used for training any ranking model',
@@ -328,7 +328,7 @@ print(walk_forward(series, season=24, horizon=24, folds=4))     # error stays lo
       undefined,
       'A TF-IDF logistic regression reaches 92 percent and an LLM 94 percent at a hundred times the cost. What is the sensible conclusion?',
       [
-        'It is a product decision weighing two points against cost, latency and interpretability',
+        'A product decision: two points against cost and latency',
         'The LLM is clearly better, so the baseline should never have been built',
         'The baseline is better, because cheaper models are always more accurate',
         'The comparison is invalid, since linear models cannot classify text',
