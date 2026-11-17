@@ -48,6 +48,21 @@ export const PATHS: Record<PathId, PathInfo> = {
     projectsIntro:
       'Three capstones that prove the path: a product built with Next.js, a measured performance and accessibility case study, and an AI feature with evals. Each step lists the lessons to read and a “done when” check, and each ends in a write-up you can show.',
   },
+  ai: {
+    id: 'ai',
+    label: 'AI',
+    title: 'AI Path',
+    subtitle: 'maths → models → llm apps',
+    mark: 'A',
+    eyebrow: 'The AI curriculum',
+    headline: 'Learn how models work. Then learn to build, measure and run them.',
+    lede: 'An end-to-end path for software engineers: Python and the maths you need, classical machine learning, deep learning and transformers built from scratch, adapting open models, building LLM applications, evaluating and securing them, and serving them in production.',
+    searchHint: 'lessons',
+    pageTitle: 'AI Path — models, LLM applications and evaluation',
+    footer: 'a curriculum for machine learning, LLM applications and the evaluation that keeps them honest.',
+    projectsIntro:
+      'Five capstones that avoid the overdone PDF chatbot: repair a broken RAG with a measured eval, attack and harden an agent, build text-to-SQL with a golden set, compare a self-hosted model with a hosted API, and run a small post-training ablation. Each step lists the lessons to read and a “done when” check.',
+  },
 };
 
 export const PATH_IDS = Object.keys(PATHS) as PathId[];

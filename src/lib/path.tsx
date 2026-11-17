@@ -8,7 +8,7 @@ const KEY = 'jvm-path:path';
 function initial(): PathId {
   try {
     const saved = window.localStorage.getItem(KEY);
-    if (saved === 'backend' || saved === 'frontend') return saved;
+    if (saved === 'backend' || saved === 'frontend' || saved === 'ai') return saved;
   } catch {
     // Falls back to backend.
   }
@@ -27,7 +27,7 @@ interface PathApi {
 
 const PathContext = createContext<PathApi | null>(null);
 
-/** The learning path (backend or frontend) the visitor is on. Everything list-shaped reads it from here. */
+/** The learning path (backend, frontend or AI) the visitor is on. Everything list-shaped reads it from here. */
 export function PathProvider({ children }: { children: ReactNode }) {
   const [path, setPathState] = useState<PathId>(initial);
 

@@ -1,4 +1,4 @@
-export type PathId = 'backend' | 'frontend';
+export type PathId = 'backend' | 'frontend' | 'ai';
 
 export type Level = 'Beginner' | 'Intermediate' | 'Advanced';
 
@@ -60,7 +60,7 @@ export interface RecallCard {
   answer: string;
 }
 
-export type LabModule = 'core' | 'web' | 'data' | 'production' | 'aws' | 'frontend';
+export type LabModule = 'core' | 'web' | 'data' | 'production' | 'aws' | 'frontend' | 'ai';
 
 /** A runnable lab in the jvm-path-labs repository, run with `./lab <lesson id>`. */
 export interface Lab {

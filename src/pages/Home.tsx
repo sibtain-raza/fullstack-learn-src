@@ -1,5 +1,6 @@
 import { findLesson } from '../content';
 import { usePath } from '../lib/path';
+import { AiHome } from './AiHome';
 import { FrontendHome } from './FrontendHome';
 import { TodayCard } from '../components/TodayCard';
 import { TrackCard } from '../components/TrackCard';
@@ -68,6 +69,7 @@ const weeks = [
 
 export function Home() {
   const { path } = usePath();
+  if (path === 'ai') return <AiHome />;
   return path === 'frontend' ? <FrontendHome /> : <BackendHome />;
 }
 
