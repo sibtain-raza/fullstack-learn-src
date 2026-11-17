@@ -28,6 +28,9 @@ import { workflowsAgents } from './workflows-agents';
 import { multiAgentCost } from './multi-agent-cost';
 import { caseStudies } from './case-studies';
 import { errorAnalysisEvals } from './error-analysis-evals';
+import { llmAsJudge } from './llm-as-judge';
+import { evaluatingRag } from './evaluating-rag';
+import { evalsInCi } from './evals-in-ci';
 
 /** AI path lessons by track id, in study order. Lessons are added track by track. */
 export const aiPathLessons: Record<string, LessonSource[]> = {
@@ -36,7 +39,7 @@ export const aiPathLessons: Record<string, LessonSource[]> = {
   'aip-dl': [backprop, pytorchFundamentals, trainingWorks, tokenisation, attentionTransformer, smallGpt, modernArchitecture],
   'aip-adapt': [hfEcosystem, sftLora, preferenceTuning, rlReasoning, scalingDistributed],
   'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval, toolsMcp, workflowsAgents, multiAgentCost, caseStudies],
-  'aip-eval': [errorAnalysisEvals],
+  'aip-eval': [errorAnalysisEvals, llmAsJudge, evaluatingRag, evalsInCi],
   'aip-serve': [],
   'aip-career': [],
 };

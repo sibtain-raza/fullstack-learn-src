@@ -189,7 +189,7 @@ print("held out:", evaluate(my_system, holdout)["overall"], "vs visible:", after
       'Which is better',
       'You have just launched an assistant and have no evaluation yet. What is the most useful first step?',
       [
-        'Read 50 to 100 real traces and categorise the failures',
+        'Read 50 to 100 real traces and categorise failures',
         'Install a dashboard with ten generic quality metrics at once',
         'Fine-tune the model on the traces before reading any of them',
         'Wait until a thousand users have rated the answers with stars',
