@@ -335,7 +335,7 @@ def test_fetch_all_order_and_speed():
       'Which is better',
       'You must call a model API 1,000 times and the provider enforces a rate limit. Which approach is best?',
       [
-        'asyncio with a semaphore bounding concurrency, and a timeout on each call',
+        'asyncio with a semaphore and a timeout on each call',
         'One thread per call, started all at once with no upper limit set',
         'A for loop that calls the API one request at a time and waits',
         'asyncio.gather over all 1,000 calls with no limit and no timeouts',

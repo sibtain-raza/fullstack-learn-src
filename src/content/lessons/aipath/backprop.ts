@@ -347,7 +347,7 @@ x = Value(0.7); check(lambda: (x.exp() * x.sigmoid() + (x * 3).log() + x.relu())
       undefined,
       'How do you verify that a hand-written backward function is correct?',
       [
-        'Compare it with a central-difference numerical gradient on small random inputs',
+        'Compare it with a numerical gradient on small random inputs',
         'Check that the training loss decreases for the first ten steps',
         'Check that the gradient values are all positive after a backward pass',
         'Run the model on the test set and compare the accuracy with a baseline',

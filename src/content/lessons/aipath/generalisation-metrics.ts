@@ -269,7 +269,7 @@ for t in (0.5, t_best):
       'Which is better',
       'You are choosing the decision threshold for a fraud model where a miss costs 200 and a false alarm costs 5. What is the best method?',
       [
-        'Minimise the expected cost over thresholds on validation or out-of-fold data',
+        'Minimise expected cost over thresholds on out-of-fold data',
         'Use 0.5, because it is the threshold that the model was trained with',
         'Pick the threshold that maximises accuracy on the test set itself',
         'Choose the threshold that gives exactly equal precision and recall',

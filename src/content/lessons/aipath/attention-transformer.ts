@@ -254,7 +254,7 @@ print(n, 12 * 768 ** 2)                    # 7,087,872 versus 7,077,888: the sma
       undefined,
       'Why are future positions masked with −∞ before the softmax rather than being set to 0 after it?',
       [
-        'exp(−∞) is 0, so those weights are exactly 0 and the remaining weights still sum to 1',
+        'exp(−∞) is 0, so those weights are exactly 0 and the rest still sum to 1',
         'Setting weights to 0 after the softmax would make the loss function undefined',
         'The softmax cannot be computed at all if any score in a row is a finite number',
         'Masking after the softmax would double the memory needed for the weight matrix',

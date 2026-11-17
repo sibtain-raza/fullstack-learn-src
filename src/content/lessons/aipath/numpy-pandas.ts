@@ -307,7 +307,7 @@ print(f"vectorised {t_vec:.4f}s, loop {t_loop:.2f}s")
       undefined,
       'Why is it wrong to fill missing values with the mean of the whole dataset before splitting into train and test?',
       [
-        'The test rows influence the training data through the mean, which leaks information',
+        'The test rows influence the mean used in training, which leaks information',
         'The mean of a whole dataset is always smaller than the mean of any split',
         'Pandas cannot compute a mean over rows that are still missing a value',
         'The split would no longer be random after the missing values are filled',

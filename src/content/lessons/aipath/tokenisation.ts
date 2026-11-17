@@ -272,7 +272,7 @@ print(enc.encode("hello"), enc.encode(" hello"))             # different ids: th
       undefined,
       'What is the main cost of making a tokeniser vocabulary much larger?',
       [
-        'Larger embedding and output matrices, and fewer training examples per rare token',
+        'Larger embedding matrices and fewer examples per rare token',
         'Longer sequences, so that attention costs more for every request made',
         'The loss of the ability to encode text in languages with other scripts',
         'The need for a separate model for each language that is being used',

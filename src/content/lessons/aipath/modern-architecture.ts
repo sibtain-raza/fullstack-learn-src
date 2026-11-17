@@ -245,7 +245,7 @@ print("MoE total", round(total / 1e9, 1), "B, active", round(active / 1e9, 1), "
       undefined,
       'Why does the KV cache make generation much cheaper?',
       [
-        'Keys and values of earlier tokens do not change, so they need not be recomputed at each step',
+        'Earlier tokens\' keys and values never change, so they are not recomputed',
         'It stores the final answer so that the model does not need to run again',
         'It reduces the number of layers that the model has to run for each token',
         'It removes the need for the causal mask, since the cache hides the future',
@@ -294,7 +294,7 @@ print("MoE total", round(total / 1e9, 1), "B, active", round(active / 1e9, 1), "
       undefined,
       'During decoding, why is generating each token typically memory-bandwidth-bound rather than compute-bound?',
       [
-        'Each step reads all the weights and the cache to do very little arithmetic per byte',
+        'Each step reads all the weights and cache for little arithmetic',
         'The GPU has too few arithmetic units to multiply the small matrices quickly',
         'The softmax over the vocabulary is slower than every other layer in the model',
         'The tokeniser must run on the CPU between every pair of generated tokens',

@@ -14,13 +14,18 @@ import { tokenisation } from './tokenisation';
 import { attentionTransformer } from './attention-transformer';
 import { smallGpt } from './small-gpt';
 import { modernArchitecture } from './modern-architecture';
+import { hfEcosystem } from './hf-ecosystem';
+import { sftLora } from './sft-lora';
+import { preferenceTuning } from './preference-tuning';
+import { rlReasoning } from './rl-reasoning';
+import { scalingDistributed } from './scaling-distributed';
 
 /** AI path lessons by track id, in study order. Lessons are added track by track. */
 export const aiPathLessons: Record<string, LessonSource[]> = {
   'aip-python': [pythonForEngineers, numpyPandas, calculusForLearning],
   'aip-ml': [linearRegression, probabilityLogistic, generalisationMetrics, treesClusteringPca, mlProduction],
   'aip-dl': [backprop, pytorchFundamentals, trainingWorks, tokenisation, attentionTransformer, smallGpt, modernArchitecture],
-  'aip-adapt': [],
+  'aip-adapt': [hfEcosystem, sftLora, preferenceTuning, rlReasoning, scalingDistributed],
   'aip-apps': [],
   'aip-eval': [],
   'aip-serve': [],

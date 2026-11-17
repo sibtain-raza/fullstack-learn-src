@@ -278,7 +278,7 @@ for k in range(2, 8):
       'Spot the bug',
       'K-means gives poor clusters, and one feature (annual income in rupees) seems to decide everything. What is the likely cause?',
       [
-        'The features were not standardised, so the largest-range feature dominates distances',
+        'The features were not standardised, so one large-range feature dominates',
         'The value of k is odd, which makes the centroid updates unstable',
         'The clusters were initialised with k-means++ instead of random points',
         'The algorithm was run for too few iterations to compute any mean',

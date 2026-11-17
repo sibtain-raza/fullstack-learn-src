@@ -225,7 +225,7 @@ for lr in (0.01, 0.1, 1, 10):
       undefined,
       'Which statement about the gradient of the loss is correct?',
       [
-        'It points in the direction of steepest increase, so we step in the opposite direction',
+        'It points uphill, so we step in the opposite direction',
         'It points toward the minimum, so we step in the same direction to reach it',
         'It is a single number that gives the loss value at the current parameters',
         'It is zero everywhere except at the parameters that give the lowest loss',
