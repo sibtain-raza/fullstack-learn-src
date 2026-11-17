@@ -42,15 +42,18 @@ import { llmopsSystemDesign } from './llmops-system-design';
 import { readingPapers } from './reading-papers';
 import { aiSystemDesignPractice } from './ai-system-design-practice';
 import { portfolioReadme } from './portfolio-readme';
+import { dataForLlms } from './data-for-llms';
+import { cnnVision } from './cnn-vision';
+import { responsibleAi } from './responsible-ai';
 
 /** AI path lessons by track id, in study order. Lessons are added track by track. */
 export const aiPathLessons: Record<string, LessonSource[]> = {
   'aip-python': [pythonForEngineers, numpyPandas, calculusForLearning],
   'aip-ml': [linearRegression, probabilityLogistic, generalisationMetrics, treesClusteringPca, mlProduction],
-  'aip-dl': [backprop, pytorchFundamentals, trainingWorks, tokenisation, attentionTransformer, smallGpt, modernArchitecture],
-  'aip-adapt': [hfEcosystem, sftLora, preferenceTuning, rlReasoning, scalingDistributed],
+  'aip-dl': [backprop, pytorchFundamentals, trainingWorks, cnnVision, tokenisation, attentionTransformer, smallGpt, modernArchitecture],
+  'aip-adapt': [hfEcosystem, dataForLlms, sftLora, preferenceTuning, rlReasoning, scalingDistributed],
   'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval, toolsMcp, workflowsAgents, multiAgentCost, caseStudies],
-  'aip-eval': [errorAnalysisEvals, llmAsJudge, evaluatingRag, evalsInCi, benchmarkLiteracy, llmSecurity],
+  'aip-eval': [errorAnalysisEvals, llmAsJudge, evaluatingRag, evalsInCi, benchmarkLiteracy, llmSecurity, responsibleAi],
   'aip-serve': [inferenceArithmetic, servingOpenModels, observabilityTracing, costLatencyControl, mlopsCore, llmopsSystemDesign],
   'aip-career': [readingPapers, aiSystemDesignPractice, portfolioReadme],
 };
