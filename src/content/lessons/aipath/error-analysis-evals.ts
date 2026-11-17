@@ -109,6 +109,7 @@ def diff(before: dict, after: dict, threshold: float = 0.34):
       heading: 'Go deeper',
       paragraphs: [
         'Hamel Husain\'s posts on evals (for example *Your AI Product Needs Evals* and his evals FAQ) and Eugene Yan\'s *Product Evals in Three Simple Steps* are the practitioner references behind this lesson\'s method (located by search in this research and not read in full, so verify them). Anthropic\'s multi-agent research post describes starting with about 20 queries (read in full). The Ragas and promptfoo repositories (both verified to exist; promptfoo is MIT-licensed) provide tooling once the manual loop is established, and the next two lessons cover judges and CI. There is also a paid cohort course on evals for engineers (prices conflicted between sources, so check before paying).',
+        'Related lessons in the other paths: [Evals and guardrails](#/lesson/ai-evals-guardrails) (frontend) applies the same loop to interface behaviour.',
       ],
     },
   ],

@@ -152,6 +152,7 @@ print(refund_order("8841", 500, "damaged", user_is_staff=False, orders=orders)) 
       heading: 'Go deeper',
       paragraphs: [
         'Read Anthropic\'s *Writing effective tools for agents* (read in the research for this path) and, for the protocol, the MCP documentation and the official SDK repositories (not verified in this research, check the current versions). Your model provider\'s function-calling documentation gives the exact message formats. Simon Willison\'s writing on the "lethal trifecta" (private data, untrusted content and external communication) is a clear account of why injection is dangerous in tool-using agents (not fetched here, search for it). The `claude-cookbooks` repository (verified to exist) contains tool-use notebooks, and the OWASP Top 10 for LLM applications lists the risks to review.',
+        'Related lessons in the other paths: [Agents and MCP](#/lesson/agents-mcp) (backend) and [Tools, RAG and agents](#/lesson/ai-tools-rag-agents) (frontend).',
       ],
     },
   ],

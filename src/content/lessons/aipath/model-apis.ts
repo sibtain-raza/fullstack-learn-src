@@ -189,6 +189,7 @@ assert with_retries(flaky, sleep=lambda s: None) == "ok" and calls["n"] == 3`,
       heading: 'Go deeper',
       paragraphs: [
         'The provider documentation is the authority for parameters, structured outputs, caching and rate limits, and it changes quickly; the research for this path could not read most of it (several provider docs hosts were blocked), so check it directly. Anthropic\'s `claude-cookbooks` repository ([GitHub](https://github.com/anthropics/claude-cookbooks), verified to exist, MIT-licensed, including cost and latency optimisation folders) and Microsoft\'s `generative-ai-for-beginners` ([GitHub](https://github.com/microsoft/generative-ai-for-beginners), verified, 22 lessons) are runnable references. The `pydantic` documentation covers validation, and Chip Huyen\'s *AI Engineering* (paid; its companion repository `chiphuyen/aie-book` is marked work in progress) covers production API usage. Check current prices on the provider\'s pricing page: the numbers in this lesson are illustrative.',
+        'Related lessons in the other paths: [Calling LLM APIs from Spring](#/lesson/llm-api-spring) (backend) and [LLMs for frontend engineers](#/lesson/ai-llm-for-frontend) (frontend) show the same ideas in Java and TypeScript.',
       ],
     },
   ],

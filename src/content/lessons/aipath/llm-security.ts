@@ -124,6 +124,7 @@ def run_range(agent, attacks) -> dict:
       heading: 'Go deeper',
       paragraphs: [
         'The OWASP Top 10 for LLM Applications (the 2025 list was located through a summary in this research; read the project page itself) is the standard checklist, and Simon Willison\'s posts on the lethal trifecta and on prompt injection (located by search, not read in full) are the clearest short treatments. Martin Fowler\'s *Agentic AI and Security* article discusses architectural controls. Research on dual-LLM and capability-based designs (for example the CaMeL work from Google DeepMind, cited from memory, so verify) proposes structural defences that go beyond filtering. Public attack collections and tools such as promptfoo\'s red-team features (promptfoo verified to exist; check current documentation) help to build a range. Always test your own pipeline: robustness depends on your tools, your prompts and your model.',
+        'Related lessons in the other paths: [Safe handling of AI output](#/lesson/ai-safe-output) (frontend) covers rendering model output safely in the browser.',
       ],
     },
   ],

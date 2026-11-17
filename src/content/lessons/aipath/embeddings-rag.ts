@@ -167,6 +167,7 @@ class SimpleRAG:
       heading: 'Go deeper',
       paragraphs: [
         'The `rag-from-scratch` repository by LangChain ([GitHub](https://github.com/langchain-ai/rag-from-scratch), verified to exist: five notebooks), the RAG and vector-database lessons in Microsoft\'s `generative-ai-for-beginners` (verified), and the RAG folder of Anthropic\'s `claude-cookbooks` (verified) are runnable references. The FAISS and pgvector documentation cover indexes, and the `sentence-transformers` documentation lists embedding models (unverified here). MTEB, the embedding benchmark leaderboard, is a starting point for choosing models, but benchmark scores do not replace tests on your data. Chip Huyen\'s *AI Engineering* (paid) has a long chapter on RAG and agents (not read in the research for this path).',
+        'Related lessons in the other paths: [LLM basics and RAG](#/lesson/llm-basics-rag) (backend) is a shorter Java-side introduction, and [Tools, RAG and agents](#/lesson/ai-tools-rag-agents) (frontend) covers the interface side.',
       ],
     },
   ],
