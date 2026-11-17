@@ -294,7 +294,7 @@ print("training FLOPs ~", 6 * N * D)                         # about 1.4e14: min
       'Spot the bug',
       'Training loss reaches almost zero within a few hundred steps, but generated text is nonsense. What is the likely bug?',
       [
-        'The causal mask is missing, so each position can see the token it must predict',
+        'The causal mask is missing, so positions see their own targets',
         'The batch size is too small, so the gradients are too noisy to be useful',
         'The learning rate is too large, so the loss oscillates around the minimum',
         'The vocabulary has too many tokens, so the softmax cannot be computed',

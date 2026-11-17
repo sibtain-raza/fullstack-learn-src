@@ -260,7 +260,7 @@ for p, wd in ((0.0, 0.0), (0.3, 0.05)):
       undefined,
       'Why do residual connections make very deep networks trainable?',
       [
-        'The identity path gives gradients a direct route, so they do not vanish with depth',
+        'The identity path gives gradients a direct route through depth',
         'They reduce the number of parameters so that fewer weights have to be learned',
         'They remove the need for a loss function by copying the input to the output',
         'They make every layer linear, so the gradient is the same at every layer',

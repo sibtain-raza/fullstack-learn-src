@@ -285,7 +285,7 @@ def test_resume_does_not_repeat_completed_steps():
       undefined,
       'What does checkpointing after every step give a long LLM workflow?',
       [
-        'A crash resumes where it stopped, without repeating earlier steps or their side effects',
+        'A crash resumes where it stopped, without repeating side effects',
         'A guarantee that every model answer in the workflow is correct',
         'A reduction in the price per token charged by the provider',
         'A way to avoid validating outputs because saved results are trusted',

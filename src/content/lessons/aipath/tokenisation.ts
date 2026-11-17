@@ -223,7 +223,7 @@ print(enc.encode("hello"), enc.encode(" hello"))             # different ids: th
       undefined,
       'Why does byte-level BPE never need an "unknown token"?',
       [
-        'Its base vocabulary contains all 256 byte values, so any text can be represented',
+        'Its base vocabulary has all 256 byte values, so any text fits',
         'It stores every word that exists in every language inside its vocabulary list',
         'It replaces any character that it has not seen with a space during encoding',
         'It trains on the test data too, so it has seen all of the possible input',
