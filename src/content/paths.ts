@@ -61,7 +61,7 @@ export const PATHS: Record<PathId, PathInfo> = {
     pageTitle: 'AI Path — models, LLM applications and evaluation',
     footer: 'a curriculum for machine learning, LLM applications and the evaluation that keeps them honest.',
     projectsIntro:
-      'Five capstones that avoid the overdone PDF chatbot: repair a broken RAG with a measured eval, attack and harden an agent, build text-to-SQL with a golden set, compare a self-hosted model with a hosted API, and run a small post-training ablation. Each step lists the lessons to read and a “done when” check.',
+      'Five capstones that avoid the overdone PDF chatbot, in the order you meet them: a small post-training ablation, repairing a broken RAG with a measured eval, text-to-SQL with a golden set, attacking and hardening an agent, and comparing a self-hosted model with a hosted API. Each step lists the lessons to read and a “done when” check.',
   },
 };
 

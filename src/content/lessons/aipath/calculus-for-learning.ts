@@ -175,7 +175,9 @@ def numeric(params, X, y, h=1e-5):
     return g
 
 p0 = rng.normal(size=3)
-assert np.allclose(grad(p0, X[:5], y[:5]), numeric(p0, X[:5], y[:5]), atol=1e-6)   # the gradient check
+idx = rng.choice(len(y), 8, replace=False)                      # a mixed sample of both classes
+Xc = (X - X.mean(axis=0)) / X.std(axis=0)                       # check on sanely scaled inputs: with logits near +-100 the clip in loss() breaks the finite difference
+assert np.allclose(grad(p0, Xc[idx], y[idx]), numeric(p0, Xc[idx], y[idx]), atol=1e-6)   # the gradient check
 
 def train(X, y, lr, steps=500):
     p = np.zeros(X.shape[1] + 1)
@@ -184,7 +186,7 @@ def train(X, y, lr, steps=500):
     return loss(p, X, y)
 
 for lr in (0.01, 0.1, 1, 10):
-    print("raw", lr, train(X, y, lr))           # the badly scaled feature makes large rates blow up or crawl
+    print("raw", lr, train(X, y, lr))           # the badly scaled feature makes large rates overshoot and small rates crawl
 
 Xs = (X - X.mean(axis=0)) / X.std(axis=0)       # in real work: statistics from the training split only
 for lr in (0.01, 0.1, 1, 10):
@@ -192,7 +194,7 @@ for lr in (0.01, 0.1, 1, 10):
         },
       ],
       explanation:
-        'The gradient check passes because the analytic formula matches the finite-difference estimate. With the badly scaled feature, large rates diverge and small rates crawl, because one rate cannot suit both axes. After standardising, a moderate rate converges quickly, showing why feature scaling and the learning rate interact.',
+        'The gradient check passes because the analytic formula matches the finite-difference estimate. With the badly scaled feature, large rates overshoot (the loss stalls above 5 instead of falling) and small rates crawl (about 1.2 after 500 steps), because one rate cannot suit both axes. After standardising, a moderate rate converges quickly, showing why feature scaling and the learning rate interact.',
     },
   ],
   lab: {
