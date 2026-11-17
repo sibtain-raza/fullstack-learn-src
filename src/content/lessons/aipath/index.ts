@@ -23,6 +23,9 @@ import { modelApis } from './model-apis';
 import { contextEngineering } from './context-engineering';
 import { embeddingsRag } from './embeddings-rag';
 import { betterRetrieval } from './better-retrieval';
+import { toolsMcp } from './tools-mcp';
+import { workflowsAgents } from './workflows-agents';
+import { multiAgentCost } from './multi-agent-cost';
 
 /** AI path lessons by track id, in study order. Lessons are added track by track. */
 export const aiPathLessons: Record<string, LessonSource[]> = {
@@ -30,7 +33,7 @@ export const aiPathLessons: Record<string, LessonSource[]> = {
   'aip-ml': [linearRegression, probabilityLogistic, generalisationMetrics, treesClusteringPca, mlProduction],
   'aip-dl': [backprop, pytorchFundamentals, trainingWorks, tokenisation, attentionTransformer, smallGpt, modernArchitecture],
   'aip-adapt': [hfEcosystem, sftLora, preferenceTuning, rlReasoning, scalingDistributed],
-  'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval],
+  'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval, toolsMcp, workflowsAgents, multiAgentCost],
   'aip-eval': [],
   'aip-serve': [],
   'aip-career': [],
