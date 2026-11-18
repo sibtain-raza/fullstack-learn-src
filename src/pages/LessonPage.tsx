@@ -15,7 +15,7 @@ import { RecallCards } from '../components/RecallCards';
 import { Sidebar } from '../components/Sidebar';
 import { findLesson, neighbours, pathTracks } from '../content';
 import { traces } from '../content/traces';
-import { LessonFilesContext } from '../lib/lessonCode';
+import { LessonCodeProvider } from '../lib/lessonCode';
 import { colabUrl, hasNotebook } from '../lib/notebooks';
 import { lessonFiles } from '../lib/pythonFiles';
 import { diagrams } from '../content/diagrams';
@@ -280,7 +280,7 @@ export function LessonPage({ id }: { id: string }) {
   );
 
   return (
-    <LessonFilesContext.Provider value={lessonFiles(lesson)}>
+    <LessonCodeProvider key={lesson.id} files={lessonFiles(lesson)}>
     <div className="read-progress" aria-hidden="true">
       <span ref={readBar} />
     </div>
@@ -478,6 +478,6 @@ export function LessonPage({ id }: { id: string }) {
         ) : null}
       </article>
     </div>
-    </LessonFilesContext.Provider>
+    </LessonCodeProvider>
   );
 }
