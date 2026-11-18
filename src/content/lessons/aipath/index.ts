@@ -1,5 +1,6 @@
 import type { LessonSource } from '../../types';
 import { pythonForEngineers } from './python-for-engineers';
+import { pythonServices } from './python-services';
 import { numpyPandas } from './numpy-pandas';
 import { calculusForLearning } from './calculus-for-learning';
 import { linearRegression } from './linear-regression';
@@ -26,11 +27,13 @@ import { betterRetrieval } from './better-retrieval';
 import { toolsMcp } from './tools-mcp';
 import { workflowsAgents } from './workflows-agents';
 import { multiAgentCost } from './multi-agent-cost';
+import { durableAgents } from './durable-agents';
 import { caseStudies } from './case-studies';
 import { errorAnalysisEvals } from './error-analysis-evals';
 import { llmAsJudge } from './llm-as-judge';
 import { evaluatingRag } from './evaluating-rag';
 import { evalsInCi } from './evals-in-ci';
+import { agentEvals } from './agent-evals';
 import { benchmarkLiteracy } from './benchmark-literacy';
 import { llmSecurity } from './llm-security';
 import { inferenceArithmetic } from './inference-arithmetic';
@@ -45,12 +48,12 @@ import { portfolioReadme } from './portfolio-readme';
 
 /** AI path lessons by track id, in study order. Lessons are added track by track. */
 export const aiPathLessons: Record<string, LessonSource[]> = {
-  'aip-python': [pythonForEngineers, numpyPandas, calculusForLearning],
+  'aip-python': [pythonForEngineers, pythonServices, numpyPandas, calculusForLearning],
   'aip-ml': [linearRegression, probabilityLogistic, generalisationMetrics, treesClusteringPca, mlProduction],
   'aip-dl': [backprop, pytorchFundamentals, trainingWorks, tokenisation, attentionTransformer, smallGpt, modernArchitecture],
   'aip-adapt': [hfEcosystem, sftLora, preferenceTuning, rlReasoning, scalingDistributed],
-  'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval, toolsMcp, workflowsAgents, multiAgentCost, caseStudies],
-  'aip-eval': [errorAnalysisEvals, llmAsJudge, evaluatingRag, evalsInCi, benchmarkLiteracy, llmSecurity],
+  'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval, toolsMcp, workflowsAgents, durableAgents, multiAgentCost, caseStudies],
+  'aip-eval': [errorAnalysisEvals, llmAsJudge, evaluatingRag, evalsInCi, agentEvals, benchmarkLiteracy, llmSecurity],
   'aip-serve': [inferenceArithmetic, servingOpenModels, observabilityTracing, costLatencyControl, mlopsCore, llmopsSystemDesign],
   'aip-career': [readingPapers, aiSystemDesignPractice, portfolioReadme],
 };

@@ -200,7 +200,7 @@ for r in rows:
       {
         title: 'The agent and its threat model',
         body: 'Build a support agent with four tools: read a knowledge-base document, look up an order, propose a refund (human confirms), and fetch a URL. Write the trifecta table (private data, untrusted content, external communication) and the data-flow sketch, marking every place where untrusted text enters.',
-        lessons: ['aip-tools-mcp', 'aip-llm-security', 'aip-workflows-agents'],
+        lessons: ['aip-tools-mcp', 'aip-llm-security', 'aip-workflows-agents', 'aip-durable-agents'],
         doneWhen: [
           'The agent runs with a bounded loop, a step limit and a fake model for tests',
           'The threat model names at least five entry points for untrusted text',
@@ -239,7 +239,7 @@ for r in rows:
       {
         title: 'Gate it and report honestly',
         body: 'Put the range in CI with a hard gate of zero successful attacks on the severe set and tolerances on the rest. Run it against two models and a prompt change to see how robustness varies. Write the README with residual risks, what the range does not prove, and the monitoring you would add in production.',
-        lessons: ['aip-evals-in-ci', 'aip-observability-tracing', 'aip-portfolio-readme'],
+        lessons: ['aip-evals-in-ci', 'aip-agent-evals', 'aip-observability-tracing', 'aip-portfolio-readme'],
         doneWhen: [
           'Weakening one defence on purpose makes CI fail',
           'The README states residual risks and that passing the range is not proof of safety',
