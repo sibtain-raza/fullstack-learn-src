@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 interface LessonCode {
+  lessonId: string;
   /** The Python files of the lesson on screen, so a code block can run next to the files it imports. */
   files: Record<string, string>;
   /** Text the reader has edited, by file name. */
@@ -12,7 +13,7 @@ interface LessonCode {
 const LessonCodeContext = createContext<LessonCode | null>(null);
 
 /** Holds the lesson's files and the reader's edits, so editing harness.py changes what test_harness.py runs against. */
-export function LessonCodeProvider({ files, children }: { files: Record<string, string>; children: ReactNode }) {
+export function LessonCodeProvider({ lessonId, files, children }: { lessonId: string; files: Record<string, string>; children: ReactNode }) {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const setEdit = useCallback((name: string, code: string | null) => {
     setEdits((current) => {
@@ -22,7 +23,7 @@ export function LessonCodeProvider({ files, children }: { files: Record<string, 
       return next;
     });
   }, [files]);
-  const value = useMemo(() => ({ files, edits, setEdit }), [files, edits, setEdit]);
+  const value = useMemo(() => ({ lessonId, files, edits, setEdit }), [lessonId, files, edits, setEdit]);
   return <LessonCodeContext.Provider value={value}>{children}</LessonCodeContext.Provider>;
 }
 

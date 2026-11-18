@@ -135,6 +135,32 @@ class WalletService {
   private Wallet wallet(String id) { Wallet w = wallets.get(id); if (w == null) throw new IllegalArgumentException("Unknown wallet " + id); return w; }
 }`,
         },
+        {
+          lang: 'java',
+          file: 'Demo.java',
+          code: `/** Try it: javac Wallet.java Demo.java && java Demo */
+public class Demo {
+  static void attempt(String label, java.util.function.Supplier<String> action) {
+    try {
+      System.out.println(label + " -> " + action.get());
+    } catch (RuntimeException e) {
+      System.out.println(label + " -> rejected: " + e.getMessage());
+    }
+  }
+
+  public static void main(String[] args) {
+    WalletService service = new WalletService(new CashbackOffer());       // 2% cashback above 1000.00
+    service.create("asha");
+    service.create("ravi");
+
+    attempt("top up asha 1500.00        ", () -> service.topup("asha", 150_000, "req-1"));
+    attempt("same request sent again    ", () -> service.topup("asha", 150_000, "req-1"));      // a retry: no extra money moves
+    attempt("send ravi 1200.00          ", () -> service.transfer("asha", "ravi", 120_000, "req-2"));
+    attempt("send ravi 5000.00          ", () -> service.transfer("asha", "ravi", 500_000, "req-3"));
+    attempt("top up ravi 50.00          ", () -> service.topup("ravi", 5_000, "req-4"));
+  }
+}`,
+        },
       ],
       walkthrough: {
         title: 'Opposite transfers at once, a retry, and a failed transfer',

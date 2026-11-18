@@ -280,7 +280,7 @@ export function LessonPage({ id }: { id: string }) {
   );
 
   return (
-    <LessonCodeProvider key={lesson.id} files={lessonFiles(lesson)}>
+    <LessonCodeProvider key={lesson.id} lessonId={lesson.id} files={lessonFiles(lesson)}>
     <div className="read-progress" aria-hidden="true">
       <span ref={readBar} />
     </div>

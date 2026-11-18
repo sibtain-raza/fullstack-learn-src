@@ -1,8 +1,10 @@
 import { useState, type KeyboardEvent } from 'react';
 import type { CodeSample } from '../content/types';
+import { javaRuns } from '../content/javaRuns';
 import { useLessonCode } from '../lib/lessonCode';
 import { canRunInBrowser, isTestFile } from '../lib/pythonFiles';
 import { runPython } from '../lib/pythonRunner';
+import { RecordedOutput } from './RecordedOutput';
 
 export function CodeBlock({ sample }: { sample: CodeSample }) {
   const [copied, setCopied] = useState(false);
@@ -12,6 +14,9 @@ export function CodeBlock({ sample }: { sample: CodeSample }) {
   const [leaveOnTab, setLeaveOnTab] = useState(false);
   // Outside a lesson (the Projects page) there is no shared store, so an edit lives in this block only.
   const [localEdit, setLocalEdit] = useState<string | null>(null);
+  // Java cannot run in the browser, so a lesson's Demo.java shows the output recorded from a real run.
+  const recorded = sample.lang === 'java' && sample.file === 'Demo.java' && lesson ? javaRuns[lesson.lessonId] : undefined;
+  const [replay, setReplay] = useState(0);
 
   const file = sample.lang === 'python' ? sample.file : undefined;
   const edited = file ? (lesson ? lesson.edits[file] : localEdit) ?? null : null;
@@ -92,6 +97,11 @@ export function CodeBlock({ sample }: { sample: CodeSample }) {
               Reset
             </button>
           ) : null}
+          {recorded ? (
+            <button type="button" className="copy-btn run-btn" onClick={() => setReplay(replay + 1)}>
+              {replay > 0 ? '↺ Run again' : '▶ Run'}
+            </button>
+          ) : null}
           {runnable ? (
             <button type="button" className="copy-btn run-btn" onClick={() => void execute()} disabled={run.state === 'busy'}>
               {run.state === 'busy' ? 'Running…' : isTestFile(file!) ? '▶ Run tests' : '▶ Run'}
@@ -125,6 +135,7 @@ export function CodeBlock({ sample }: { sample: CodeSample }) {
           <code>{code}</code>
         </pre>
       )}
+      {recorded && replay > 0 ? <RecordedOutput key={replay} run={recorded} onClear={() => setReplay(0)} /> : null}
       {run.state !== 'idle' ? (
         <div className={`code-output is-${run.state}`} role="status" aria-live="polite">
           <div className="code-output-head">

@@ -130,6 +130,40 @@ class BookingService {
   }
 }`,
         },
+        {
+          lang: 'java',
+          file: 'Demo.java',
+          code: `import java.util.*;
+
+/** Try it: javac SlotBooking.java Demo.java && java Demo */
+public class Demo {
+  public static void main(String[] args) {
+    BookingService service = new BookingService();
+    service.addRoom("R1", 4);
+    service.addRoom("R2", 10);
+
+    long alice = service.book("alice", "R1", 540, 600);                 // 09:00 to 10:00, in minutes
+    System.out.println("alice booked R1 09:00-10:00, booking " + alice);
+    try {
+      service.book("bob", "R1", 570, 630);                              // 09:30 to 10:30 overlaps alice
+    } catch (BookingConflictException e) {
+      System.out.println("bob rejected: " + e.getMessage());
+    }
+    service.book("bob", "R2", 570, 630);                                // so bob takes the bigger room
+    System.out.println("free 10:00-10:20 for 2 people: " + service.available(600, 620, 2));
+    System.out.println("free 10:00-10:20 for 6 people: " + service.available(600, 620, 6));
+    System.out.println("R1 bookings: " + service.show("R1"));
+
+    service.cancel(alice);
+    System.out.println("after cancelling, R1 bookings: " + service.show("R1"));
+    try {
+      service.cancel(alice);                                            // cancelling twice
+    } catch (NoSuchElementException e) {
+      System.out.println("second cancel: " + e.getMessage());
+    }
+  }
+}`,
+        },
       ],
       walkthrough: {
         title: 'Four bookings in room R1: the overlap check at work',

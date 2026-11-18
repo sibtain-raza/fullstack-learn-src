@@ -126,6 +126,24 @@ class Game {
   }
 }`,
         },
+        {
+          lang: 'java',
+          file: 'Demo.java',
+          code: `import java.util.*;
+
+/** Try it: javac SnakeLadder.java Demo.java && java Demo */
+public class Demo {
+  public static void main(String[] args) {
+    Board board = new Board(3,                                          // a 3 x 3 board: cells 1 to 9
+        List.of(new int[] {8, 3}),                                      // a snake from 8 down to 3
+        List.of(new int[] {2, 6}));                                     // a ladder from 2 up to 6
+    Dice dice = new FixedDice(List.of(2, 4, 2, 5));                     // scripted rolls: the game is the same every run
+    Game game = new Game(board, dice, List.of("Asha", "Ravi"), System.out::println);
+    Player winner = game.play();
+    System.out.println("winner: " + winner.name + " on cell " + winner.position);
+  }
+}`,
+        },
       ],
       walkthrough: {
         title: 'A 5x5 board with one snake and one ladder, scripted dice',

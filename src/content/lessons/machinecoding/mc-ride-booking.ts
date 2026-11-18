@@ -145,6 +145,40 @@ class RideService {
   private Ride ride(long id) { Ride r = rides.get(id); if (r == null) throw new NoSuchElementException("No ride " + id); return r; }
 }`,
         },
+        {
+          lang: 'java',
+          file: 'Demo.java',
+          code: `import java.util.*;
+
+/** Try it: javac RideBooking.java Demo.java && java Demo */
+public class Demo {
+  static String who(Optional<Ride> ride) { return ride.map(r -> "ride " + r.id + " with " + r.driver.id).orElse("no driver nearby"); }
+
+  public static void main(String[] args) {
+    RideService service = new RideService(
+        new NearestDriverStrategy(10),                       // only drivers within 10 units
+        new SurgeFare(new PerUnitFare(50, 12), 1.5));        // base 50 + 12 per unit, times 1.5 for surge
+    service.addDriver("d1", new Point(1, 1));
+    service.addDriver("d2", new Point(5, 5));
+    service.addDriver("d3", new Point(20, 20));
+
+    Optional<Ride> first = service.request("asha", new Point(0, 0), new Point(3, 4));
+    System.out.println("asha  at (0,0)   -> " + who(first));
+    System.out.println("ravi  at (6,6)   -> " + who(service.request("ravi", new Point(6, 6), new Point(7, 7))));
+    System.out.println("meera at (20,19) -> " + who(service.request("meera", new Point(20, 19), new Point(20, 25))));
+    System.out.println("kiran at (0,1)   -> " + who(service.request("kiran", new Point(0, 1), new Point(1, 1))));   // every driver is busy
+
+    long id = first.get().id;
+    service.start(id);
+    System.out.println("fare for ride " + id + " = " + service.end(id));          // distance 5: (50 + 12 * 5) * 1.5
+    try {
+      service.cancel(id);                                                         // a finished ride cannot be cancelled
+    } catch (IllegalStateException e) {
+      System.out.println("error: " + e.getMessage());
+    }
+  }
+}`,
+        },
       ],
       walkthrough: {
         title: 'Two riders race for the same nearest driver',

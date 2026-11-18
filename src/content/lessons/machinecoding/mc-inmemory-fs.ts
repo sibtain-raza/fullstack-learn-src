@@ -217,6 +217,60 @@ class KeyValueStore {
   }
 }`,
         },
+        {
+          lang: 'java',
+          file: 'Demo.java',
+          code: `import java.time.*;
+import java.util.*;
+
+/** Try it: javac FileSystem.java KeyValueStore.java Demo.java && java Demo */
+public class Demo {
+  static class ManualClock extends Clock {
+    long now = 0;
+    public ZoneId getZone() { return ZoneOffset.UTC; }
+    public Clock withZone(ZoneId zone) { return this; }
+    public Instant instant() { return Instant.ofEpochMilli(now); }
+    public long millis() { return now; }
+  }
+
+  public static void main(String[] args) {
+    // 1. The file system
+    FileSystem fs = new FileSystem();
+    fs.mkdir("/projects/notes");                  // creates the missing parent too
+    fs.cd("/projects");
+    fs.write("notes/todo.txt", "learn java");
+    System.out.println("pwd   " + fs.pwd());
+    System.out.println("ls    " + fs.ls(null));
+    fs.cd("notes");
+    System.out.println("cat   " + fs.cat("todo.txt"));
+    try {
+      fs.rm("/projects");                         // we are standing inside it
+    } catch (RuntimeException e) {
+      System.out.println("error " + e.getMessage());
+    }
+    fs.cd("../..");
+    fs.rm("/projects");
+    System.out.println("ls /  " + fs.ls("/"));
+
+    // 2. The key-value store with transactions and expiry
+    ManualClock clock = new ManualClock();
+    KeyValueStore kv = new KeyValueStore(clock);
+    kv.set("balance", "100", null);
+    kv.begin();
+    kv.set("balance", "40", null);
+    System.out.println("in a transaction     balance = " + kv.get("balance").orElse("-"));
+    kv.rollback();
+    System.out.println("after the rollback   balance = " + kv.get("balance").orElse("-"));
+    kv.set("token", "abc", 10L);                  // expires after 10 seconds
+    clock.now += 11_000;
+    System.out.println("11 seconds later     token   = " + kv.get("token").orElse("-"));
+    kv.begin();
+    kv.delete("balance");
+    kv.commit();
+    System.out.println("after a committed delete     = " + kv.get("balance").orElse("-"));
+  }
+}`,
+        },
       ],
     },
     {
