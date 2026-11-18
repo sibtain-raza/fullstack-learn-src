@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ClockIcon } from '../components/ClockIcon';
 import { CodeBlock } from '../components/CodeBlock';
+import { CodeTraceView } from '../components/CodeTraceView';
 import { DiagramSteps } from '../components/DiagramSteps';
 import { DesignFirst } from '../components/DesignFirst';
 import { HighlightButton } from '../components/HighlightButton';
@@ -13,6 +14,7 @@ import { Quiz } from '../components/Quiz';
 import { RecallCards } from '../components/RecallCards';
 import { Sidebar } from '../components/Sidebar';
 import { findLesson, neighbours, pathTracks } from '../content';
+import { traces } from '../content/traces';
 import { diagrams } from '../content/diagrams';
 import { prerequisites } from '../content/prereqs';
 import { useCollapse } from '../lib/collapse';
@@ -63,7 +65,7 @@ export function LessonPage({ id }: { id: string }) {
   // Sections below the fold ease in as they scroll into view. Skipped for reduced motion and in focus mode.
   useEffect(() => {
     if (focusOn || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-    const targets = [...document.querySelectorAll<HTMLElement>('.lesson-main .lesson-section, .lesson-main .diagram, .lesson-main .quiz')].filter(
+    const targets = [...document.querySelectorAll<HTMLElement>('.lesson-main .lesson-section, .lesson-main .diagram, .lesson-main .code-trace, .lesson-main .quiz')].filter(
       (element) => element.getBoundingClientRect().top > window.innerHeight * 0.9,
     );
     targets.forEach((element) => element.classList.add('reveal'));
@@ -235,11 +237,14 @@ export function LessonPage({ id }: { id: string }) {
   );
 
   const diagramEl = diagrams[lesson.id] ? <DiagramSteps key={`diagram-${lesson.id}`} diagram={diagrams[lesson.id]} /> : null;
+  const traceEl = (traces[lesson.id] ?? []).map((trace) => <CodeTraceView key={`trace-${lesson.id}-${trace.title}`} trace={trace} />);
 
   const body = focusOn ? (
     <>
       {step === 0 ? diagramEl : null}
-      {step < sectionTotal ? renderSection(lesson.sections[step], step) : takeawaysEl}
+      {step < sectionTotal ? renderSection(lesson.sections[step], step) : null}
+      {step === sectionTotal ? traceEl : null}
+      {step >= sectionTotal ? takeawaysEl : null}
       {step < sectionTotal ? (
         <SectionCheck
           key={`${lesson.id}:${step}`}
@@ -266,6 +271,7 @@ export function LessonPage({ id }: { id: string }) {
     <>
       {diagramEl}
       {lesson.sections.map(renderSection)}
+      {traceEl}
       {takeawaysEl}
     </>
   );
