@@ -23,6 +23,9 @@ import { scalingDistributed } from './scaling-distributed';
 import { modelApis } from './model-apis';
 import { contextEngineering } from './context-engineering';
 import { embeddingsRag } from './embeddings-rag';
+import { vectorSearch } from './vector-search';
+import { multimodalDocs } from './multimodal-docs';
+import { dataPipelines } from './data-pipelines';
 import { betterRetrieval } from './better-retrieval';
 import { toolsMcp } from './tools-mcp';
 import { workflowsAgents } from './workflows-agents';
@@ -33,11 +36,13 @@ import { errorAnalysisEvals } from './error-analysis-evals';
 import { llmAsJudge } from './llm-as-judge';
 import { evaluatingRag } from './evaluating-rag';
 import { evalsInCi } from './evals-in-ci';
+import { evalStatistics } from './eval-statistics';
 import { agentEvals } from './agent-evals';
 import { benchmarkLiteracy } from './benchmark-literacy';
 import { llmSecurity } from './llm-security';
 import { inferenceArithmetic } from './inference-arithmetic';
 import { servingOpenModels } from './serving-open-models';
+import { deployModels } from './deploy-models';
 import { observabilityTracing } from './observability-tracing';
 import { costLatencyControl } from './cost-latency-control';
 import { mlopsCore } from './mlops-core';
@@ -52,8 +57,8 @@ export const aiPathLessons: Record<string, LessonSource[]> = {
   'aip-ml': [linearRegression, probabilityLogistic, generalisationMetrics, treesClusteringPca, mlProduction],
   'aip-dl': [backprop, pytorchFundamentals, trainingWorks, tokenisation, attentionTransformer, smallGpt, modernArchitecture],
   'aip-adapt': [hfEcosystem, sftLora, preferenceTuning, rlReasoning, scalingDistributed],
-  'aip-apps': [modelApis, contextEngineering, embeddingsRag, betterRetrieval, toolsMcp, workflowsAgents, durableAgents, multiAgentCost, caseStudies],
-  'aip-eval': [errorAnalysisEvals, llmAsJudge, evaluatingRag, evalsInCi, agentEvals, benchmarkLiteracy, llmSecurity],
-  'aip-serve': [inferenceArithmetic, servingOpenModels, observabilityTracing, costLatencyControl, mlopsCore, llmopsSystemDesign],
+  'aip-apps': [modelApis, contextEngineering, embeddingsRag, vectorSearch, betterRetrieval, multimodalDocs, dataPipelines, toolsMcp, workflowsAgents, durableAgents, multiAgentCost, caseStudies],
+  'aip-eval': [errorAnalysisEvals, llmAsJudge, evaluatingRag, evalsInCi, evalStatistics, agentEvals, benchmarkLiteracy, llmSecurity],
+  'aip-serve': [inferenceArithmetic, servingOpenModels, deployModels, observabilityTracing, costLatencyControl, mlopsCore, llmopsSystemDesign],
   'aip-career': [readingPapers, aiSystemDesignPractice, portfolioReadme],
 };

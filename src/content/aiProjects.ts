@@ -24,7 +24,7 @@ export const aiProjects: Omit<Project, 'path'>[] = [
       {
         title: 'Pick the task, build the evaluation set first',
         body: 'Choose one narrow, checkable task (extract fields from messy text, classify tickets, rewrite to a style guide). Write **100 evaluation cases** with checks that code can compute, and **freeze them**. Add a baseline: the base model with a good prompt and two examples, scored on the set. Write `PLAN.md` with the decision rule you will use to judge each step before you see results.',
-        lessons: ['aip-error-analysis-evals', 'aip-hf-ecosystem', 'aip-benchmark-literacy'],
+        lessons: ['aip-error-analysis-evals', 'aip-hf-ecosystem', 'aip-benchmark-literacy', 'aip-data-pipelines'],
         doneWhen: [
           'The evaluation set is committed, versioned and kept out of every training file',
           'A baseline score with per-category results exists and is reproducible',
@@ -111,7 +111,7 @@ for r in rows:
       {
         title: 'Improve one change at a time',
         body: 'Apply, in order, hybrid search with reciprocal rank fusion, a reranker, heading-path chunking or contextual chunks, and a refusal threshold. After each, rerun the same set and record recall, MRR, correctness, latency and cost. Drop any change that does not earn its place.',
-        lessons: ['aip-better-retrieval', 'aip-context-engineering', 'aip-cost-latency-control'],
+        lessons: ['aip-better-retrieval', 'aip-vector-search', 'aip-context-engineering', 'aip-cost-latency-control'],
         doneWhen: [
           'A table shows every change with its measured effect, including at least one you reverted',
           'The final pipeline beats the baseline on recall@4 by a margin larger than the noise you measured',
@@ -348,7 +348,7 @@ for r in rows:
       {
         title: 'Quality across candidates',
         body: 'Run two hosted models of different tiers and a self-hosted open model (a small one on a rented GPU, or locally with a CPU-friendly runtime) at two quantisation levels, using identical prompts and three repeats. Report quality per category with Wilson intervals and a paired comparison for each pair.',
-        lessons: ['aip-serving-open-models', 'aip-inference-arithmetic', 'aip-evals-in-ci'],
+        lessons: ['aip-serving-open-models', 'aip-inference-arithmetic', 'aip-evals-in-ci', 'aip-eval-statistics'],
         doneWhen: [
           'Every candidate has per-category quality and hard-gate status',
           'You state which differences are within noise',
@@ -357,7 +357,7 @@ for r in rows:
       {
         title: 'Load test and cost model',
         body: 'Replay 300 realistic requests at concurrency 1, 8 and 32 for each serving option and record TTFT, total tokens per second and p95 latency. Build the cost-per-thousand-requests model for hosted prices and for self-hosted GPU hours at utilisation of 10, 30 and 60 percent. Reconcile your napkin estimates from the inference-arithmetic lesson with the measurements.',
-        lessons: ['aip-cost-latency-control', 'aip-inference-arithmetic', 'aip-observability-tracing'],
+        lessons: ['aip-cost-latency-control', 'aip-inference-arithmetic', 'aip-observability-tracing', 'aip-deploy-models'],
         doneWhen: [
           'A table shows quality, cost and p95 latency for every option',
           'The gap between estimate and measurement is explained',
