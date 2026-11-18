@@ -11,6 +11,8 @@ import '@fontsource/lexend/400.css';
 import '@fontsource/lexend/700.css';
 import '@fontsource/opendyslexic/400.css';
 import '@fontsource/opendyslexic/700.css';
+import '@fontsource/sniglet/400.css';
+import '@fontsource/sniglet/800.css';
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import './astryx-themes';

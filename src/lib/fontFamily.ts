@@ -12,8 +12,14 @@ const FALLBACK = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 export const FONT_OPTIONS: FontOption[] = [
   {
     id: 'default',
-    label: 'Default (Figtree)',
-    description: 'The designed look of the site.',
+    label: 'Default (Sniglet)',
+    description: 'A soft, rounded face by Haley Fiege. Friendly for headings and short reads.',
+    stack: `'Sniglet', ${FALLBACK}`,
+  },
+  {
+    id: 'figtree',
+    label: 'Figtree',
+    description: 'The previous look of the site: clean and neutral.',
     stack: "Figtree, 'Segoe UI', system-ui, -apple-system, sans-serif",
   },
   {
@@ -65,14 +71,15 @@ export function initialFontFamily(): string {
 
 export function applyFontFamily(id: string) {
   const option = FONT_OPTIONS.find((item) => item.id === id) ?? FONT_OPTIONS[0];
-  const style = document.documentElement.style;
-  if (option.id === 'default') {
-    style.removeProperty('--font-sans');
-    style.removeProperty('--font-label');
-  } else {
-    style.setProperty('--font-sans', option.stack);
-    style.setProperty('--font-label', option.stack);
+  // The theme declares its body and heading tokens on its own wrapper element, so a value on the root would be
+  // shadowed there. One rule that names both places wins for the whole page, and it works before React renders.
+  let sheet = document.getElementById('font-family-override');
+  if (!sheet) {
+    sheet = document.createElement('style');
+    sheet.id = 'font-family-override';
+    document.head.appendChild(sheet);
   }
+  sheet.textContent = `:root, [data-astryx-theme] { --font-sans: ${option.stack}; --font-label: ${option.stack}; --font-family-body: ${option.stack}; --font-family-heading: ${option.stack}; }`;
 }
 
 export function useFontFamily(): [string, (id: string) => void] {
