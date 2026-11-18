@@ -4071,3 +4071,110 @@ a.btn-primary,
 .plan-day-n { flex: none; min-width: 56px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .plan-fold { margin-top: var(--s4); }
 .plan-fold summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+
+/* ---------- motion: small cues that keep attention ---------- */
+
+/* Diagram: dashes flow along the active arrows and the active boxes breathe. */
+.diagram-edge,
+.diagram-node rect {
+  transition: stroke 0.3s ease, stroke-opacity 0.3s ease, stroke-width 0.3s ease, opacity 0.3s ease, fill 0.3s ease;
+}
+
+.diagram-play { margin-left: auto; }
+
+.diagram-dots { display: inline-flex; align-items: center; gap: 6px; margin-left: var(--s3); }
+.diagram-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+.diagram-dots span.is-past { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.diagram-dots span.is-current { background: var(--accent); transform: scale(1.35); }
+
+/* Reading progress bar at the top of a lesson. */
+.read-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 3px;
+  pointer-events: none;
+}
+.read-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--blue));
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .diagram-edge.is-active {
+    stroke-dasharray: 7 5;
+    animation: diagram-flow 0.8s linear infinite;
+  }
+  .diagram-node.is-active rect { animation: diagram-breathe 2.2s ease-in-out infinite; }
+
+  @keyframes diagram-flow {
+    to { stroke-dashoffset: -12; }
+  }
+  @keyframes diagram-breathe {
+    0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+    50% { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 60%, transparent)); }
+  }
+
+  /* Sections ease in as they scroll into view (the class is added by script, so nothing is hidden without it). */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+  }
+  .reveal.is-in { opacity: 1; transform: none; }
+
+  /* Progress bars grow in instead of appearing. */
+  .project-bar > span {
+    transform-origin: 0 50%;
+    animation: bar-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: width 0.6s ease;
+  }
+  @keyframes bar-grow {
+    from { transform: scaleX(0); }
+  }
+
+  /* Quiz feedback: a correct answer pops, a wrong one shakes. */
+  .quiz-option.is-correct { animation: quiz-pop 0.4s ease; }
+  .quiz-option.is-wrong { animation: quiz-shake 0.4s ease; }
+  @keyframes quiz-pop {
+    50% { transform: scale(1.025); }
+  }
+  @keyframes quiz-shake {
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+  }
+
+  /* The home hero gets a soft colour wash that drifts slowly behind the text. */
+  .hero { position: relative; isolation: isolate; }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: -30px -40px -10px;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(30% 40% at 30% 40%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 100%),
+      radial-gradient(25% 40% at 75% 60%, color-mix(in srgb, var(--blue) 14%, transparent), transparent 100%);
+    background-size: 140% 140%;
+    animation: hero-drift 18s ease-in-out infinite alternate;
+  }
+  @keyframes hero-drift {
+    from { background-position: 0% 0%; }
+    to { background-position: 100% 60%; }
+  }
+
+  /* Cards lift a little more clearly on hover. */
+  .track-card { transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+  .track-card:hover { box-shadow: 0 14px 30px -20px color-mix(in srgb, var(--accent) 70%, transparent); }
+}
