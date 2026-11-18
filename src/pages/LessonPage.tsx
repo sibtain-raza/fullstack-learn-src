@@ -15,6 +15,9 @@ import { RecallCards } from '../components/RecallCards';
 import { Sidebar } from '../components/Sidebar';
 import { findLesson, neighbours, pathTracks } from '../content';
 import { traces } from '../content/traces';
+import { LessonFilesContext } from '../lib/lessonCode';
+import { colabUrl, hasNotebook } from '../lib/notebooks';
+import { lessonFiles } from '../lib/pythonFiles';
 import { diagrams } from '../content/diagrams';
 import { prerequisites } from '../content/prereqs';
 import { useCollapse } from '../lib/collapse';
@@ -277,7 +280,7 @@ export function LessonPage({ id }: { id: string }) {
   );
 
   return (
-    <>
+    <LessonFilesContext.Provider value={lessonFiles(lesson)}>
     <div className="read-progress" aria-hidden="true">
       <span ref={readBar} />
     </div>
@@ -343,6 +346,11 @@ export function LessonPage({ id }: { id: string }) {
             >
               ◎ Focus mode
             </button>
+            {hasNotebook(lesson) ? (
+              <a className="pill pill-button" href={colabUrl(lesson.id)} target="_blank" rel="noopener noreferrer">
+                ↗ Open in Colab
+              </a>
+            ) : null}
             <button
               type="button"
               className={`pill pill-button${saved ? ' is-saved' : ''}`}
@@ -470,6 +478,6 @@ export function LessonPage({ id }: { id: string }) {
         ) : null}
       </article>
     </div>
-    </>
+    </LessonFilesContext.Provider>
   );
 }

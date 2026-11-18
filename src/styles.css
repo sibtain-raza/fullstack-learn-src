@@ -4306,3 +4306,18 @@ a.btn-primary,
   @keyframes trace-pop { from { opacity: 0; transform: translateY(5px); } }
   @keyframes trace-line { from { background: color-mix(in srgb, var(--accent) 32%, transparent); } }
 }
+
+/* ---------- run code in the page ---------- */
+
+.run-btn { border-color: color-mix(in srgb, var(--teal) 55%, var(--line)); color: var(--teal); font-weight: 700; }
+.run-btn:disabled { opacity: 0.6; cursor: progress; }
+.code-output { margin: 0; border-top: 1px solid var(--line); background: var(--panel); border-radius: 0 0 10px 10px; }
+.code-output-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 6px var(--s3); font-family: var(--font-label); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); }
+.code-output.is-ok .code-output-head { color: var(--teal); }
+.code-output.is-fail .code-output-head { color: var(--rose); }
+.code-output.is-busy .code-output-head::before { content: ''; width: 10px; height: 10px; margin-right: var(--s2); border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; display: inline-block; vertical-align: -1px; }
+.code-output pre { margin: 0; padding: 0 var(--s3) var(--s3); max-height: 320px; overflow: auto; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  .code-output.is-busy .code-output-head::before { animation: run-spin 0.8s linear infinite; }
+  @keyframes run-spin { to { transform: rotate(360deg); } }
+}
