@@ -161,7 +161,17 @@ export function Roadmap() {
       <RoadmapFlow
         tracks={tracks}
         percentOf={(track) => trackProgress(track).percent}
-        projectsAfter={(trackId) => pathProjects(path).filter((project) => project.afterTrack === trackId).length}
+        projectsOf={(trackId) =>
+          pathProjects(path)
+            .filter((project) => project.afterTrack === trackId)
+            .map((project) => ({
+              id: project.id,
+              label: `P${project.kicker.replace(/\D/g, '')}`,
+              title: project.title,
+              done: project.steps.filter((_, step) => isStepDone(project.id, step)).length,
+              total: project.steps.length,
+            }))
+        }
         route={path === 'ai' ? AI_JOB_FIRST_ROUTE : undefined}
         onSelect={jumpTo}
       />

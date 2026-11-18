@@ -4,7 +4,10 @@ import type { Track } from '../content/types';
 const NODE_W = 176;
 const NODE_H = 102;
 const GAP_X = 226;
-const GAP_Y = 126;
+const GAP_Y = 154;
+const CHIP_W = 54;
+const CHIP_H = 22;
+const CHIP_GAP = 6;
 const PAD = 14;
 
 interface Placed {
@@ -38,10 +41,19 @@ function place(tracks: Track[]): Placed[] {
 const x = (node: Placed) => PAD + node.col * GAP_X;
 const y = (node: Placed) => PAD + node.row * GAP_Y;
 
+export interface FlowProject {
+  id: string;
+  /** Short label, such as "P3". */
+  label: string;
+  title: string;
+  done: number;
+  total: number;
+}
+
 interface Props {
   tracks: Track[];
   percentOf: (track: Track) => number;
-  projectsAfter: (trackId: string) => number;
+  projectsOf: (trackId: string) => FlowProject[];
   /** Track ids of a shorter route through the path, if the path has one. */
   route?: string[];
   routeLabel?: string;
@@ -52,7 +64,7 @@ interface Props {
  * The whole path as a map: tracks are boxes, prerequisites are arrows. Energy flows along the arrows you have earned,
  * the box you are on pulses, and Play walks the path one track at a time.
  */
-export function RoadmapFlow({ tracks, percentOf, projectsAfter, route, routeLabel = 'Job-first route', onSelect }: Props) {
+export function RoadmapFlow({ tracks, percentOf, projectsOf, route, routeLabel = 'Job-first route', onSelect }: Props) {
   const [mode, setMode] = useState<'all' | 'route'>('all');
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -78,7 +90,8 @@ export function RoadmapFlow({ tracks, percentOf, projectsAfter, route, routeLabe
   const cols = Math.max(...placed.map((node) => node.col)) + 1;
   const rows = Math.max(...placed.map((node) => node.row)) + 1;
   const width = PAD * 2 + (cols - 1) * GAP_X + NODE_W;
-  const height = PAD * 2 + (rows - 1) * GAP_Y + NODE_H;
+  const hasProjects = placed.some((node) => projectsOf(node.track.id).length > 0);
+  const height = PAD * 2 + (rows - 1) * GAP_Y + NODE_H + (hasProjects ? CHIP_H + 14 : 0);
 
   // "You are here": the first track on the chosen route that is not finished.
   const current = order.find((node) => percentOf(node.track) < 100)?.track.id;
@@ -144,7 +157,7 @@ export function RoadmapFlow({ tracks, percentOf, projectsAfter, route, routeLabe
             const { track } = node;
             const percent = percentOf(track);
             const done = percent >= 100;
-            const projects = projectsAfter(track.id);
+            const projects = projectsOf(track.id);
             const cls = [
               'flow-node',
               `accent-${track.accent}`,
@@ -170,10 +183,25 @@ export function RoadmapFlow({ tracks, percentOf, projectsAfter, route, routeLabe
                       <span style={{ width: `${percent}%` }} />
                     </span>
                     <span className="flow-meta">
-                      {lessonsIn(track)} lessons{projects > 0 ? ` · ${projects} project${projects > 1 ? 's' : ''}` : ''}
+                      {lessonsIn(track)} lessons{projects.length > 0 ? ` · ${projects.length} project${projects.length > 1 ? 's' : ''}` : ''}
                     </span>
                   </button>
                 </foreignObject>
+                {projects.map((project, chip) => {
+                  const cx = x(node) + chip * (CHIP_W + CHIP_GAP);
+                  const cy = y(node) + NODE_H + 10;
+                  const fraction = project.total === 0 ? 0 : project.done / project.total;
+                  return (
+                    <a key={project.id} href={`#/project/${project.id}`} className={`flow-chip${fraction >= 1 ? ' is-done' : ''}`}>
+                      <title>{`${project.title}: ${project.done} of ${project.total} steps done`}</title>
+                      <rect className="flow-chip-box" x={cx} y={cy} width={CHIP_W} height={CHIP_H} rx="11" />
+                      <rect className="flow-chip-fill" x={cx} y={cy} width={CHIP_W * fraction} height={CHIP_H} rx="11" />
+                      <text x={cx + CHIP_W / 2} y={cy + CHIP_H / 2} textAnchor="middle" dominantBaseline="central">
+                        {project.label}
+                      </text>
+                    </a>
+                  );
+                })}
               </g>
             );
           })}
@@ -188,7 +216,9 @@ export function RoadmapFlow({ tracks, percentOf, projectsAfter, route, routeLabe
             </strong>{' '}
             {lessonsIn(focusNode.track)} lessons, about {Math.round(minutesIn(focusNode.track) / 60)} hours.{' '}
             {focusNode.track.requires.length > 0 ? 'It builds on the tracks with arrows into it. ' : 'You can start here. '}
-            {projectsAfter(focusNode.track.id) > 0 ? 'A project follows it.' : ''}
+            {projectsOf(focusNode.track.id).length > 0
+              ? `Then build: ${projectsOf(focusNode.track.id).map((project) => project.title).join('; ')}.`
+              : ''}
           </>
         ) : routeOn ? (
           'The highlighted route is the shortest way to job-ready skills. The dimmed tracks add depth, so come back to them.'
