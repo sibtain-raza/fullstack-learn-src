@@ -17,7 +17,6 @@ import { findLesson, neighbours, pathTracks } from '../content';
 import { traces } from '../content/traces';
 import { LessonCodeProvider } from '../lib/lessonCode';
 import { colabUrl, hasNotebook } from '../lib/notebooks';
-import { lessonFiles } from '../lib/pythonFiles';
 import { diagrams } from '../content/diagrams';
 import { prerequisites } from '../content/prereqs';
 import { useCollapse } from '../lib/collapse';
@@ -280,7 +279,7 @@ export function LessonPage({ id }: { id: string }) {
   );
 
   return (
-    <LessonCodeProvider key={lesson.id} lessonId={lesson.id} files={lessonFiles(lesson)}>
+    <LessonCodeProvider key={lesson.id} lessonId={lesson.id}>
     <div className="read-progress" aria-hidden="true">
       <span ref={readBar} />
     </div>
