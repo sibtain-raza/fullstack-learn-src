@@ -96,11 +96,13 @@ def gate(current: dict, baseline: dict, thresholds: dict) -> list[str]:
     return problems
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and len(sys.argv) >= 4:
     cur, base, thr = (json.load(open(p)) for p in sys.argv[1:4])
     issues = gate(cur, base, thr)
     print("\\n".join(issues) or "evals passed")
     sys.exit(1 if issues else 0)                                          # non-zero exit fails the CI job
+elif __name__ == "__main__":
+    print("usage: python gate.py current.json baseline.json thresholds.json   (the CI job passes the three result files)")
 
 
 # evals/thresholds.json
