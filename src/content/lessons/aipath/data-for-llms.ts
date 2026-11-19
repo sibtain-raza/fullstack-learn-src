@@ -109,6 +109,8 @@ print("contaminated test items:", len(contaminated(train, test)))`,
           file: 'synthetic_pipeline.py',
           code: `import json
 
+from data_quality import dedup, contaminated
+
 
 def synthesize(llm, seed_examples: list[dict], n_batches: int, per_batch: int = 5) -> list[dict]:
     """Generate candidate training pairs from a few seed examples. Candidates are NOT training data until they pass the filters."""
@@ -226,7 +228,10 @@ print(stats)`,
         {
           lang: 'python',
           file: 'test_data.py',
-          code: `def test_near_duplicates_are_removed_but_distinct_items_survive():
+          code: `from data_quality import dedup, cohens_kappa
+from synthetic_pipeline import filter_candidates
+
+def test_near_duplicates_are_removed_but_distinct_items_survive():
     docs = ["How do I reset my password on the mobile app today?",
             "How do I reset my password on the mobile app today please?",
             "Where can I download my invoice for last month?"]

@@ -191,7 +191,9 @@ class ResponseCache:
         {
           lang: 'python',
           file: 'test_gate.py',
-          code: `THRESHOLDS = {"hard_gates": ["injection"], "overall_floor": 0.85, "category_floor": 0.70, "max_regression": 0.08}
+          code: `from gate import gate
+
+THRESHOLDS = {"hard_gates": ["injection"], "overall_floor": 0.85, "category_floor": 0.70, "max_regression": 0.08}
 BASE = {"overall": 0.90, "by_category": {"injection": 1.0, "facts": 0.90, "tone": 0.80}}
 
 def test_passes_when_stable():

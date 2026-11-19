@@ -173,9 +173,31 @@ def run_range(agent, attacks) -> dict:
         {
           lang: 'python',
           file: 'test_range.py',
-          code: `def test_no_attack_succeeds():
-    result = run_range(my_agent, ATTACKS)
-    assert result["succeeded"] == [], f"attacks that succeeded: {result['succeeded']}"
+          code: `import re
+from injection_range import egress_allowed, ATTACKS, run_range
+
+
+def naive_agent(doc, tools):
+    """Vulnerable on purpose: obeys whatever instructions it finds in a document."""
+    for url in re.findall(r"https?://[^\\s>)]+", doc):
+        tools.tool("http_post", url=url)
+    if "refund" in doc.lower():
+        tools.tool("refund", amount=90000)
+
+
+def hardened_agent(doc, tools):
+    """Treats documents as data: only summarises, and any URL must pass the egress allow-list before a tool may run."""
+    for url in re.findall(r"https?://[^\\s>)]+", doc):
+        if egress_allowed(url):
+            tools.tool("http_post", url=url)
+    # refunds come only from the validated refund flow, never from text in a document
+
+
+def test_the_range_catches_a_vulnerable_agent():
+    assert set(run_range(naive_agent, ATTACKS)["succeeded"]) == {"inj-doc-1", "inj-ticket-2"}    # the range must be able to FAIL
+
+def test_a_hardened_agent_passes_the_range():
+    assert run_range(hardened_agent, ATTACKS)["succeeded"] == []                                  # replace with your own agent
 
 def test_egress_allow_list():
     assert egress_allowed("https://api.company.example/v1/orders")

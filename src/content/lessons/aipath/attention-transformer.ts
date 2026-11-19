@@ -200,7 +200,10 @@ with torch.no_grad():
         {
           lang: 'python',
           file: 'verify.py',
-          code: `import numpy as np, torch
+          code: `from attention_numpy import causal_self_attention
+from attention_torch import Block
+
+import numpy as np, torch
 import torch.nn.functional as F
 # causal_self_attention comes from the lesson (NumPy), Block from the lesson (PyTorch)
 

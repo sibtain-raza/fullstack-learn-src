@@ -195,7 +195,10 @@ print(redact(f"Call 9876543210, mail asha@example.com, PAN ABCDE1234F, id {valid
         {
           lang: 'python',
           file: 'test_responsible.py',
-          code: `def test_redaction_removes_identifiers_but_keeps_ordinary_text():
+          code: `from fairness import group_rates, gaps, rows
+from pii import verhoeff_valid, redact
+
+def test_redaction_removes_identifiers_but_keeps_ordinary_text():
     out, kinds = redact("Reach me on 9876543210 or asha@example.com about order 12345")
     assert "9876543210" not in out and "asha@example.com" not in out
     assert "order 12345" in out                      # a 5-digit order id must NOT be redacted

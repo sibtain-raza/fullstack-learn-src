@@ -188,7 +188,10 @@ print([round(x, 2) for x in wilson_interval(35, 50)])    # 35/50 passes: roughly
         {
           lang: 'python',
           file: 'judge_report.py',
-          code: `human = [bool(x) for x in human_labels]                      # from your annotation sheet
+          code: `from judge import judge_faithful
+from validate_judge import confusion, corrected_pass_rate, wilson_interval
+
+human = [bool(x) for x in human_labels]                      # from your annotation sheet
 judge = [judge_faithful(llm, p, a)["pass"] for p, a in cases]
 unparsable = sum(j is None for j in judge)
 judge = [bool(j) for j in judge]                              # treat None as fail while you investigate

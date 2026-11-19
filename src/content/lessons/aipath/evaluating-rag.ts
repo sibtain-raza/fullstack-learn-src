@@ -140,7 +140,9 @@ def refusal_scores(results: list[dict]) -> dict:
         {
           lang: 'python',
           file: 'rag_report.py',
-          code: `from collections import defaultdict
+          code: `from rag_metrics import recall_at_k, precision_at_k, reciprocal_rank
+
+from collections import defaultdict
 
 def report(rag, labelled, k=4):
     """labelled: [{"q": str, "gold": set[str], "type": str}] -> metrics by type"""

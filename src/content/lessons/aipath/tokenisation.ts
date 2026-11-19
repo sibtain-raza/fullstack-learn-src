@@ -162,7 +162,9 @@ assert decode(ids, merges) == "lowest newer"                           # lossles
         {
           lang: 'python',
           file: 'measure.py',
-          code: `# uses train_bpe / encode from the lesson, plus tiktoken for the comparison
+          code: `from bpe import train_bpe, encode
+
+# uses train_bpe / encode from the lesson, plus tiktoken for the comparison
 text = open("corpus.txt", encoding="utf-8").read()[:300_000]
 for n in (50, 500, 2000):
     merges = train_bpe(text[:100_000], n)                    # train on a sample, evaluate on held-out text

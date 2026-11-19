@@ -39,6 +39,11 @@ export function AiHome() {
             and every lesson ends in something you build and measure. Resource links marked unverified were not
             checked against the live page.
           </p>
+          <p className="hero-note">
+            Aiming at an application-layer AI engineer job? Take the job-first route: Python (01), then Building
+            (05), Evaluating (06), Serving (07) and Papers, system design and portfolio (08). Come back to
+            Classical ML, Deep learning and Adapting open models (02 to 04) for depth.
+          </p>
           <dl className="hero-stats">
             <div className="stat">
               <dt className="stat-label">Lessons</dt>

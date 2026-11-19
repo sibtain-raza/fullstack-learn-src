@@ -190,7 +190,10 @@ def alerts(today: dict, baseline: dict) -> list[str]:
         {
           lang: 'python',
           file: 'test_observability.py',
-          code: `def test_redact_removes_email_and_phone():
+          code: `from tracing import redact
+from online_checks import cheap_checks, alerts
+
+def test_redact_removes_email_and_phone():
     out = redact("mail me at asha.k@example.com or call 9876543210")
     assert "example.com" not in out and "9876543210" not in out
 

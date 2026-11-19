@@ -7,7 +7,7 @@ export const aiTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
     title: 'Python & data toolkit',
     kicker: 'AI 01',
     description:
-      'Python for engineers who already code, NumPy and pandas, and the first two pieces of maths: vectors and matrices as arrays, and derivatives as the slope that training follows.',
+      'Python for engineers who already code, Python services with FastAPI and Docker, NumPy and pandas, and the first two pieces of maths: vectors and matrices as arrays, and derivatives as the slope that training follows.',
     accent: 'amber',
     requires: [],
   },
@@ -43,7 +43,7 @@ export const aiTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
     title: 'Building LLM applications',
     kicker: 'AI 05',
     description:
-      'Model APIs, context engineering, embeddings and RAG, better retrieval, tools and MCP, workflows before agents, multi-agent cost, agent memory and trajectory evaluation, multimodal applications (images, documents, speech), and what published production case studies teach. Can be taken earlier if you want to ship first.',
+      'Model APIs, context engineering, embeddings and RAG, vector search internals, better retrieval, documents and multimodal inputs (images, PDFs, speech), data pipelines, tools and MCP, workflows before agents, long-running agents, multi-agent cost, agent memory, and what published production case studies teach. Can be taken earlier if you want to ship first.',
     accent: 'sky',
     requires: ['aip-python'],
   },
@@ -52,7 +52,7 @@ export const aiTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
     title: 'Evaluating & securing',
     kicker: 'AI 06',
     description:
-      'Error analysis and eval sets, LLM-as-judge and its biases, evaluating retrieval and generation separately, evals in CI, reading benchmarks critically, the security of LLM applications (prompt injection and the lethal trifecta), and responsible AI: fairness testing, privacy and governance.',
+      'Error analysis and eval sets, LLM-as-judge and its biases, evaluating retrieval and generation separately, evals in CI, statistics for telling gains from noise, evaluating agents, reading benchmarks critically, the security of LLM applications (prompt injection and the lethal trifecta), and responsible AI: fairness testing, privacy and governance.',
     accent: 'lime',
     requires: ['aip-apps'],
   },
@@ -61,7 +61,7 @@ export const aiTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
     title: 'Serving & operating',
     kicker: 'AI 07',
     description:
-      'Inference arithmetic, serving open models with continuous batching and PagedAttention, deploying a model service with FastAPI, containers and Kubernetes, tracing and observability, cost and latency control, MLOps basics, and designing an LLM platform.',
+      'Inference arithmetic, serving open models with continuous batching and PagedAttention, deploying model workloads on GPUs and Kubernetes, building a model service with FastAPI and containers, tracing and observability, cost and latency control, MLOps basics, and designing an LLM platform.',
     accent: 'blue',
     requires: ['aip-apps'],
   },

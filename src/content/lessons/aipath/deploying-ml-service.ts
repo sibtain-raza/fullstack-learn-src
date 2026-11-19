@@ -258,7 +258,10 @@ spec:
         {
           lang: 'python',
           file: 'test_service.py',
-          code: `from fastapi.testclient import TestClient
+          code: `import model_service
+from model_service import app, state
+
+from fastapi.testclient import TestClient
 
 def test_not_ready_until_the_model_is_loaded():
     with TestClient(app) as client:
@@ -279,18 +282,17 @@ def test_request_id_is_propagated():
         assert r.headers["x-request-id"] == "rid-1" and r.json()["request_id"] == "rid-1"
 
 def test_slow_model_hits_the_deadline():
-    global DEADLINE_S
     class Slow:
         version = "slow"
         def predict(self, texts):
             import time; time.sleep(0.3)
             return [{"label": "x", "score": 0.1}]
     with TestClient(app) as client:
-        state["model"], DEADLINE_S = Slow(), 0.05              # shrink the deadline for the test
+        state["model"], model_service.DEADLINE_S = Slow(), 0.05   # shrink the deadline in the service's own module
         try:
             assert client.post("/predict", json={"text": "hi"}).status_code == 504
         finally:
-            DEADLINE_S = 5.0`,
+            model_service.DEADLINE_S = 5.0`,
         },
       ],
       explanation:

@@ -114,6 +114,32 @@ class OrderService {
   private Restaurant get(String id) { Restaurant r = restaurants.get(id); if (r == null) throw new IllegalArgumentException("Unknown restaurant " + id); return r; }
 }`,
         },
+        {
+          lang: 'java',
+          file: 'Demo.java',
+          code: `import java.util.*;
+
+/** Try it: javac FoodOrdering.java Demo.java && java Demo */
+public class Demo {
+  static String where(Optional<Restaurant> r) { return r.map(x -> x.id).orElse("nobody is free"); }
+
+  public static void main(String[] args) {
+    OrderService service = new OrderService();
+    service.addRestaurant("spice-garden", 4.5, 1);          // rated 4.5, one order at a time
+    service.addRestaurant("quick-bites", 4.1, 2);           // rated 4.1, two orders at a time
+    service.addItem("spice-garden", "biryani", 25_000);     // prices are in paise
+    service.addItem("quick-bites", "biryani", 18_000);
+    List<OrderLine> lines = List.of(new OrderLine("biryani", 2));
+
+    System.out.println("o1 cheapest    -> " + where(service.order("o1", "LOWEST_PRICE", lines)));
+    System.out.println("o2 best rated  -> " + where(service.order("o2", "HIGHEST_RATING", lines)));
+    System.out.println("o3 best rated  -> " + where(service.order("o3", "HIGHEST_RATING", lines)));   // spice-garden is full now
+    System.out.println("o4 best rated  -> " + where(service.order("o4", "HIGHEST_RATING", lines)));   // both are full
+    service.complete("o1");                                                                         // frees a slot at quick-bites
+    System.out.println("o5 cheapest    -> " + where(service.order("o5", "LOWEST_PRICE", lines)));
+  }
+}`,
+        },
       ],
       walkthrough: {
         title: 'Three orders against two restaurants, one with capacity 1',

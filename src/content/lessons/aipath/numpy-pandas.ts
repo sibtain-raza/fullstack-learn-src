@@ -139,7 +139,7 @@ df.loc[df["age"] < 0, "age"] = np.nan                              # GOOD: .loc 
 
 # Cleaning that uses data statistics belongs AFTER the train/test split (next track).
 # Deterministic fixes (parsing, removing impossible values) can happen before it.
-df["spend"].hist(bins=30)                                          # always look at the distribution`,
+print(pd.cut(df["spend"], 6).value_counts().sort_index())          # always look at the distribution (a text histogram: df["spend"].hist() draws it if matplotlib is installed)`,
         },
       ],
     },

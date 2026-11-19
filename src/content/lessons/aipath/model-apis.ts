@@ -238,7 +238,9 @@ assert with_retries(flaky, sleep=lambda s: None) == "ok" and calls["n"] == 3`,
         {
           lang: 'python',
           file: 'invoice.py',
-          code: `from decimal import Decimal
+          code: `from reliability import with_retries, cost_usd
+
+from decimal import Decimal
 from enum import Enum
 from pydantic import BaseModel, Field, ValidationError, model_validator
 

@@ -144,6 +144,30 @@ class Scheduler {
   private void ensureRunning() { if (!running) throw new IllegalStateException("Scheduler is shut down"); }
 }`,
         },
+        {
+          lang: 'java',
+          file: 'Demo.java',
+          code: `import java.util.*;
+
+/** Try it: javac Scheduler.java Demo.java && java Demo */
+public class Demo {
+  public static void main(String[] args) throws Exception {
+    Scheduler scheduler = new Scheduler(1);                              // one worker thread
+
+    long build = scheduler.scheduleAfter(() -> System.out.println("build"), 1);
+    long test = scheduler.scheduleAfter(() -> System.out.println("test"), 1, build);          // waits for build
+    scheduler.scheduleAfter(() -> System.out.println("deploy"), 1, test);                    // waits for test
+    Thread.sleep(300);                                                   // give the chain time to finish
+
+    long flaky = scheduler.scheduleAfter(() -> { throw new RuntimeException("boom"); }, 1);
+    scheduler.scheduleAfter(() -> System.out.println("this never runs"), 1, flaky);          // its prerequisite fails
+    Thread.sleep(300);
+
+    scheduler.shutdown();
+    System.out.println("done");
+  }
+}`,
+        },
       ],
       walkthrough: {
         title: 'A delayed task, a higher-priority task and a dependent task on two workers',

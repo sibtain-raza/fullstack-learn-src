@@ -158,7 +158,9 @@ def diff(before: dict, after: dict, threshold: float = 0.34):
         {
           lang: 'python',
           file: 'run_eval.py',
-          code: `cases = load_cases("cases.jsonl")
+          code: `from eval_harness import load_cases, evaluate, diff
+
+cases = load_cases("cases.jsonl")
 visible = [c for c in cases if not c.id.startswith("hold-")]
 holdout = [c for c in cases if c.id.startswith("hold-")]
 

@@ -149,6 +149,53 @@ class Cache<K, V> {
   int size() { lock.lock(); try { return store.size(); } finally { lock.unlock(); } }
 }`,
         },
+        {
+          lang: 'java',
+          file: 'Demo.java',
+          code: `import java.time.*;
+import java.util.*;
+
+/** Try it: javac Cache.java Demo.java && java Demo */
+public class Demo {
+  /** A clock we move by hand, so expiry needs no waiting. */
+  static class ManualClock extends Clock {
+    long now = 0;
+    public ZoneId getZone() { return ZoneOffset.UTC; }
+    public Clock withZone(ZoneId zone) { return this; }
+    public Instant instant() { return Instant.ofEpochMilli(now); }
+    public long millis() { return now; }
+  }
+
+  static String show(Cache<String, Integer> cache) {
+    return "a=" + cache.get("a").orElse(null) + " b=" + cache.get("b").orElse(null) + " c=" + cache.get("c").orElse(null);
+  }
+
+  public static void main(String[] args) {
+    ManualClock clock = new ManualClock();
+
+    Cache<String, Integer> lru = new Cache<>(2, new LruPolicy<>(), clock);
+    lru.put("a", 1);
+    lru.put("b", 2);
+    lru.get("a");                          // a was used most recently, so b is the oldest
+    lru.put("c", 3);                       // full: the least recently used key (b) is evicted
+    System.out.println("LRU  " + show(lru));
+
+    Cache<String, Integer> lfu = new Cache<>(2, new LfuPolicy<>(), clock);
+    lfu.put("a", 1);
+    lfu.put("b", 2);
+    lfu.get("a");
+    lfu.get("a");                          // a has been used three times, b once
+    lfu.put("c", 3);                       // the least frequently used key (b) is evicted
+    System.out.println("LFU  " + show(lfu));
+
+    Cache<String, String> sessions = new Cache<>(2, new LruPolicy<>(), clock);
+    sessions.put("session", "token", Duration.ofSeconds(30));
+    System.out.println("TTL  at 0s:  " + sessions.get("session").orElse("gone"));
+    clock.now += 31_000;                   // move the clock 31 seconds
+    System.out.println("TTL  at 31s: " + sessions.get("session").orElse("gone") + ", size now " + sessions.size());
+  }
+}`,
+        },
       ],
       walkthrough: {
         title: 'Capacity 2: LRU versus LFU on the same sequence',

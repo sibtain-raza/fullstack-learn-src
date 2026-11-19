@@ -18,6 +18,8 @@ export interface DiagramStep {
 }
 
 export interface Diagram {
+  /** Heading shown above the diagram. Defaults to the architecture wording. */
+  title?: string;
   nodes: DiagramNode[];
   edges: [string, string][];
   steps: DiagramStep[];
@@ -33,6 +35,177 @@ const n = (id: string, label: string, col: number, row: number, kind: NodeKind):
 
 /** Step-through architecture diagrams, keyed by lesson id. */
 export const diagrams: Record<string, Diagram> = {
+  'aip-embeddings-rag': {
+    title: 'A question through RAG',
+    nodes: [
+      n('user', 'Question', 0, 0, 'client'),
+      n('emb', 'Embed question', 1, 0, 'service'),
+      n('vec', 'Vector index', 2, 0, 'store'),
+      n('ctx', 'Top chunks', 3, 0, 'edge'),
+      n('llm', 'LLM', 2, 1, 'service'),
+      n('ans', 'Answer + cites', 3, 1, 'client'),
+    ],
+    edges: [['user', 'emb'], ['emb', 'vec'], ['vec', 'ctx'], ['ctx', 'llm'], ['llm', 'ans']],
+    steps: [
+      { caption: 'The user asks a question in plain words.', nodes: ['user', 'emb'], edges: [['user', 'emb']] },
+      { caption: 'The same embedding model that indexed the documents turns the question into a vector.', nodes: ['emb', 'vec'], edges: [['emb', 'vec']] },
+      { caption: 'The index returns the chunks whose vectors are closest to the question vector.', nodes: ['vec', 'ctx'], edges: [['vec', 'ctx']] },
+      { caption: 'The chunks and the question go into the prompt, with an instruction to answer only from them.', nodes: ['ctx', 'llm'], edges: [['ctx', 'llm']] },
+      { caption: 'The model answers from the retrieved text and cites the chunks it used, so a reader can check.', nodes: ['llm', 'ans'], edges: [['llm', 'ans']] },
+    ],
+  },
+  'aip-vector-search': {
+    title: 'An approximate search, step by step',
+    nodes: [
+      n('q', 'Query', 0, 0, 'client'),
+      n('emb', 'Embed query', 1, 0, 'service'),
+      n('cen', 'Centroids', 2, 0, 'store'),
+      n('cl', 'Probed clusters', 3, 0, 'store'),
+      n('re', 'Rescore', 2, 1, 'service'),
+      n('out', 'Top-k chunks', 3, 1, 'edge'),
+    ],
+    edges: [['q', 'emb'], ['emb', 'cen'], ['cen', 'cl'], ['cl', 're'], ['re', 'out']],
+    steps: [
+      { caption: 'A query arrives and is embedded with the same model used for the documents.', nodes: ['q', 'emb'], edges: [['q', 'emb']] },
+      { caption: 'Compare the query with the cluster centroids only: a few thousand comparisons instead of millions.', nodes: ['emb', 'cen'], edges: [['emb', 'cen']] },
+      { caption: 'Pick the closest nprobe clusters. More clusters means higher recall and more work.', nodes: ['cen', 'cl'], edges: [['cen', 'cl']] },
+      { caption: 'Score only the vectors inside those clusters, often with their full-precision values.', nodes: ['cl', 're'], edges: [['cl', 're']] },
+      { caption: 'Return the best k. Measured against exact search, this is the recall you tuned.', nodes: ['re', 'out'], edges: [['re', 'out']] },
+    ],
+  },
+  'aip-multimodal-docs': {
+    title: 'A document through the pipeline',
+    nodes: [
+      n('pdf', 'PDF pages', 0, 0, 'client'),
+      n('route', 'Route each page', 1, 0, 'edge'),
+      n('text', 'Text layer', 2, 0, 'service'),
+      n('ocr', 'OCR or vision model', 2, 1, 'service'),
+      n('chunk', 'Chunk + page', 3, 0, 'service'),
+      n('idx', 'Vector index', 3, 1, 'store'),
+    ],
+    edges: [['pdf', 'route'], ['route', 'text'], ['route', 'ocr'], ['text', 'chunk'], ['ocr', 'chunk'], ['chunk', 'idx']],
+    steps: [
+      { caption: 'Every page is looked at on its own, because one file can mix digital and scanned pages.', nodes: ['pdf', 'route'], edges: [['pdf', 'route']] },
+      { caption: 'A page with a real text layer takes the cheap, accurate path: extract the text.', nodes: ['route', 'text'], edges: [['route', 'text']] },
+      { caption: 'A page with almost no text is a scan, so it goes to OCR or a vision model instead.', nodes: ['route', 'ocr'], edges: [['route', 'ocr']] },
+      { caption: 'Both paths produce chunks that remember their file, page and method, so answers can cite pages.', nodes: ['text', 'ocr', 'chunk'], edges: [['text', 'chunk'], ['ocr', 'chunk']] },
+      { caption: 'Chunks are embedded and indexed. Quality is reported per method, so a weak OCR path cannot hide.', nodes: ['chunk', 'idx'], edges: [['chunk', 'idx']] },
+    ],
+  },
+  'aip-data-pipelines': {
+    title: 'From raw data to a dataset you can trust',
+    nodes: [
+      n('raw', 'Raw data', 0, 0, 'client'),
+      n('norm', 'Normalise', 1, 0, 'service'),
+      n('dedup', 'Deduplicate', 2, 0, 'service'),
+      n('scrub', 'Scrub PII', 3, 0, 'service'),
+      n('split', 'Split by group', 2, 1, 'edge'),
+      n('ver', 'Versioned dataset', 3, 1, 'store'),
+    ],
+    edges: [['raw', 'norm'], ['norm', 'dedup'], ['dedup', 'scrub'], ['scrub', 'split'], ['split', 'ver']],
+    steps: [
+      { caption: 'Raw items arrive from several sources. Record where each came from and how many there are.', nodes: ['raw', 'norm'], edges: [['raw', 'norm']] },
+      { caption: 'Normalise Unicode and whitespace so later steps compare like with like.', nodes: ['norm', 'dedup'], edges: [['norm', 'dedup']] },
+      { caption: 'Remove exact duplicates by hash and near duplicates by shingle overlap. Log how many each step dropped.', nodes: ['dedup', 'scrub'], edges: [['dedup', 'scrub']] },
+      { caption: 'Scrub emails, phone numbers and other personal data, then review a sample by hand.', nodes: ['scrub', 'split'], edges: [['scrub', 'split']] },
+      { caption: 'Split by customer or time, and check that no test item is a copy of a training item.', nodes: ['split', 'ver'], edges: [['split', 'ver']] },
+      { caption: 'Save the splits with a manifest of counts and hashes, so any result can be reproduced.', nodes: ['ver'], edges: [] },
+    ],
+  },
+  'aip-tools-mcp': {
+    title: 'The tool-calling loop',
+    nodes: [
+      n('user', 'User message', 0, 0, 'client'),
+      n('llm', 'Model', 1, 0, 'service'),
+      n('tool', 'Tool call', 2, 0, 'edge'),
+      n('code', 'Your code', 3, 0, 'service'),
+      n('res', 'Tool result', 2, 1, 'store'),
+    ],
+    edges: [['user', 'llm'], ['llm', 'tool'], ['tool', 'code'], ['code', 'res'], ['res', 'llm']],
+    steps: [
+      { caption: 'The user asks something the model cannot answer from memory, such as an order status.', nodes: ['user', 'llm'], edges: [['user', 'llm']] },
+      { caption: 'The model does not run anything. It proposes a tool call with arguments, as structured text.', nodes: ['llm', 'tool'], edges: [['llm', 'tool']] },
+      { caption: 'Your code validates the call, checks permissions and runs it. The model proposes; your code disposes.', nodes: ['tool', 'code'], edges: [['tool', 'code']] },
+      { caption: 'The result is trimmed to what is needed and sent back as a message.', nodes: ['code', 'res'], edges: [['code', 'res']] },
+      { caption: 'The model reads the result and either calls another tool or answers. A step limit stops runaway loops.', nodes: ['res', 'llm'], edges: [['res', 'llm']] },
+    ],
+  },
+  'aip-python-services': {
+    title: 'One request through the service',
+    nodes: [
+      n('client', 'Caller', 0, 0, 'client'),
+      n('auth', 'API key check', 1, 0, 'edge'),
+      n('val', 'Validation', 2, 0, 'service'),
+      n('llm', 'Model dependency', 3, 0, 'service'),
+      n('prov', 'Model provider', 3, 1, 'store'),
+      n('health', '/healthz', 1, 1, 'edge'),
+    ],
+    edges: [['client', 'auth'], ['auth', 'val'], ['val', 'llm'], ['llm', 'prov'], ['client', 'health']],
+    steps: [
+      { caption: 'A request arrives with an API key header. A missing or wrong key stops here with a 401.', nodes: ['client', 'auth'], edges: [['client', 'auth']] },
+      { caption: 'Pydantic validates the body. An empty or oversized question is rejected before it costs tokens.', nodes: ['auth', 'val'], edges: [['auth', 'val']] },
+      { caption: 'The handler gets its model client by dependency injection. Tests swap in a fake here.', nodes: ['val', 'llm'], edges: [['val', 'llm']] },
+      { caption: 'One pooled client calls the provider. A timeout becomes a 504, other failures a 502.', nodes: ['llm', 'prov'], edges: [['llm', 'prov']] },
+      { caption: 'Separately, the platform polls /healthz, which answers without calling the model.', nodes: ['client', 'health'], edges: [['client', 'health']] },
+    ],
+  },
+  'aip-agent-evals': {
+    title: 'One task through the eval harness',
+    nodes: [
+      n('task', 'Task + start state', 0, 0, 'client'),
+      n('copy', 'Fresh copy', 1, 0, 'service'),
+      n('agent', 'Agent run', 2, 0, 'service'),
+      n('env', 'Final state', 3, 0, 'store'),
+      n('grade', 'Graders', 2, 1, 'edge'),
+      n('report', 'pass@k, pass^k', 3, 1, 'client'),
+    ],
+    edges: [['task', 'copy'], ['copy', 'agent'], ['agent', 'env'], ['env', 'grade'], ['grade', 'report']],
+    steps: [
+      { caption: 'A task is a starting situation, a user message and a check on the final state.', nodes: ['task', 'copy'], edges: [['task', 'copy']] },
+      { caption: 'Every trial starts from a fresh deep copy, so no trial can leak state into another.', nodes: ['copy', 'agent'], edges: [['copy', 'agent']] },
+      { caption: 'The agent calls tools and changes the environment. Its tool calls are recorded as the transcript.', nodes: ['agent', 'env'], edges: [['agent', 'env']] },
+      { caption: 'Graders look at the final state, not the message, and at forbidden actions in the transcript.', nodes: ['env', 'grade'], edges: [['env', 'grade']] },
+      { caption: 'Eight trials per task give a pass rate, pass@k and pass^k: capable, and reliable.', nodes: ['grade', 'report'], edges: [['grade', 'report']] },
+    ],
+  },
+  'aip-durable-agents': {
+    title: 'A durable run that survives a crash',
+    nodes: [
+      n('run', 'Run starts', 0, 0, 'client'),
+      n('step', 'Next step', 1, 0, 'service'),
+      n('side', 'Side effect + key', 2, 0, 'queue'),
+      n('ck', 'Checkpoint', 3, 0, 'store'),
+      n('appr', 'Approval gate', 1, 1, 'edge'),
+      n('human', 'Reviewer', 2, 1, 'client'),
+    ],
+    edges: [['run', 'step'], ['step', 'side'], ['side', 'ck'], ['step', 'appr'], ['appr', 'human']],
+    steps: [
+      { caption: 'On start, load the checkpoint and continue from the next unfinished step.', nodes: ['run', 'step'], edges: [['run', 'step']] },
+      { caption: 'A risky step computes its exact action and stops at the gate. The pending action is saved, nothing runs.', nodes: ['step', 'appr'], edges: [['step', 'appr']] },
+      { caption: 'A reviewer approves a digest of that exact action, minutes or days later. A changed action needs a new approval.', nodes: ['appr', 'human'], edges: [['appr', 'human']] },
+      { caption: 'The step runs its side effect with an idempotency key, so a repeat after a crash does nothing.', nodes: ['step', 'side'], edges: [['step', 'side']] },
+      { caption: 'The checkpoint is written atomically. A crash before this point just reruns the step safely.', nodes: ['side', 'ck'], edges: [['side', 'ck']] },
+    ],
+  },
+  'aip-deploy-models': {
+    title: 'Serving a model on your own GPUs',
+    nodes: [
+      n('client', 'Clients', 0, 0, 'client'),
+      n('gw', 'Gateway', 1, 0, 'edge'),
+      n('q', 'Requests in flight', 2, 0, 'queue'),
+      n('rep', 'GPU replicas', 3, 0, 'service'),
+      n('scaler', 'Autoscaler', 2, 1, 'service'),
+      n('store', 'Model store', 3, 1, 'store'),
+    ],
+    edges: [['client', 'gw'], ['gw', 'q'], ['q', 'rep'], ['q', 'scaler'], ['scaler', 'rep'], ['store', 'rep']],
+    steps: [
+      { caption: 'Requests reach a gateway that authenticates, rate-limits and routes them.', nodes: ['client', 'gw'], edges: [['client', 'gw']] },
+      { caption: 'The number of requests in flight is the real load signal. CPU use is not.', nodes: ['gw', 'q'], edges: [['gw', 'q']] },
+      { caption: 'Replicas hold the model in GPU memory and serve a measured number of concurrent requests each.', nodes: ['q', 'rep'], edges: [['q', 'rep']] },
+      { caption: 'The autoscaler divides work in flight by per-replica capacity, within a minimum and a maximum.', nodes: ['q', 'scaler'], edges: [['q', 'scaler']] },
+      { caption: 'A new replica pulls weights from the model store and takes minutes to be ready, so scale-down waits.', nodes: ['store', 'rep', 'scaler'], edges: [['store', 'rep'], ['scaler', 'rep']] },
+    ],
+  },
   'design-url-shortener': {
     nodes: [
       n('client', 'Client', 0, 0, 'client'),

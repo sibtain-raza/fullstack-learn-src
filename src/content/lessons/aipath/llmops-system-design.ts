@@ -140,7 +140,9 @@ print(round(lever["usd_per_month"] * optimised_cost_factor), "usd/month estimate
         {
           lang: 'python',
           file: 'my_plan.py',
-          code: `# Example: seller-listing generator for a marketplace (illustrative assumptions; replace with your own)
+          code: `from capacity_plan import Assumptions, plan
+
+# Example: seller-listing generator for a marketplace (illustrative assumptions; replace with your own)
 a = Assumptions(employees=300_000, daily_active_share=0.02, questions_per_user=3, peak_to_avg=8,
                 input_tokens=1_800, output_tokens=400, price_in_per_m=3.0, price_out_per_m=15.0)
 print(plan(a))

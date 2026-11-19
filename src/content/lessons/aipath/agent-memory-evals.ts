@@ -231,7 +231,10 @@ print(grade(loop, "Done.", exp))`,
         {
           lang: 'python',
           file: 'test_agent_memory.py',
-          code: `def test_memories_are_scoped_to_the_user():
+          code: `from memory_store import MemoryStore
+from trajectory_grader import Step, Expect, grade
+
+def test_memories_are_scoped_to_the_user():
     t = [1_700_000_000.0]
     s = MemoryStore(now=lambda: t[0])
     s.write("a", "prefers short answers in Hinglish", 0.9)

@@ -216,7 +216,9 @@ print(round(loss.data, 4), [round(net(x).data, 2) for x in xs])               # 
         {
           lang: 'python',
           file: 'extend.py',
-          code: `import math, random
+          code: `from autograd import Value
+
+import math, random
 
 # add to Value:
 def exp(self):

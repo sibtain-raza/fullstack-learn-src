@@ -143,7 +143,9 @@ assert sum(m for _, m in TIME_PLAN) == 45`,
         {
           lang: 'python',
           file: 'progress.py',
-          code: `reviews = [
+          code: `from mock_interview import MockReview, RUBRIC
+
+reviews = [
     MockReview("RAG assistant", {k: 1 for k in RUBRIC}),
     MockReview("document pipeline", {**{k: 1 for k in RUBRIC}, "estimation": 0, "operations": 0}),
     MockReview("listing generator", {**{k: 1 for k in RUBRIC}, "architecture": 2, "communication": 2}),

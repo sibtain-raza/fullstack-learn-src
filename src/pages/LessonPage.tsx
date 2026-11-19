@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ClockIcon } from '../components/ClockIcon';
 import { CodeBlock } from '../components/CodeBlock';
+import { CodeTraceView } from '../components/CodeTraceView';
 import { DiagramSteps } from '../components/DiagramSteps';
 import { DesignFirst } from '../components/DesignFirst';
 import { HighlightButton } from '../components/HighlightButton';
@@ -13,6 +14,10 @@ import { Quiz } from '../components/Quiz';
 import { RecallCards } from '../components/RecallCards';
 import { Sidebar } from '../components/Sidebar';
 import { findLesson, neighbours, pathTracks } from '../content';
+import { traces } from '../content/traces';
+import { LessonCodeProvider } from '../lib/lessonCode';
+import { colabUrl, hasNotebook } from '../lib/notebooks';
+import { lessonFiles } from '../lib/pythonFiles';
 import { diagrams } from '../content/diagrams';
 import { prerequisites } from '../content/prereqs';
 import { useCollapse } from '../lib/collapse';
@@ -60,6 +65,53 @@ export function LessonPage({ id }: { id: string }) {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [step, id]);
+  // Sections below the fold ease in as they scroll into view. Skipped for reduced motion and in focus mode.
+  useEffect(() => {
+    if (focusOn || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    const targets = [...document.querySelectorAll<HTMLElement>('.lesson-main .lesson-section, .lesson-main .diagram, .lesson-main .code-trace, .lesson-main .quiz')].filter(
+      (element) => element.getBoundingClientRect().top > window.innerHeight * 0.9,
+    );
+    targets.forEach((element) => element.classList.add('reveal'));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
+    );
+    targets.forEach((element) => observer.observe(element));
+    return () => {
+      observer.disconnect();
+      targets.forEach((element) => element.classList.remove('reveal', 'is-in'));
+    };
+  }, [id, step, focusOn]);
+
+  // A thin bar at the top of the window shows how far down the lesson you are.
+  const readBar = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const fraction = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      if (readBar.current) readBar.current.style.transform = `scaleX(${fraction})`;
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [id]);
+
   useEffect(() => {
     document.documentElement.classList.toggle('is-focus', focusOn);
     return () => document.documentElement.classList.remove('is-focus');
@@ -188,11 +240,14 @@ export function LessonPage({ id }: { id: string }) {
   );
 
   const diagramEl = diagrams[lesson.id] ? <DiagramSteps key={`diagram-${lesson.id}`} diagram={diagrams[lesson.id]} /> : null;
+  const traceEl = (traces[lesson.id] ?? []).map((trace) => <CodeTraceView key={`trace-${lesson.id}-${trace.title}`} trace={trace} />);
 
   const body = focusOn ? (
     <>
       {step === 0 ? diagramEl : null}
-      {step < sectionTotal ? renderSection(lesson.sections[step], step) : takeawaysEl}
+      {step < sectionTotal ? renderSection(lesson.sections[step], step) : null}
+      {step === sectionTotal ? traceEl : null}
+      {step >= sectionTotal ? takeawaysEl : null}
       {step < sectionTotal ? (
         <SectionCheck
           key={`${lesson.id}:${step}`}
@@ -219,12 +274,16 @@ export function LessonPage({ id }: { id: string }) {
     <>
       {diagramEl}
       {lesson.sections.map(renderSection)}
+      {traceEl}
       {takeawaysEl}
     </>
   );
 
   return (
-    <>
+    <LessonCodeProvider key={lesson.id} lessonId={lesson.id} files={lessonFiles(lesson)}>
+    <div className="read-progress" aria-hidden="true">
+      <span ref={readBar} />
+    </div>
     {focusOn ? <FocusBar step={step} total={sectionTotal} onExit={() => focusActions.setOn(false)} /> : null}
     <div className={`lesson-layout${sidebar.isOpen('sidebar') ? '' : ' is-sidebar-collapsed'}`}>
       <Sidebar currentId={lesson.id} collapsed={!sidebar.isOpen('sidebar')} onToggle={() => sidebar.toggle('sidebar')} />
@@ -287,6 +346,11 @@ export function LessonPage({ id }: { id: string }) {
             >
               ◎ Focus mode
             </button>
+            {hasNotebook(lesson) ? (
+              <a className="pill pill-button" href={colabUrl(lesson.id)} target="_blank" rel="noopener noreferrer">
+                ↗ Open in Colab
+              </a>
+            ) : null}
             <button
               type="button"
               className={`pill pill-button${saved ? ' is-saved' : ''}`}
@@ -414,6 +478,6 @@ export function LessonPage({ id }: { id: string }) {
         ) : null}
       </article>
     </div>
-    </>
+    </LessonCodeProvider>
   );
 }

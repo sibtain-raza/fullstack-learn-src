@@ -187,7 +187,9 @@ print(count_tokens(ctx), "tokens; dropped:", dropped)         # lowest-priority 
         {
           lang: 'python',
           file: 'regression.py',
-          code: `import json
+          code: `from context_budget import Piece, assemble
+
+import json
 
 def run_suite(prompt_builder, llm, cases):
     results = []

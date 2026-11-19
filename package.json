@@ -13,8 +13,13 @@
     "auth:set": "node scripts/auth-set.mjs",
     "dev:api": "node scripts/dev-api.mjs",
     "test:sync": "node scripts/test-sync.mjs",
-    "test": "npm run test:api && npm run test:sync && npm run test:plan",
-    "test:plan": "node scripts/test-plan.mjs"
+    "test": "npm run test:api && npm run test:sync && npm run test:plan && npm run test:notebooks && npm run test:java",
+    "test:plan": "node scripts/test-plan.mjs",
+    "gen:traces": "python3 scripts/gen-traces.py",
+    "gen:notebooks": "node scripts/gen-notebooks.mjs",
+    "test:notebooks": "node scripts/test-notebooks.mjs && node scripts/gen-notebooks.mjs --check",
+    "gen:java": "node scripts/gen-java-runs.mjs",
+    "test:java": "node scripts/gen-java-runs.mjs --check"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.16",

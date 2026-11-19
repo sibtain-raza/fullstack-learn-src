@@ -109,7 +109,9 @@ print(sum(p.numel() for p in model.parameters()) / 1e6, "M parameters (tied weig
         {
           lang: 'python',
           file: 'train_gpt.py',
-          code: `import torch
+          code: `from gpt import GPT
+
+import torch
 # GPT is the class from the previous listing; "input.txt" is any text file of a few hundred KB or more
 
 text = open("input.txt", encoding="utf-8").read()
@@ -229,7 +231,9 @@ print("".join(itos[i] for i in sample))`,
         {
           lang: 'python',
           file: 'diagnose.py',
-          code: `# parameter accounting for the small model (d=192, L=4, vocab=65, block_size=128)
+          code: `from gpt import model
+
+# parameter accounting for the small model (d=192, L=4, vocab=65, block_size=128)
 d, L, vocab, T = 192, 4, 65, 128
 formula = 12 * L * d ** 2                                    # about 1.77 million
 emb = vocab * d + T * d                                      # token + position embeddings

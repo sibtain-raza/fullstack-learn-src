@@ -170,7 +170,9 @@ class Gateway:
         {
           lang: 'python',
           file: 'test_gateway.py',
-          code: `import pytest
+          code: `from gateway import Gateway
+
+import pytest
 
 def test_budget_is_enforced():
     gw = Gateway(primary=lambda m: "ok", fallback=lambda m: "fallback", daily_budget_usd=0.02, max_rpm=100)

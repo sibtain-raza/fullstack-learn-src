@@ -164,7 +164,9 @@ def execution_accuracy(llm, db_path, golden, **ctx):
         {
           lang: 'python',
           file: 'test_validate.py',
-          code: `import pytest
+          code: `from text_to_sql import validate
+
+import pytest
 
 def test_allows_a_simple_select_and_adds_limit():
     assert "LIMIT 1000" in validate("SELECT city, COUNT(*) FROM orders GROUP BY city")

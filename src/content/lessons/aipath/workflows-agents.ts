@@ -188,7 +188,9 @@ print(round(0.95 ** 10, 3), "chance a 10-step run succeeds if each step is 95% r
         {
           lang: 'python',
           file: 'test_resume.py',
-          code: `import tempfile
+          code: `from durable_run import Run
+
+import tempfile
 
 def test_resume_does_not_repeat_completed_steps():
     calls = {"extract": 0, "draft": 0}

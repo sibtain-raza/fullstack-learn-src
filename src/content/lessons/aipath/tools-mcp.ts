@@ -201,7 +201,10 @@ print(refund_order("8841", 500, "damaged", user_is_staff=False, orders=orders)) 
         {
           lang: 'python',
           file: 'test_agent.py',
-          code: `def scripted(turns):
+          code: `from tool_loop import ToolCall, Turn, run_tool, agent_loop
+from safe_tools import refund_order, orders
+
+def scripted(turns):
     it = iter(turns)
     return lambda messages, tools: next(it)
 

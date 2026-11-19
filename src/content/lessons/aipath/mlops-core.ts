@@ -192,7 +192,9 @@ print(round(psi(ref, same), 3), "stable; ", round(psi(ref, shifted), 3), "major 
         {
           lang: 'python',
           file: 'test_mlops.py',
-          code: `def test_psi_is_small_for_same_distribution_and_large_for_shift():
+          code: `from drift_and_gate import psi, promotion_gate
+
+def test_psi_is_small_for_same_distribution_and_large_for_shift():
     import random
     r = random.Random(1)
     ref = [r.gauss(0, 1) for _ in range(4000)]

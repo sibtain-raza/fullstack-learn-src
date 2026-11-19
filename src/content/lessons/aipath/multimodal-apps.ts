@@ -178,7 +178,9 @@ except ValueError as e:
         {
           lang: 'python',
           file: 'test_multimodal.py',
-          code: `def test_wer_counts_deletions_substitutions_and_insertions():
+          code: `from multimodal_basics import wer, cer, image_part, FakeVLM, extract_fields
+
+def test_wer_counts_deletions_substitutions_and_insertions():
     assert wer("a b c d", "a b c d") == 0
     assert wer("a b c d", "a c d") == 0.25            # one deletion in four words
     assert wer("a b c d", "a x c d") == 0.25          # one substitution

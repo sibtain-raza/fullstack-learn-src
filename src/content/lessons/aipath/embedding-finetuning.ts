@@ -195,7 +195,9 @@ print(mine_hard_negatives(scores, positives, skip_top=1, per_query=1))   # [[2],
         {
           lang: 'python',
           file: 'test_embedding_ft.py',
-          code: `def test_hard_negatives_exclude_positives_and_can_skip_the_top():
+          code: `from hard_negatives import mine_hard_negatives, triplets
+
+def test_hard_negatives_exclude_positives_and_can_skip_the_top():
     scores = [[0.9, 0.8, 0.7, 0.1], [0.2, 0.9, 0.85, 0.3]]
     positives = [{0}, {1}]
     negs = mine_hard_negatives(scores, positives, skip_top=0, per_query=2)

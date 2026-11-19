@@ -144,7 +144,9 @@ def choose(candidates: list[dict], max_gap_to_best: float = 0.03) -> dict:
         {
           lang: 'python',
           file: 'decision.py',
-          code: `results = {
+          code: `from compare_models import choose
+
+results = {
     "large":  {"name": "large",  "quality": 0.91, "hard_gates_ok": True,  "usd_per_1k_tasks": 11.0, "p95_s": 2.4},
     "mid":    {"name": "mid",    "quality": 0.897, "hard_gates_ok": True,  "usd_per_1k_tasks": 2.0,  "p95_s": 1.1},
     "small":  {"name": "small",  "quality": 0.863, "hard_gates_ok": False, "usd_per_1k_tasks": 0.4,  "p95_s": 0.5},   # fails the Hinglish floor

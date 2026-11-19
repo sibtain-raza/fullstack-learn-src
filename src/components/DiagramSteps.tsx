@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Diagram, DiagramNode } from '../content/diagrams';
 
 const NODE_W = 128;
@@ -26,6 +26,20 @@ function edgePoint(node: DiagramNode, tx: number, ty: number) {
 /** Steps through how a request moves through the architecture. */
 export function DiagramSteps({ diagram }: { diagram: Diagram }) {
   const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const last = diagram.steps.length - 1;
+
+  // Auto-play walks through the steps every few seconds and stops on the last one. It never starts on its own.
+  useEffect(() => {
+    if (!playing) return;
+    if (step >= last) {
+      setPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setStep((value) => value + 1), 3200);
+    return () => window.clearTimeout(timer);
+  }, [playing, step, last]);
+
   const current = diagram.steps[step];
   const byId = new Map(diagram.nodes.map((node) => [node.id, node]));
 
@@ -40,7 +54,7 @@ export function DiagramSteps({ diagram }: { diagram: Diagram }) {
   return (
     <section className="diagram" aria-labelledby="diagram-title">
       <p className="eyebrow">Walk through it</p>
-      <h2 id="diagram-title">Architecture, step by step</h2>
+      <h2 id="diagram-title">{diagram.title ?? 'Architecture, step by step'}</h2>
 
       <div className="diagram-scroll">
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={current.caption}>
@@ -90,17 +104,33 @@ export function DiagramSteps({ diagram }: { diagram: Diagram }) {
         {current.caption}
       </p>
       <div className="exercise-actions">
-        <button type="button" className="btn btn-ghost btn-small" disabled={step === 0} onClick={() => setStep(step - 1)}>
+        <button type="button" className="btn btn-ghost btn-small" disabled={step === 0} onClick={() => { setPlaying(false); setStep(step - 1); }}>
           ← Back
         </button>
         <button
           type="button"
           className="btn btn-ghost btn-small"
-          disabled={step === diagram.steps.length - 1}
-          onClick={() => setStep(step + 1)}
+          disabled={step === last}
+          onClick={() => { setPlaying(false); setStep(step + 1); }}
         >
           Next →
         </button>
+        <button
+          type="button"
+          className="btn btn-primary btn-small diagram-play"
+          aria-pressed={playing}
+          onClick={() => {
+            if (!playing && step >= last) setStep(0);
+            setPlaying(!playing);
+          }}
+        >
+          {playing ? '❚❚ Pause' : step >= last ? '↺ Replay' : '▶ Play'}
+        </button>
+        <span className="diagram-dots" aria-hidden="true">
+          {diagram.steps.map((_, index) => (
+            <span key={index} className={index === step ? 'is-current' : index < step ? 'is-past' : undefined} />
+          ))}
+        </span>
       </div>
     </section>
   );

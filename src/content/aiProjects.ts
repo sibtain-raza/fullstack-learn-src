@@ -24,7 +24,7 @@ export const aiProjects: Omit<Project, 'path'>[] = [
       {
         title: 'Pick the task, build the evaluation set first',
         body: 'Choose one narrow, checkable task (extract fields from messy text, classify tickets, rewrite to a style guide). Write **100 evaluation cases** with checks that code can compute, and **freeze them**. Add a baseline: the base model with a good prompt and two examples, scored on the set. Write `PLAN.md` with the decision rule you will use to judge each step before you see results.',
-        lessons: ['aip-error-analysis-evals', 'aip-hf-ecosystem', 'aip-benchmark-literacy'],
+        lessons: ['aip-error-analysis-evals', 'aip-hf-ecosystem', 'aip-benchmark-literacy', 'aip-data-pipelines'],
         doneWhen: [
           'The evaluation set is committed, versioned and kept out of every training file',
           'A baseline score with per-category results exists and is reproducible',
@@ -111,7 +111,7 @@ for r in rows:
       {
         title: 'Improve one change at a time',
         body: 'Apply, in order, hybrid search with reciprocal rank fusion, a reranker, heading-path chunking or contextual chunks, and a refusal threshold. After each, rerun the same set and record recall, MRR, correctness, latency and cost. Drop any change that does not earn its place.',
-        lessons: ['aip-better-retrieval', 'aip-context-engineering', 'aip-cost-latency-control'],
+        lessons: ['aip-better-retrieval', 'aip-vector-search', 'aip-context-engineering', 'aip-cost-latency-control'],
         doneWhen: [
           'A table shows every change with its measured effect, including at least one you reverted',
           'The final pipeline beats the baseline on recall@4 by a margin larger than the noise you measured',
@@ -200,7 +200,7 @@ for r in rows:
       {
         title: 'The agent and its threat model',
         body: 'Build a support agent with four tools: read a knowledge-base document, look up an order, propose a refund (human confirms), and fetch a URL. Write the trifecta table (private data, untrusted content, external communication) and the data-flow sketch, marking every place where untrusted text enters.',
-        lessons: ['aip-tools-mcp', 'aip-llm-security', 'aip-workflows-agents'],
+        lessons: ['aip-tools-mcp', 'aip-llm-security', 'aip-workflows-agents', 'aip-durable-agents'],
         doneWhen: [
           'The agent runs with a bounded loop, a step limit and a fake model for tests',
           'The threat model names at least five entry points for untrusted text',
@@ -239,7 +239,7 @@ for r in rows:
       {
         title: 'Gate it and report honestly',
         body: 'Put the range in CI with a hard gate of zero successful attacks on the severe set and tolerances on the rest. Run it against two models and a prompt change to see how robustness varies. Write the README with residual risks, what the range does not prove, and the monitoring you would add in production.',
-        lessons: ['aip-evals-in-ci', 'aip-observability-tracing', 'aip-portfolio-readme'],
+        lessons: ['aip-evals-in-ci', 'aip-agent-evals', 'aip-observability-tracing', 'aip-portfolio-readme'],
         doneWhen: [
           'Weakening one defence on purpose makes CI fail',
           'The README states residual risks and that passing the range is not proof of safety',
@@ -248,9 +248,83 @@ for r in rows:
     ],
   },
   {
+    id: 'ai-task-agent',
+    afterTrack: 'aip-eval',
+    after: 'ai-injection-range',
+    kicker: 'Project 5',
+    title: 'Ship a task agent with an eval harness',
+    summary:
+      'Build a multi-step agent for one narrow job, wrap it in a tested and containerised service, make its runs resumable with an approval gate, and measure it honestly with repeated trials. This is the shape of most AI engineer take-homes: not a demo, but an agent you can run, deploy and defend with numbers.',
+    hours: 35,
+    outcomes: [
+      'Serve an agent behind a validated, authenticated API that runs in a container',
+      'Make a run resumable after a crash, with idempotent side effects and a human approval step',
+      'Grade the final state of the world, with isolated trials and forbidden-action rules',
+      'Report pass rate, pass@3 and pass^3 per task, and gate regressions in CI',
+    ],
+    steps: [
+      {
+        title: 'One narrow job, tools and a fake model',
+        body: 'Pick a job small enough to finish and checkable by state (refund an order, triage a ticket, schedule a meeting against a fake calendar). Give the agent **three or four tools** over an in-memory environment, a **bounded loop** with a step limit, and a **propose-then-confirm** step for the one risky action. Write a scripted fake model so every test runs with no key or network.',
+        lessons: ['aip-workflows-agents', 'aip-tools-mcp', 'aip-llm-security'],
+        doneWhen: [
+          'The agent finishes a happy-path task and stops at the step limit on a runaway one',
+          'The risky action never executes without a recorded confirmation',
+        ],
+      },
+      {
+        title: 'Serve it, test it, containerise it',
+        body: 'Expose the agent as a FastAPI service: Pydantic request and response models, one pooled client, 502 and 504 mapping, an API-key dependency that fails closed, and a health endpoint. Test it through a dependency override with the fake model. Write a Dockerfile that caches dependencies and runs as a non-root user, then build it and call the running container with curl.',
+        lessons: ['aip-python-services', 'aip-observability-tracing'],
+        doneWhen: [
+          'The tests cover validation errors, timeouts, a wrong key and an unset server key, all without network access',
+          'The container runs from an env file and answers `/healthz` and `/ask`',
+        ],
+      },
+      {
+        title: 'Make runs durable',
+        body: 'Turn the agent loop into named steps over an explicit state object with **atomic checkpoints**. Put an **idempotency key** on every side effect, bind approval to a **digest of the exact action**, and add a step-execution budget. Write the test that kills the process after the side effect and before the checkpoint, and show that restarting charges exactly once.',
+        lessons: ['aip-durable-agents', 'aip-workflows-agents'],
+        doneWhen: [
+          'A killed run resumes from its checkpoint and produces one side effect',
+          'Editing the pending action after review forces a new approval',
+          'A step that always crashes halts with a reason instead of looping',
+        ],
+      },
+      {
+        title: 'Build the eval harness and read the failures',
+        body: 'Write **30 tasks**: a starting state, a user message and a success check on the **final state**. Make at least eight of them cases where the agent must refuse or do nothing, and add forbidden-action rules. Run **eight trials per task** from a fresh copy of the state and report pass rate, pass@3, pass^3 and mean steps. Read the transcripts of the ten weakest tasks and decide for each whether the task or the agent is at fault.',
+        lessons: ['aip-agent-evals', 'aip-error-analysis-evals'],
+        doneWhen: [
+          'Every task has a check on the final state, and trials share no state',
+          'Tasks that nobody passes have been inspected and fixed or explained',
+          'A table lists pass rate, pass@3 and pass^3 per task and per category',
+        ],
+        sample: {
+          lang: 'python',
+          file: 'gate.py',
+          code: `def regression_gate(rows: dict, regression_ids: list[str], floor: float = 0.9) -> list[str]:
+    """Tasks the agent must pass every time have to be reliable: pass^k at or above the floor.
+    Returns the offending task ids; an empty list means the change may merge."""
+    return [task_id for task_id in regression_ids if rows[task_id]["pass_hat_k"] < floor]`,
+        },
+      },
+      {
+        title: 'Gate it in CI and write it up honestly',
+        body: 'Split the tasks into a **regression suite** (the ones that pass nearly every time) and a **capability suite** (the ones still being climbed). Run the regression suite in CI with a pass^k floor and a cap on spend, and run the full set nightly. Break the agent on purpose, for example by weakening a tool description, and show CI failing. Write a README with the architecture, the numbers, the cost per resolved task, and the residual risks, including what the tasks do not cover.',
+        lessons: ['aip-evals-in-ci', 'aip-cost-latency-control', 'aip-portfolio-readme', 'aip-system-design-practice'],
+        doneWhen: [
+          'Weakening a tool description on purpose makes the regression gate fail',
+          'The README reports cost per resolved task and the limits of the task set',
+          'You can walk through the design, the failure modes and the numbers in ten minutes',
+        ],
+      },
+    ],
+  },
+  {
     id: 'ai-cost-frontier',
     afterTrack: 'aip-serve',
-    kicker: 'Project 5',
+    kicker: 'Project 6',
     title: 'The cost and latency frontier: hosted API versus self-hosted',
     summary:
       'Take one task with a golden set and compare several ways to serve it (two hosted models, a self-hosted open model at two precisions) on quality, cost per thousand requests and latency under load, then recommend a design with a break-even analysis.',
@@ -274,7 +348,7 @@ for r in rows:
       {
         title: 'Quality across candidates',
         body: 'Run two hosted models of different tiers and a self-hosted open model (a small one on a rented GPU, or locally with a CPU-friendly runtime) at two quantisation levels, using identical prompts and three repeats. Report quality per category with Wilson intervals and a paired comparison for each pair.',
-        lessons: ['aip-serving-open-models', 'aip-inference-arithmetic', 'aip-evals-in-ci'],
+        lessons: ['aip-serving-open-models', 'aip-inference-arithmetic', 'aip-evals-in-ci', 'aip-eval-statistics'],
         doneWhen: [
           'Every candidate has per-category quality and hard-gate status',
           'You state which differences are within noise',
@@ -283,7 +357,7 @@ for r in rows:
       {
         title: 'Load test and cost model',
         body: 'Replay 300 realistic requests at concurrency 1, 8 and 32 for each serving option and record TTFT, total tokens per second and p95 latency. Build the cost-per-thousand-requests model for hosted prices and for self-hosted GPU hours at utilisation of 10, 30 and 60 percent. Reconcile your napkin estimates from the inference-arithmetic lesson with the measurements.',
-        lessons: ['aip-cost-latency-control', 'aip-inference-arithmetic', 'aip-observability-tracing'],
+        lessons: ['aip-cost-latency-control', 'aip-inference-arithmetic', 'aip-observability-tracing', 'aip-deploy-models'],
         doneWhen: [
           'A table shows quality, cost and p95 latency for every option',
           'The gap between estimate and measurement is explained',

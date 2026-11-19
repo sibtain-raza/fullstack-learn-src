@@ -179,7 +179,9 @@ print(napkin(prompt=30000)["ttft_s"], "s TTFT for a 30,000-token stuffed prompt"
         {
           lang: 'python',
           file: 'size_it.py',
-          code: `import json
+          code: `from inference_calc import Model, max_concurrent_tokens
+
+import json
 
 def model_from_config(path: str, name: str) -> Model:
     c = json.load(open(path))

@@ -136,6 +136,38 @@ class MessageQueue implements AutoCloseable {
   }
 }`,
         },
+        {
+          lang: 'java',
+          file: 'Demo.java',
+          code: `import java.util.*;
+import java.util.concurrent.*;
+
+/** Try it: javac PubSub.java Demo.java && java Demo */
+public class Demo {
+  public static void main(String[] args) {
+    List<String> emailSaw = new CopyOnWriteArrayList<>();
+    List<String> auditSaw = new CopyOnWriteArrayList<>();
+
+    try (MessageQueue queue = new MessageQueue(2)) {              // each message gets two attempts
+      queue.createTopic("orders");
+      Subscriber email = queue.subscribe("orders", "email", m -> {
+        if (m.payload().equals("bad")) throw new IllegalStateException("cannot send");   // this handler always fails on "bad"
+        emailSaw.add(m.seq() + ":" + m.payload());
+      });
+      queue.subscribe("orders", "audit", m -> auditSaw.add(m.seq() + ":" + m.payload()));
+
+      queue.publish("orders", "placed");
+      queue.publish("orders", "bad");
+      queue.publish("orders", "shipped");
+
+      queue.close();                                              // drain every inbox, then stop the workers
+      System.out.println("email handled:      " + emailSaw);
+      System.out.println("email dead letters: " + email.deadLetters());
+      System.out.println("audit handled:      " + auditSaw);
+    }
+  }
+}`,
+        },
       ],
       walkthrough: {
         title: 'Two subscribers, one of which fails on a message',

@@ -1,4 +1,5 @@
-import { Fragment } from 'react';
+import { Fragment, type CSSProperties } from 'react';
+import { RoadmapFlow } from '../components/RoadmapFlow';
 import { pathProjects } from '../content/projects';
 import type { Track } from '../content/types';
 import { useProgress } from '../lib/progress';
@@ -25,14 +26,18 @@ const capstone = [
   { text: 'A dashboard for p95 latency and error rate, with an alert on user-facing symptoms.', lesson: 'observability' },
 ];
 
+/** A shorter route through the AI path for someone aiming at an application-layer job. The rest adds depth. */
+const AI_JOB_FIRST_ROUTE = ['aip-python', 'aip-apps', 'aip-eval', 'aip-serve', 'aip-career'];
+
 interface TrackRowProps {
   track: Track;
+  status: '' | 'is-done' | 'is-current';
   position: number;
   open: boolean;
   onToggle: () => void;
 }
 
-function TrackRow({ track, position, open, onToggle }: TrackRowProps) {
+function TrackRow({ track, status, position, open, onToggle }: TrackRowProps) {
   const { trackProgress, isComplete, isLabDone } = useProgress();
   const { tracks } = usePath();
   const progress = trackProgress(track);
@@ -42,7 +47,7 @@ function TrackRow({ track, position, open, onToggle }: TrackRowProps) {
   });
 
   return (
-    <li className={`roadmap-item accent-${track.accent}`}>
+    <li id={`track-${track.id}`} className={`roadmap-item accent-${track.accent} ${status}`} style={{ '--i': Math.min(position, 8) } as CSSProperties}>
       <div className="roadmap-marker" aria-hidden="true">
         {String(position).padStart(2, '0')}
       </div>
@@ -105,12 +110,20 @@ function TrackRow({ track, position, open, onToggle }: TrackRowProps) {
 }
 
 export function Roadmap() {
-  const { completedCount, reset, isStepDone, state } = useProgress();
+  const { completedCount, reset, isStepDone, state, trackProgress } = useProgress();
   const { path, tracks, planned, lessons, minutes } = usePath();
   const labsPassed = lessons.filter((lesson) => state.labs[lesson.id]).length;
   const hours = Math.round(minutes / 60);
   const collapse = useCollapse('jvm-path:roadmap-tracks');
   const trackIds = tracks.map((track) => track.id);
+  const firstOpen = tracks.find((track) => trackProgress(track).percent < 100)?.id;
+  const statusOf = (track: Track): '' | 'is-done' | 'is-current' =>
+    trackProgress(track).percent >= 100 ? 'is-done' : track.id === firstOpen ? 'is-current' : '';
+
+  function jumpTo(trackId: string) {
+    if (!collapse.isOpen(trackId)) collapse.toggle(trackId);
+    window.setTimeout(() => document.getElementById(`track-${trackId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }
 
   return (
     <div className="roadmap">
@@ -145,11 +158,30 @@ export function Roadmap() {
         ) : null}
       </header>
 
+      <RoadmapFlow
+        tracks={tracks}
+        percentOf={(track) => trackProgress(track).percent}
+        projectsOf={(trackId) =>
+          pathProjects(path)
+            .filter((project) => project.afterTrack === trackId)
+            .map((project) => ({
+              id: project.id,
+              label: `P${project.kicker.replace(/\D/g, '')}`,
+              title: project.title,
+              done: project.steps.filter((_, step) => isStepDone(project.id, step)).length,
+              total: project.steps.length,
+            }))
+        }
+        route={path === 'ai' ? AI_JOB_FIRST_ROUTE : undefined}
+        onSelect={jumpTo}
+      />
+
       <ol className="roadmap-list">
         {tracks.map((track, index) => (
           <Fragment key={track.id}>
             <TrackRow
               track={track}
+              status={statusOf(track)}
               position={index + 1}
               open={collapse.isOpen(track.id)}
               onToggle={() => collapse.toggle(track.id)}
