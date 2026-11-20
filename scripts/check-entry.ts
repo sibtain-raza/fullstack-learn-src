@@ -4,3 +4,6 @@ export { prerequisites } from '../src/content/prereqs';
 export { roadmapCoverage, primerCoverage } from '../src/content/coverage';
 export { diagrams } from '../src/content/diagrams';
 export { projects } from '../src/content/projects';
+export { goExplanations, GO_EXPLAINED_TRACKS, goBlocksOf } from '../src/content/goExplain';
+export { goGuide } from '../src/content/goGuide';
+export { codeKey } from '../src/lib/codeKey';

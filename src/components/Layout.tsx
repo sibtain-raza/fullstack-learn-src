@@ -1,3 +1,4 @@
+import { GoExplainPanel } from './GoExplainPanel';
 import { StickyNotes } from './StickyNotes';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { usePath } from '../lib/path';
@@ -17,6 +18,7 @@ const NAV = [
   { label: 'Projects', href: '#/projects', routes: ['projects', 'project'], paths: ['backend', 'frontend', 'ai', 'market'] },
   { label: 'Progress', href: '#/progress', routes: ['progress'], paths: ['backend', 'frontend', 'ai', 'market'] },
   { label: 'Coverage', href: '#/coverage', routes: ['coverage'], paths: ['backend', 'market'] },
+  { label: 'Go guide', href: '#/go-guide', routes: ['goguide'], paths: ['market'] },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -48,7 +50,7 @@ export function Layout({ children }: { children: ReactNode }) {
     if (next === path && route.name !== 'health') return;
     setPath(next);
     // Pages that belong to one path go back to that path's overview.
-    if (['lesson', 'project', 'coverage', 'search', 'health'].includes(route.name)) navigate('/');
+    if (['lesson', 'project', 'coverage', 'goguide', 'search', 'health'].includes(route.name)) navigate('/');
   }
 
   return (
@@ -155,6 +157,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
 
       <StickyNotes />
+      <GoExplainPanel />
 
       <footer className="site-footer">
         <div className="footer-inner">

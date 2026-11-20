@@ -27,7 +27,7 @@ await build({
 const content = await import(pathToFileURL(bundle).href);
 rmSync(out, { recursive: true, force: true });
 
-const { tracks, migratedIds, lessonWords, prerequisites, roadmapCoverage, primerCoverage, diagrams, projects } = content;
+const { tracks, migratedIds, lessonWords, prerequisites, roadmapCoverage, primerCoverage, diagrams, projects, goExplanations, GO_EXPLAINED_TRACKS, goBlocksOf, goGuide, codeKey } = content;
 const errors = [];
 const warnings = [];
 const verbose = process.argv.includes('--verbose');
@@ -127,6 +127,46 @@ if (warnings.length > 0) {
   console.log(`${warnings.length} warnings in lessons not yet rewritten${verbose ? ':' : ' (--verbose to list)'}`);
   if (verbose) for (const warning of warnings) console.log(`  - ${warning}`);
 }
+// Go explanations: every Go block of the covered phases has one, none points at code that no longer exists,
+// every guide link resolves, and every quoted snippet still appears in its code block.
+{
+  const guideIds = new Set(goGuide.map((topic) => topic.id));
+  const seen = new Set();
+  const blockOf = new Map();
+  for (const track of tracks) {
+    for (const lesson of track.lessons) {
+      for (const sample of goBlocksOf(lesson)) {
+        const key = codeKey(sample.code);
+        blockOf.set(key, sample);
+        if (GO_EXPLAINED_TRACKS.includes(track.id)) {
+          seen.add(key);
+          if (!goExplanations[key]) {
+            errors.push(`${lesson.id}: the Go block ${sample.file ?? ''} (key ${key}) has no explanation; run node scripts/go-blocks.mjs`);
+          }
+        }
+      }
+    }
+  }
+  for (const [key, item] of Object.entries(goExplanations)) {
+    const sample = blockOf.get(key);
+    if (!sample) {
+      errors.push(`go explanation ${key} (${item.starts}) matches no Go block: the code changed or the key is wrong`);
+      continue;
+    }
+    if (!sample.code.trim().startsWith(item.starts)) errors.push(`go explanation ${key}: starts "${item.starts}" does not match the code`);
+    if (item.points.length < 2) errors.push(`go explanation ${key}: fewer than two points`);
+    for (const point of item.points) {
+      if (point.guide && !guideIds.has(point.guide)) errors.push(`go explanation ${key}: unknown guide topic "${point.guide}"`);
+      if (point.why.trim().split(/\s+/).length < 12) errors.push(`go explanation ${key}: a point is too short to explain anything: "${point.snippet.split('\n')[0]}"`);
+      for (const line of point.snippet.split('\n')) {
+        for (const piece of line.split('...').map((x) => x.trim()).filter((x) => x.length > 3)) {
+          if (!sample.code.includes(piece)) errors.push(`go explanation ${key}: the snippet text "${piece}" is not in the code block`);
+        }
+      }
+    }
+  }
+}
+
 if (errors.length > 0) {
   console.error(`\n${errors.length} content errors:`);
   for (const error of errors) console.error(`  x ${error}`);

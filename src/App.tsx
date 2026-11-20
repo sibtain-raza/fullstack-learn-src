@@ -15,6 +15,7 @@ import { ProjectPage, ProjectsPage } from './pages/ProjectsPage';
 import { ProgressPage } from './pages/ProgressPage';
 import { StudyPage } from './pages/StudyPage';
 import { CoveragePage } from './pages/CoveragePage';
+import { GoGuidePage } from './pages/GoGuidePage';
 import { HealthPage } from './pages/HealthPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -41,6 +42,7 @@ export default function App() {
         {route.name === 'project' ? <ProjectPage id={route.id} /> : null}
         {route.name === 'progress' ? <ProgressPage /> : null}
         {route.name === 'coverage' ? <CoveragePage /> : null}
+        {route.name === 'goguide' ? <GoGuidePage topic={route.topic} /> : null}
         {route.name === 'health' ? <HealthPage /> : null}
         {route.name === 'settings' ? <SettingsPage /> : null}
         {route.name === 'search' ? <SearchPage query={route.query} /> : null}

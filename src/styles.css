@@ -4443,3 +4443,53 @@ a.btn-primary,
 .sticky-add:hover, .sticky-add:focus-visible { background: #ffe97a; }
 .sticky-count { margin-left: 2px; padding: 0 7px; border-radius: 999px; background: #2a2418; color: #fff3a3; font-size: 12px; }
 @media print { .sticky-layer, .sticky-add { display: none; } }
+
+/* ---------- Go explanations and the Go guide ---------- */
+.explain-btn { background: var(--accent); color: var(--bg); border-color: transparent; font-weight: 600; }
+.go-panel {
+  position: fixed;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  z-index: 80;
+  width: min(440px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  color: var(--text);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.35);
+  animation: go-slide 0.18s ease-out;
+}
+@keyframes go-slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .go-panel { animation: none; } }
+.go-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 18px 10px; border-bottom: 1px solid rgba(127, 127, 127, 0.3); }
+.go-panel-head h2 { margin: 2px 0 2px; font-size: 1.15rem; }
+.go-panel-file { margin: 0; font-size: 0.8rem; opacity: 0.7; font-family: ui-monospace, monospace; }
+.go-panel-close { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+.go-panel-close:hover, .go-panel-close:focus-visible { background: rgba(127, 127, 127, 0.25); }
+.go-points { list-style: none; margin: 0; padding: 14px 18px; overflow-y: auto; flex: 1; display: grid; gap: 18px; }
+.go-point { display: grid; gap: 6px; }
+.go-snippet { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); font-family: var(--font-mono); overflow-x: auto; font-size: 0.82rem; line-height: 1.45; white-space: pre; }
+.go-why { margin: 0; line-height: 1.55; }
+.go-more { font-size: 0.85rem; }
+.go-panel-foot { padding: 10px 18px 14px; border-top: 1px solid rgba(127, 127, 127, 0.3); font-size: 0.9rem; }
+.go-guide { max-width: 820px; }
+.go-index { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.go-index a { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(127, 127, 127, 0.4); font-size: 0.85rem; text-decoration: none; }
+.go-index a.is-current, .go-index a:hover { background: rgba(127, 127, 127, 0.2); }
+.go-topic { margin: 26px 0; padding-top: 6px; scroll-margin-top: 80px; }
+.go-topic.is-current { border-left: 3px solid var(--accent); padding-left: 14px; }
+.go-topic h2 { margin-bottom: 6px; }
+.go-idea { line-height: 1.6; }
+.go-remember { padding-left: 20px; display: grid; gap: 6px; line-height: 1.55; }
+@media print { .go-panel { display: none; } }
+
+.go-panel .go-snippet { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible; }
+@media (min-width: 1100px) {
+  .has-go-panel .page { margin-right: min(440px, 34vw); transition: margin-right 0.18s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { .has-go-panel .page { transition: none; } }
+
+.go-idea, .go-remember { font-size: 1rem; }
+.go-idea { margin: 4px 0 10px; }

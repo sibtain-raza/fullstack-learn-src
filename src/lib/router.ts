@@ -10,6 +10,7 @@ export type Route =
   | { name: 'project'; id: string }
   | { name: 'progress' }
   | { name: 'coverage' }
+  | { name: 'goguide'; topic?: string }
   | { name: 'health' }
   | { name: 'settings' }
   | { name: 'search'; query: string };
@@ -31,6 +32,7 @@ function parse(hash: string): Route {
   }
   if (segments[0] === 'progress') return { name: 'progress' };
   if (segments[0] === 'coverage') return { name: 'coverage' };
+  if (segments[0] === 'go-guide') return { name: 'goguide', topic: segments[1] ? decodeURIComponent(segments[1]) : undefined };
   if (segments[0] === 'health') return { name: 'health' };
   if (segments[0] === 'settings') return { name: 'settings' };
   if (segments[0] === 'search') {

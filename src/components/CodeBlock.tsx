@@ -4,6 +4,9 @@ import { javaRuns } from '../content/javaRuns';
 import { useLessonCode } from '../lib/lessonCode';
 import { canRunInBrowser, isTestFile } from '../lib/pythonFiles';
 import { runPython } from '../lib/pythonRunner';
+import { explanationFor } from '../content/goExplain';
+import { codeKey } from '../lib/codeKey';
+import { openGoPanel } from '../lib/goPanel';
 import { RecordedOutput } from './RecordedOutput';
 
 export function CodeBlock({ sample }: { sample: CodeSample }) {
@@ -17,6 +20,8 @@ export function CodeBlock({ sample }: { sample: CodeSample }) {
   // Java cannot run in the browser, so a lesson's Demo.java shows the output recorded from a real run.
   const recorded = sample.lang === 'java' && sample.file === 'Demo.java' && lesson ? javaRuns[lesson.lessonId] : undefined;
   const [replay, setReplay] = useState(0);
+  // Go blocks that have a written explanation get an Explain button that opens it beside the lesson.
+  const explained = sample.lang === 'go' ? explanationFor(sample.code) : undefined;
 
   const file = sample.lang === 'python' ? sample.file : undefined;
   const edited = file ? (lesson ? lesson.edits[file] : localEdit) ?? null : null;
@@ -105,6 +110,15 @@ export function CodeBlock({ sample }: { sample: CodeSample }) {
           {runnable ? (
             <button type="button" className="copy-btn run-btn" onClick={() => void execute()} disabled={run.state === 'busy'}>
               {run.state === 'busy' ? 'Running…' : isTestFile(file!) ? '▶ Run tests' : '▶ Run'}
+            </button>
+          ) : null}
+          {explained ? (
+            <button
+              type="button"
+              className="copy-btn explain-btn"
+              onClick={() => openGoPanel({ key: codeKey(sample.code), file: sample.file ?? 'Go code' })}
+            >
+              Explain
             </button>
           ) : null}
           <button type="button" className="copy-btn" onClick={copy} aria-label="Copy code">
