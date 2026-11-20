@@ -63,6 +63,21 @@ export const PATHS: Record<PathId, PathInfo> = {
     projectsIntro:
       'Six capstones that avoid the overdone PDF chatbot, in the order you meet them: a small post-training ablation, repairing a broken RAG with a measured eval, text-to-SQL with a golden set, attacking and hardening an agent, shipping a task agent with an eval harness, and comparing a self-hosted model with a hosted API. Each step lists the lessons to read and a “done when” check.',
   },
+  market: {
+    id: 'market',
+    label: 'Marketplace',
+    title: 'Marketplace Path',
+    subtitle: 'one project → whole backend',
+    mark: 'M',
+    eyebrow: 'The project-driven backend course',
+    headline: 'Build one real marketplace backend in Go. Learn every backend topic when the project needs it.',
+    lede: 'A single multi-seller marketplace, grown phase by phase: identity, catalog, search and cache, orders that never oversell, payments, events, realtime and files, scale and resilience, service splitting, observability and a zero-downtime release to AWS. Each phase ends in a working, tagged milestone.',
+    searchHint: 'lessons',
+    pageTitle: 'Marketplace Path — build a Go backend end to end',
+    footer: 'a backend curriculum built around one project, written in Go.',
+    projectsIntro:
+      'One capstone, the marketplace itself, split into phases. Each step lists the lessons to read first and a “done when” check, and every phase leaves you with a milestone that runs and passes its tests.',
+  },
 };
 
 export const PATH_IDS = Object.keys(PATHS) as PathId[];

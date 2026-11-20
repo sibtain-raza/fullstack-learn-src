@@ -1,9 +1,11 @@
 import type { Lesson, LessonSource, PathId, QuizQuestion, Track } from './types';
 import { aiTrackMeta } from './aiTracks';
 import { frontendTrackMeta } from './frontendTracks';
+import { marketTrackMeta } from './marketTracks';
 import { migratedTracks } from './lessons';
 import { aiPathLessons } from './lessons/aipath';
 import { frontendLessons } from './lessons/frontend';
+import { marketLessons } from './lessons/market';
 import { trackMeta } from './tracks';
 
 /** Small deterministic hash so a question always shuffles the same way. */
@@ -68,15 +70,16 @@ function timed(lesson: LessonSource): Lesson {
 
 /** Lesson ids already rewritten in the deeper format. The content check is strict for these. */
 export const migratedIds = new Set(
-  [...Object.values(migratedTracks), ...Object.values(frontendLessons), ...Object.values(aiPathLessons)].flatMap((list) => list.map((lesson) => lesson.id)),
+  [...Object.values(migratedTracks), ...Object.values(frontendLessons), ...Object.values(aiPathLessons), ...Object.values(marketLessons)].flatMap((list) => list.map((lesson) => lesson.id)),
 );
 
-const lessonSources: Record<string, LessonSource[]> = { ...migratedTracks, ...frontendLessons, ...aiPathLessons };
+const lessonSources: Record<string, LessonSource[]> = { ...migratedTracks, ...frontendLessons, ...aiPathLessons, ...marketLessons };
 
 export const tracks: Track[] = [
   ...trackMeta.map((track) => ({ ...track, path: 'backend' as const })),
   ...frontendTrackMeta.map((track) => ({ ...track, path: 'frontend' as const })),
   ...aiTrackMeta.map((track) => ({ ...track, path: 'ai' as const })),
+  ...marketTrackMeta.map((track) => ({ ...track, path: 'market' as const })),
 ].map((track) => ({
   ...track,
   lessons: (lessonSources[track.id] ?? []).map((lesson) => timed({ ...lesson, quiz: lesson.quiz.map(shuffled) })),

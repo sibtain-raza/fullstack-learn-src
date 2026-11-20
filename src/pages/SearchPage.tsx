@@ -22,7 +22,7 @@ export function SearchPage({ query }: { query: string }) {
 
       {query && results.length === 0 ? (
         <div className="empty-state">
-          <p>Nothing matched that term. {path === 'frontend' ? 'Try “closure”, “hook”, “CSS”, “XSS”.' : path === 'ai' ? 'Try “gradient”, “attention”, “RAG”, “LoRA”.' : 'Try “transaction”, “Kafka”, “index” or “JWT”.'}</p>
+          <p>Nothing matched that term. {path === 'frontend' ? 'Try “closure”, “hook”, “CSS”, “XSS”.' : path === 'ai' ? 'Try “gradient”, “attention”, “RAG”, “LoRA”.' : path === 'market' ? 'Try “checkout”, “idempotency”, “outbox”, “goroutine”.' : 'Try “transaction”, “Kafka”, “index” or “JWT”.'}</p>
           <a className="btn btn-ghost" href="#/roadmap">
             Browse the roadmap
           </a>

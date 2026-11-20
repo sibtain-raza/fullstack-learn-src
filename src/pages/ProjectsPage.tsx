@@ -119,6 +119,9 @@ export function ProjectPage({ id }: { id: string }) {
               className={`project-step${complete ? ' is-done' : ''}${index === nextIndex ? ' is-next' : ''}`}
               key={step.title}
             >
+              {step.phase && step.phase !== project.steps[index - 1]?.phase ? (
+                <p className="project-phase">{step.phase}</p>
+              ) : null}
               <div className="project-step-head">
                 <span className="exercise-number">{String(index + 1).padStart(2, '0')}</span>
                 <h2>{step.title}</h2>

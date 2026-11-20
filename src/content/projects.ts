@@ -1,5 +1,6 @@
 import { aiProjects } from './aiProjects';
 import { frontendProjects } from './frontendProjects';
+import { marketProjects } from './marketProjects';
 import type { CodeSample, PathId } from './types';
 
 export interface ProjectStep {
@@ -11,6 +12,8 @@ export interface ProjectStep {
   /** "Done when" checklist, shown as plain bullets. */
   doneWhen: string[];
   sample?: CodeSample;
+  /** Optional group label. Consecutive steps with the same phase are shown under one heading. */
+  phase?: string;
 }
 
 export interface Project {
@@ -428,6 +431,7 @@ export const projects: Project[] = [
   ...backendProjects.map((project) => ({ ...project, path: 'backend' as const })),
   ...frontendProjects.map((project) => ({ ...project, path: 'frontend' as const })),
   ...aiProjects.map((project) => ({ ...project, path: 'ai' as const })),
+  ...marketProjects.map((project) => ({ ...project, path: 'market' as const })),
 ];
 
 export const pathProjects = (path: PathId) => projects.filter((project) => project.path === path);
