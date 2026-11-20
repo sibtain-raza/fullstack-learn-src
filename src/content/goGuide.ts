@@ -260,6 +260,24 @@ func (c *Cache) Set(k, v string) {
 }`,
   },
   {
+    id: 'generics',
+    title: 'Generics (type parameters)',
+    idea: 'A generic function works for many types. You write the type as a placeholder in square brackets, and Go fills it in when you call the function.',
+    remember: [
+      'Look for square brackets after the function name, like `func First[T any](items []T) T`. T stands for "some type".',
+      '`any` means the type can be anything. A tighter rule, like `comparable`, lets you use `==` on values of that type.',
+      'Go works out T from the arguments, so you usually call the function without writing the brackets.',
+      'Use generics when you would otherwise copy the same code for several types. For one type, plain code is simpler.',
+    ],
+    example: `func Keys[K comparable, V any](m map[K]V) []K {
+	out := make([]K, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
+}`,
+  },
+  {
     id: 'closures',
     title: 'Functions inside functions (closures)',
     idea: 'A function can be written inside another function and use that function\'s variables. This is called a closure.',

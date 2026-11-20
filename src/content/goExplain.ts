@@ -30,7 +30,20 @@ export function explanationFor(code: string): GoExplanation | undefined {
 }
 
 /** The phases whose Go code has explanations so far. More phases are added over time. */
-export const GO_EXPLAINED_TRACKS = ['mk-kickoff', 'mk-identity', 'mk-catalog'];
+export const GO_EXPLAINED_TRACKS = [
+  'mk-kickoff',
+  'mk-identity',
+  'mk-catalog',
+  'mk-search',
+  'mk-orders',
+  'mk-payments',
+  'mk-events',
+  'mk-realtime',
+  'mk-scale',
+  'mk-services',
+  'mk-observe',
+  'mk-ship',
+];
 
 /** Every Go code block of a lesson, in reading order: section samples, then exercise starters and solutions. */
 export function goBlocksOf(lesson: {

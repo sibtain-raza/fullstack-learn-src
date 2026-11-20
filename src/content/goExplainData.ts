@@ -1,6 +1,12 @@
 import type { GoExplanation } from './goExplain';
 import { identityExplanations } from './goExplainIdentity';
 import { catalogExplanations } from './goExplainCatalog';
+import { searchOrdersExplanations } from './goExplainSearchOrders';
+import { paymentsExplanations } from './goExplainPayments';
+import { eventsExplanations } from './goExplainEvents';
+import { realtimeScaleExplanations } from './goExplainRealtimeScale';
+import { servicesObserveExplanations } from './goExplainServicesObserve';
+import { shipExplanations } from './goExplainShip';
 
 /**
  * Written by hand, phase by phase. Run `node scripts/go-blocks.mjs` to list the blocks that still need one.
@@ -487,4 +493,4 @@ defer cancel()`,
   },
 ];
 
-export const goExplanationList: GoExplanation[] = [...kickoff, ...identityExplanations, ...catalogExplanations];
+export const goExplanationList: GoExplanation[] = [...kickoff, ...identityExplanations, ...catalogExplanations, ...searchOrdersExplanations, ...paymentsExplanations, ...eventsExplanations, ...realtimeScaleExplanations, ...servicesObserveExplanations, ...shipExplanations];
