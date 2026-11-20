@@ -1,3 +1,4 @@
+import { StickyNotes } from './StickyNotes';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { usePath } from '../lib/path';
 import { PATH_IDS, PATHS } from '../content/paths';
@@ -152,6 +153,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <main id="main" className="page">
         {children}
       </main>
+
+      <StickyNotes />
 
       <footer className="site-footer">
         <div className="footer-inner">

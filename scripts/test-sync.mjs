@@ -30,7 +30,7 @@ const test = (name, fn) => {
   }
 };
 
-const empty = () => ({ completed: {}, quiz: {}, bookmarks: {}, missed: {}, exercises: {}, srs: {}, attempts: {}, projectSteps: {}, notes: {}, activity: {}, labs: {} });
+const empty = () => ({ completed: {}, quiz: {}, bookmarks: {}, missed: {}, exercises: {}, srs: {}, attempts: {}, projectSteps: {}, notes: {}, activity: {}, labs: {}, stickies: {} });
 const progress = (patch) => ({ ...empty(), ...patch });
 
 test('lessons completed on either device stay completed, with the earliest time', () => {
@@ -47,6 +47,23 @@ test('exercises, labs, project steps and bookmarks are unions too', () => {
   assert.equal(Object.keys(merged.labs).length, 2);
   assert.equal(Object.keys(merged.projectSteps).length, 2);
   assert.equal(Object.keys(merged.bookmarks).length, 2);
+});
+const sticky = (patch) => ({ id: 's1', text: 'hello', color: 'yellow', x: 10, y: 20, w: 240, h: 180, pinned: false, collapsed: false, page: '/', updatedAt: '2026-01-01T00:00:00.000Z', ...patch });
+test('sticky notes from both devices are kept, and the one edited last wins', () => {
+  const merged = mergeProgress(
+    progress({ stickies: { s1: sticky({ text: 'older', updatedAt: '2026-01-01T00:00:00.000Z' }), s2: sticky({ id: 's2', text: 'only here' }) } }),
+    progress({ stickies: { s1: sticky({ text: 'newer', updatedAt: '2026-02-01T00:00:00.000Z' }), s3: sticky({ id: 's3', text: 'only there' }) } }),
+  );
+  assert.equal(merged.stickies.s1.text, 'newer');
+  assert.equal(merged.stickies.s2.text, 'only here');
+  assert.equal(merged.stickies.s3.text, 'only there');
+});
+test('a sticky note deleted later than the other device edit stays deleted', () => {
+  const merged = mergeProgress(
+    progress({ stickies: { s1: sticky({ text: '', deleted: true, updatedAt: '2026-03-01T00:00:00.000Z' }) } }),
+    progress({ stickies: { s1: sticky({ text: 'edited', updatedAt: '2026-02-01T00:00:00.000Z' }) } }),
+  );
+  assert.equal(merged.stickies.s1.deleted, true);
 });
 test('the better quiz score wins, and a tie goes to the newer one', () => {
   const merged = mergeProgress(

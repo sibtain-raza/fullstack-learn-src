@@ -43,6 +43,8 @@ export function mergeProgress(local: ProgressState, remote: ProgressState): Prog
     // Text has no timestamp, so when both sides differ the longer one is kept.
     attempts: unionWith(local.attempts, remote.attempts, (a, b) => (a.length >= b.length ? a : b)),
     notes: unionWith(local.notes, remote.notes, (a, b) => (a.length >= b.length ? a : b)),
+    // A sticky note changed on both devices: the one edited last wins (a deleted note is a newer edit, so it stays deleted).
+    stickies: unionWith(local.stickies, remote.stickies, (a, b) => (a.updatedAt >= b.updatedAt ? a : b)),
     activity: unionWith(local.activity, remote.activity, Math.max),
     ...(local.lastLesson ?? remote.lastLesson ? { lastLesson: local.lastLesson ?? remote.lastLesson } : {}),
   };

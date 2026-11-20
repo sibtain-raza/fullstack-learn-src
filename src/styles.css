@@ -4347,3 +4347,99 @@ a.btn-primary,
 
 .diagram-node.is-ghost { opacity: 0.2; }
 .diagram-node.is-ghost .diagram-label { opacity: 0.7; }
+
+/* ---------- sticky notes ---------- */
+.sticky-layer { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 70; }
+.sticky-note {
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  min-height: 34px;
+  max-width: 3000px;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.2);
+  color: #2a2418;
+  resize: both;
+  overflow: hidden;
+  z-index: 70;
+  --note: #fff3a3;
+  --note-bar: #f1dc62;
+  background: var(--note);
+}
+.sticky-note.is-collapsed { resize: none; min-height: 0; }
+.sticky-note.is-dragging { box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4); }
+.sticky-note.color-yellow { --note: #fff3a3; --note-bar: #f1dc62; }
+.sticky-note.color-green { --note: #c9f2b5; --note-bar: #9fdc84; }
+.sticky-note.color-pink { --note: #ffd0dc; --note-bar: #f5a3ba; }
+.sticky-note.color-blue { --note: #c5e3ff; --note-bar: #92c4f2; }
+.sticky-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 6px;
+  background: var(--note-bar);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.sticky-note.is-dragging .sticky-bar { cursor: grabbing; }
+.sticky-colors, .sticky-actions { display: flex; align-items: center; gap: 4px; }
+.sticky-dot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(0, 0, 0, 0.35); padding: 0; cursor: pointer; }
+.sticky-dot.is-current { outline: 2px solid #2a2418; outline-offset: 1px; }
+.sticky-dot.dot-yellow { background: #fff3a3; }
+.sticky-dot.dot-green { background: #c9f2b5; }
+.sticky-dot.dot-pink { background: #ffd0dc; }
+.sticky-dot.dot-blue { background: #c5e3ff; }
+.sticky-btn {
+  min-width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #2a2418;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sticky-btn:hover, .sticky-btn:focus-visible { background: rgba(0, 0, 0, 0.14); }
+.sticky-btn.is-on { background: rgba(0, 0, 0, 0.2); }
+.sticky-note.is-pinned { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), 0 0 0 2px rgba(42, 36, 24, 0.35); }
+.sticky-text {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: #2a2418;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 8px 10px 10px;
+}
+.sticky-text::placeholder { color: rgba(42, 36, 24, 0.5); }
+.sticky-add {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 71;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #f1dc62;
+  color: #2a2418;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.sticky-add:hover, .sticky-add:focus-visible { background: #ffe97a; }
+.sticky-count { margin-left: 2px; padding: 0 7px; border-radius: 999px; background: #2a2418; color: #fff3a3; font-size: 12px; }
+@media print { .sticky-layer, .sticky-add { display: none; } }

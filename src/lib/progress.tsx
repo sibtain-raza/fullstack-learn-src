@@ -12,6 +12,29 @@ import { usePath } from './path';
 
 const STORAGE_KEY = 'jvm-path:progress:v1';
 
+export type StickyColor = 'yellow' | 'green' | 'pink' | 'blue';
+
+/** A floating note. Unpinned, it stays on one page at a spot in the page; pinned, it follows you on every page. */
+export interface Sticky {
+  id: string;
+  text: string;
+  color: StickyColor;
+  /** Position in pixels: from the top-left of the page, or of the window when pinned. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  pinned: boolean;
+  collapsed: boolean;
+  /** The page it belongs to when it is not pinned (the hash route, such as /lesson/mk-outbox). */
+  page: string;
+  updatedAt: string;
+  /** A deleted note stays as a marker so the deletion reaches your other devices. */
+  deleted?: boolean;
+}
+
+const STICKY_COLORS: StickyColor[] = ['yellow', 'green', 'pink', 'blue'];
+
 export interface QuizResult {
   correct: number;
   total: number;
@@ -52,6 +75,8 @@ export interface ProgressState {
   activity: Record<string, number>;
   /** lesson id -> ISO time its lab completion code was accepted */
   labs: Record<string, string>;
+  /** sticky note id -> the note */
+  stickies: Record<string, Sticky>;
   lastLesson?: string;
 }
 
@@ -97,6 +122,10 @@ interface ProgressApi {
   toggleStep: (projectId: string, index: number) => void;
   getNote: (lessonId: string) => string;
   saveNote: (lessonId: string, text: string) => void;
+  /** Creates or replaces a sticky note. */
+  saveSticky: (sticky: Sticky) => void;
+  /** Deletes a sticky note (a marker is kept so the deletion syncs). */
+  removeSticky: (id: string) => void;
   exportJson: () => string;
   /** Replaces progress with a backup. Returns an error message, or undefined on success. */
   importJson: (raw: string) => string | undefined;
@@ -119,10 +148,36 @@ const emptyState: ProgressState = {
   notes: {},
   activity: {},
   labs: {},
+  stickies: {},
 };
 
 function asRecord<T>(value: unknown): Record<string, T> {
   return value && typeof value === 'object' ? (value as Record<string, T>) : {};
+}
+
+const finite = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
+
+/** Keeps only well-formed notes, so a bad backup or a newer version of the app cannot break the page. */
+function cleanStickies(value: unknown): Record<string, Sticky> {
+  const out: Record<string, Sticky> = {};
+  for (const [id, raw] of Object.entries(asRecord<Partial<Sticky>>(value))) {
+    if (!raw || typeof raw !== 'object') continue;
+    out[id] = {
+      id,
+      text: typeof raw.text === 'string' ? raw.text.slice(0, 20000) : '',
+      color: STICKY_COLORS.includes(raw.color as StickyColor) ? (raw.color as StickyColor) : 'yellow',
+      x: Math.max(0, finite(raw.x, 40)),
+      y: Math.max(0, finite(raw.y, 120)),
+      w: Math.min(3000, Math.max(120, finite(raw.w, 240))),
+      h: Math.min(3000, Math.max(80, finite(raw.h, 180))),
+      pinned: raw.pinned === true,
+      collapsed: raw.collapsed === true,
+      page: typeof raw.page === 'string' ? raw.page : '/',
+      updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '1970-01-01T00:00:00.000Z',
+      ...(raw.deleted === true ? { deleted: true } : {}),
+    };
+  }
+  return out;
 }
 
 function normalize(parsed: Partial<ProgressState>): ProgressState {
@@ -144,6 +199,7 @@ function normalize(parsed: Partial<ProgressState>): ProgressState {
     notes: asRecord<string>(parsed.notes),
     activity: asRecord<number>(parsed.activity),
     labs: asRecord<string>(parsed.labs),
+    stickies: cleanStickies(parsed.stickies),
     lastLesson: typeof parsed.lastLesson === 'string' ? parsed.lastLesson : undefined,
   };
 }
@@ -330,6 +386,19 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const saveSticky = useCallback((sticky: Sticky) => {
+    setState((current) => ({ ...current, stickies: { ...current.stickies, [sticky.id]: sticky } }));
+  }, []);
+
+  const removeSticky = useCallback((id: string) => {
+    setState((current) => {
+      const old = current.stickies[id];
+      if (!old) return current;
+      const gone: Sticky = { ...old, text: '', deleted: true, updatedAt: new Date().toISOString() };
+      return { ...current, stickies: { ...current.stickies, [id]: gone } };
+    });
+  }, []);
+
   const exportJson = useCallback(
     () => JSON.stringify({ app: 'jvm-path', version: 1, exportedAt: new Date().toISOString(), state }, null, 2),
     [state],
@@ -390,6 +459,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       toggleStep,
       getNote,
       saveNote,
+      saveSticky,
+      removeSticky,
       exportJson,
       importJson,
       visit,
@@ -419,6 +490,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       toggleStep,
       getNote,
       saveNote,
+      saveSticky,
+      removeSticky,
       exportJson,
       importJson,
       visit,
