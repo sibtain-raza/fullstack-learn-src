@@ -20,6 +20,8 @@ export interface DiagramStep {
 export interface Diagram {
   /** Heading shown above the diagram. Defaults to the architecture wording. */
   title?: string;
+  /** Show parts that do not exist yet as faint ghosts and draw only the arrows that exist in the current step. */
+  reveal?: boolean;
   nodes: DiagramNode[];
   edges: [string, string][];
   steps: DiagramStep[];
@@ -569,3 +571,62 @@ export const diagrams: Record<string, Diagram> = {
     ],
   },
 };
+
+/**
+ * The Marketplace as it grows, one step per phase. Nodes that exist so far are lit; the arrows lit are the calls
+ * that exist at that point (a later phase replaces some, such as the client calling the monolith directly).
+ */
+function growth(): Diagram {
+  const nodes: DiagramNode[] = [
+    n('client', 'Browser and apps', 0, 1, 'client'),
+    n('nginx', 'nginx edge', 1, 1, 'edge'),
+    n('gateway', 'Gateway', 2, 1, 'edge'),
+    n('market', 'Marketplace monolith', 3, 1, 'service'),
+    n('payments', 'Payments service', 4, 0, 'service'),
+    n('psp', 'Payment provider', 5, 0, 'client'),
+    n('idp', 'Sign-in provider', 3, 0, 'client'),
+    n('k8s', 'CI/CD and Kubernetes', 1, 0, 'edge'),
+    n('pg', 'PostgreSQL', 3, 2, 'store'),
+    n('search', 'Search index', 2, 2, 'store'),
+    n('redis', 'Redis cache', 4, 2, 'store'),
+    n('mongo', 'MongoDB reviews', 2, 3, 'store'),
+    n('kafka', 'Kafka events', 4, 3, 'queue'),
+    n('rabbit', 'RabbitMQ jobs', 5, 3, 'queue'),
+    n('worker', 'Workers', 5, 2, 'service'),
+    n('s3', 'Object storage', 0, 3, 'store'),
+    n('lambda', 'Thumbnail function', 1, 3, 'service'),
+    n('obs', 'Metrics, traces, alerts', 3, 4, 'edge'),
+  ];
+  type E = [string, string];
+  const phases: { caption: string; add: string[]; edges: E[]; drop?: E[] }[] = [
+    { caption: 'Phase 0, kickoff: one Go program, a domain model, config, logging and clean shutdown. Everything lives in one process.', add: ['client', 'market'], edges: [['client', 'market']] },
+    { caption: 'Phase 1, identity: sign-up, login, roles and a sign-in provider. Still one program; the users now need a database.', add: ['idp'], edges: [['market', 'idp']] },
+    { caption: 'Phase 2, catalog: PostgreSQL holds products and users, with migrations, constraints and a GraphQL view.', add: ['pg'], edges: [['market', 'pg']] },
+    { caption: 'Phase 3, search and cache: a search index for ranked results, Redis for hot reads, MongoDB for reviews.', add: ['search', 'redis', 'mongo'], edges: [['market', 'search'], ['market', 'redis'], ['market', 'mongo']] },
+    { caption: 'Phase 4, cart and orders: transactions, locks and idempotency keys make checkout safe. No new box; the rules live in PostgreSQL.', add: [], edges: [['market', 'pg']] },
+    { caption: 'Phase 5, payments: a provider is called with idempotent requests, answers by signed webhook, and an outbox keeps the change and its event together.', add: ['psp'], edges: [['market', 'psp']] },
+    { caption: 'Phase 6, events: order events go to Kafka, jobs to RabbitMQ, and workers send mail and reserve stock.', add: ['kafka', 'rabbit', 'worker'], edges: [['market', 'kafka'], ['market', 'rabbit'], ['rabbit', 'worker'], ['kafka', 'worker']] },
+    { caption: 'Phase 7, realtime and files: order tracking streams over SSE, and sellers upload images straight to object storage.', add: ['s3'], edges: [['client', 's3'], ['market', 's3']] },
+    { caption: 'Phase 8, scale: nginx balances several instances, with rate limits, timeouts and a breaker around the provider.', add: ['nginx'], edges: [['client', 'nginx'], ['nginx', 'market']], drop: [['client', 'market']] },
+    { caption: 'Phase 9, services: payments is split out behind gRPC, a gateway fronts everything, and services prove identity with mTLS.', add: ['gateway', 'payments'], edges: [['nginx', 'gateway'], ['gateway', 'market'], ['gateway', 'payments'], ['payments', 'psp']], drop: [['nginx', 'market'], ['market', 'psp']] },
+    { caption: 'Phase 10, observability: structured logs, metrics, traces across both services, and alerts on the SLO burn rate.', add: ['obs'], edges: [['market', 'obs']] },
+    { caption: 'Phase 11, ship it: a locked-down image, a pipeline, Kubernetes with safe rollouts, Terraform, flags and a serverless thumbnailer.', add: ['k8s', 'lambda'], edges: [['k8s', 'market'], ['s3', 'lambda']] },
+  ];
+  const active = new Set<string>();
+  const live = new Map<string, E>();
+  const key = (e: E) => `${e[0]}>${e[1]}`;
+  const all = new Map<string, E>();
+  const steps: DiagramStep[] = phases.map((phase) => {
+    phase.add.forEach((id) => active.add(id));
+    phase.drop?.forEach((e) => live.delete(key(e)));
+    phase.edges.forEach((e) => {
+      live.set(key(e), e);
+      all.set(key(e), e);
+    });
+    phase.drop?.forEach((e) => all.set(key(e), e));
+    return { caption: phase.caption, nodes: [...active], edges: [...live.values()] };
+  });
+  return { title: 'The system grows, phase by phase', reveal: true, nodes, edges: [...all.values()], steps };
+}
+
+export const marketArchitecture: Diagram = growth();

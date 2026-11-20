@@ -4344,3 +4344,6 @@ a.btn-primary,
   color: var(--text-muted, rgba(127, 127, 127, 0.9));
   font-weight: 600;
 }
+
+.diagram-node.is-ghost { opacity: 0.2; }
+.diagram-node.is-ghost .diagram-label { opacity: 0.7; }

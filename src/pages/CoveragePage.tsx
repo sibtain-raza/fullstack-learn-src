@@ -6,6 +6,8 @@ import {
   type CoverageGroup,
   type CoverageTopic,
 } from '../content/coverage';
+import { marketRoadmapCoverage } from '../content/marketCoverage';
+import { usePath } from '../lib/path';
 import { useProgress } from '../lib/progress';
 import { lessonHref } from '../lib/router';
 
@@ -31,8 +33,14 @@ function topicState(topic: CoverageTopic, isComplete: (id: string) => boolean) {
 
 export function CoveragePage() {
   const { isComplete } = useProgress();
-  const [source, setSource] = useState<Source>('roadmap');
-  const { label, url, groups } = SOURCES[source];
+  const { path } = usePath();
+  const [chosen, setSource] = useState<Source>('roadmap');
+  // The Marketplace path is mapped to roadmap.sh/backend only; the primer is mapped to the Backend path.
+  const market = path === 'market';
+  const source: Source = market ? 'roadmap' : chosen;
+  const base = SOURCES[source];
+  const { label, url } = base;
+  const groups = market ? marketRoadmapCoverage : base.groups;
 
   const all = groups.flatMap((group) => group.topics);
   const covered = all.filter((topic) => topic.lessons.length > 0).length;
@@ -44,9 +52,12 @@ export function CoveragePage() {
         <p className="eyebrow">Alignment</p>
         <h1 className="lesson-title">Topic coverage</h1>
         <p className="lesson-summary">
-          Every topic from two reference curricula, mapped to the lesson that teaches it. Open a
-          lesson from any row; a topic turns green when all of its lessons are complete.
+          {market
+            ? 'Every section of the backend roadmap, mapped to the Marketplace lesson that teaches it, with the gaps shown plainly. '
+            : 'Every topic from two reference curricula, mapped to the lesson that teaches it. '}
+          Open a lesson from any row; a topic turns green when all of its lessons are complete.
         </p>
+        {market ? null : (
         <div className="coverage-tabs" role="tablist" aria-label="Reference curriculum">
           {(Object.keys(SOURCES) as Source[]).map((key) => (
             <button
@@ -61,6 +72,7 @@ export function CoveragePage() {
             </button>
           ))}
         </div>
+        )}
         <p className="coverage-summary">
           <a href={url} target="_blank" rel="noreferrer">
             {label}

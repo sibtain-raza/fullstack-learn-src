@@ -70,6 +70,7 @@ export function DiagramSteps({ diagram }: { diagram: Diagram }) {
           const start = edgePoint(a, x(b) + NODE_W / 2, y(b) + NODE_H / 2);
           const end = edgePoint(b, x(a) + NODE_W / 2, y(a) + NODE_H / 2);
           const active = isActiveEdge(from, to);
+          if (diagram.reveal && !active) return null;
           return (
             <line
               key={`${from}-${to}`}
@@ -86,7 +87,7 @@ export function DiagramSteps({ diagram }: { diagram: Diagram }) {
         {diagram.nodes.map((node) => (
           <g
             key={node.id}
-            className={`diagram-node kind-${node.kind}${current.nodes.includes(node.id) ? ' is-active' : ''}`}
+            className={`diagram-node kind-${node.kind}${current.nodes.includes(node.id) ? ' is-active' : diagram.reveal ? ' is-ghost' : ''}`}
           >
             <rect x={x(node)} y={y(node)} width={NODE_W} height={NODE_H} rx="10" />
             <foreignObject x={x(node)} y={y(node)} width={NODE_W} height={NODE_H}>

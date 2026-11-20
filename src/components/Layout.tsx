@@ -15,7 +15,7 @@ const NAV = [
   { label: 'Roadmap', href: '#/roadmap', routes: ['roadmap'], paths: ['backend', 'frontend', 'ai', 'market'] },
   { label: 'Projects', href: '#/projects', routes: ['projects', 'project'], paths: ['backend', 'frontend', 'ai', 'market'] },
   { label: 'Progress', href: '#/progress', routes: ['progress'], paths: ['backend', 'frontend', 'ai', 'market'] },
-  { label: 'Coverage', href: '#/coverage', routes: ['coverage'], paths: ['backend'] },
+  { label: 'Coverage', href: '#/coverage', routes: ['coverage'], paths: ['backend', 'market'] },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {

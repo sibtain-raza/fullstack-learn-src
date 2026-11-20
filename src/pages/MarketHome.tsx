@@ -1,5 +1,7 @@
 import { findLesson } from '../content';
+import { DiagramSteps } from '../components/DiagramSteps';
 import { TodayCard } from '../components/TodayCard';
+import { marketArchitecture } from '../content/diagrams';
 import { TrackCard } from '../components/TrackCard';
 import { usePath } from '../lib/path';
 import { useProgress } from '../lib/progress';
@@ -129,6 +131,8 @@ export function MarketHome() {
           ))}
         </div>
       </section>
+
+      <DiagramSteps diagram={marketArchitecture} />
 
       <section className="tracks-section" aria-labelledby="tracks-title">
         <div className="section-head">
