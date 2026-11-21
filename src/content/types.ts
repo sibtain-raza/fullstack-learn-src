@@ -75,6 +75,16 @@ export interface Lab {
   needs?: 'docker-floci';
 }
 
+/** A hands-on task for a lesson: what to build, the steps to tick off, and how to know it works. */
+export interface BuildTask {
+  /** Two or three sentences: what you are building and why this lesson needs it. Inline markup allowed. */
+  brief: string;
+  /** Do these in order. Each one is a single action you can tick off. Inline markup allowed. */
+  steps: string[];
+  /** One sentence: what you can see or run when the build is right. */
+  check: string;
+}
+
 /** A lesson as it is written. Times are worked out from the content in index.ts. */
 export interface LessonSource {
   id: string;
@@ -90,6 +100,8 @@ export interface LessonSource {
   takeaways: string[];
   recall?: RecallCard[];
   lab?: Lab;
+  /** The hands-on task shown from the phase card. Lessons without one fall back to their lab. */
+  build?: BuildTask;
   /** Shown before a worked design: sketch your own answer first. */
   designFirst?: string;
 }

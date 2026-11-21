@@ -75,6 +75,10 @@ export interface ProgressState {
   activity: Record<string, number>;
   /** lesson id -> ISO time its lab completion code was accepted */
   labs: Record<string, string>;
+  /** lesson id -> ISO time its build task was marked done */
+  builds: Record<string, string>;
+  /** `${lessonId}:${stepIndex}` -> ISO time the build step was ticked off */
+  buildSteps: Record<string, string>;
   /** sticky note id -> the note */
   stickies: Record<string, Sticky>;
   lastLesson?: string;
@@ -112,6 +116,10 @@ interface ProgressApi {
   recordReview: (key: string, correct: boolean) => void;
   isLabDone: (lessonId: string) => boolean;
   markLab: (lessonId: string) => void;
+  isBuildDone: (lessonId: string) => boolean;
+  toggleBuild: (lessonId: string) => void;
+  isBuildStepDone: (lessonId: string, index: number) => boolean;
+  toggleBuildStep: (lessonId: string, index: number) => void;
   isExerciseDone: (lessonId: string, index: number) => boolean;
   toggleExercise: (lessonId: string, index: number) => void;
   getAttempt: (lessonId: string, slot: number | string) => string | undefined;
@@ -148,6 +156,8 @@ const emptyState: ProgressState = {
   notes: {},
   activity: {},
   labs: {},
+  builds: {},
+  buildSteps: {},
   stickies: {},
 };
 
@@ -199,6 +209,8 @@ function normalize(parsed: Partial<ProgressState>): ProgressState {
     notes: asRecord<string>(parsed.notes),
     activity: asRecord<number>(parsed.activity),
     labs: asRecord<string>(parsed.labs),
+    builds: asRecord<string>(parsed.builds),
+    buildSteps: asRecord<string>(parsed.buildSteps),
     stickies: cleanStickies(parsed.stickies),
     lastLesson: typeof parsed.lastLesson === 'string' ? parsed.lastLesson : undefined,
   };
@@ -308,6 +320,34 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         ? current
         : withActivity({ ...current, labs: { ...current.labs, [lessonId]: new Date().toISOString() } }),
     );
+  }, []);
+
+  const isBuildDone = useCallback((lessonId: string) => Boolean(state.builds[lessonId]), [state.builds]);
+
+  const toggleBuild = useCallback((lessonId: string) => {
+    setState((current) => {
+      const builds = { ...current.builds };
+      if (builds[lessonId]) delete builds[lessonId];
+      else builds[lessonId] = new Date().toISOString();
+      const updated = { ...current, builds };
+      return builds[lessonId] ? withActivity(updated) : updated;
+    });
+  }, []);
+
+  const isBuildStepDone = useCallback(
+    (lessonId: string, index: number) => Boolean(state.buildSteps[`${lessonId}:${index}`]),
+    [state.buildSteps],
+  );
+
+  const toggleBuildStep = useCallback((lessonId: string, index: number) => {
+    const key = `${lessonId}:${index}`;
+    setState((current) => {
+      const buildSteps = { ...current.buildSteps };
+      if (buildSteps[key]) delete buildSteps[key];
+      else buildSteps[key] = new Date().toISOString();
+      const updated = { ...current, buildSteps };
+      return buildSteps[key] ? withActivity(updated) : updated;
+    });
   }, []);
 
   const isExerciseDone = useCallback(
@@ -450,6 +490,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       recordReview,
       isLabDone,
       markLab,
+      isBuildDone,
+      toggleBuild,
+      isBuildStepDone,
+      toggleBuildStep,
       isExerciseDone,
       toggleExercise,
       getAttempt,
@@ -481,6 +525,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       recordReview,
       isLabDone,
       markLab,
+      isBuildDone,
+      toggleBuild,
+      isBuildStepDone,
+      toggleBuildStep,
       isExerciseDone,
       toggleExercise,
       getAttempt,

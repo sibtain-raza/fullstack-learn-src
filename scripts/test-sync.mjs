@@ -30,7 +30,7 @@ const test = (name, fn) => {
   }
 };
 
-const empty = () => ({ completed: {}, quiz: {}, bookmarks: {}, missed: {}, exercises: {}, srs: {}, attempts: {}, projectSteps: {}, notes: {}, activity: {}, labs: {}, stickies: {} });
+const empty = () => ({ completed: {}, quiz: {}, bookmarks: {}, missed: {}, exercises: {}, srs: {}, attempts: {}, projectSteps: {}, notes: {}, activity: {}, labs: {}, builds: {}, buildSteps: {}, stickies: {} });
 const progress = (patch) => ({ ...empty(), ...patch });
 
 test('lessons completed on either device stay completed, with the earliest time', () => {

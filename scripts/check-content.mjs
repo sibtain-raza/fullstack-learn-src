@@ -61,6 +61,10 @@ for (const track of tracks) {
     if (!lesson.sections.some((section) => section.walkthrough)) report('no step-by-step walkthrough');
     if ((lesson.recall ?? []).length < 3) report('fewer than 3 recall cards');
     if (!lesson.lab) report('no lab');
+    if (lesson.build) {
+      if (lesson.build.steps.length < 3 || lesson.build.steps.length > 7) errors.push(`${at}: build task needs 3 to 7 steps`);
+      if (lesson.build.brief.length < 40 || lesson.build.check.length < 20) errors.push(`${at}: build brief or check too short`);
+    }
     if ((lesson.exercises ?? []).length === 0) report('no exercise');
     if (lesson.quiz.length < 5) report(`${lesson.quiz.length} quiz questions, needs 5`);
     const withCode = lesson.quiz.filter((question) => question.code).length;

@@ -31,6 +31,8 @@ export function mergeProgress(local: ProgressState, remote: ProgressState): Prog
     completed: unionWith(local.completed, remote.completed, earlier),
     exercises: unionWith(local.exercises, remote.exercises, earlier),
     labs: unionWith(local.labs, remote.labs, earlier),
+    builds: unionWith(local.builds ?? {}, remote.builds ?? {}, earlier),
+    buildSteps: unionWith(local.buildSteps ?? {}, remote.buildSteps ?? {}, earlier),
     projectSteps: unionWith(local.projectSteps, remote.projectSteps, earlier),
     bookmarks: unionWith(local.bookmarks, remote.bookmarks, earlier),
     missed: unionWith(local.missed, remote.missed, later),

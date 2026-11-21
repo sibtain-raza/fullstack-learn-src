@@ -1,5 +1,6 @@
 import type { Lesson, LessonSource, PathId, QuizQuestion, Track } from './types';
 import { aiTrackMeta } from './aiTracks';
+import { buildTasks } from './builds';
 import { frontendTrackMeta } from './frontendTracks';
 import { marketTrackMeta } from './marketTracks';
 import { migratedTracks } from './lessons';
@@ -82,7 +83,7 @@ export const tracks: Track[] = [
   ...marketTrackMeta.map((track) => ({ ...track, path: 'market' as const })),
 ].map((track) => ({
   ...track,
-  lessons: (lessonSources[track.id] ?? []).map((lesson) => timed({ ...lesson, quiz: lesson.quiz.map(shuffled) })),
+  lessons: (lessonSources[track.id] ?? []).map((lesson) => timed({ ...lesson, build: lesson.build ?? buildTasks[lesson.id], quiz: lesson.quiz.map(shuffled) })),
 }));
 
 export const lessons: Lesson[] = tracks.flatMap((track) => track.lessons);

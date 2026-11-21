@@ -4493,3 +4493,28 @@ a.btn-primary,
 
 .go-idea, .go-remember { font-size: 1rem; }
 .go-idea { margin: 4px 0 10px; }
+
+/* ---------- lesson activity rows and side panel ---------- */
+.activity-rows { display: grid; gap: var(--s3); margin-top: var(--s5); }
+.activity-row { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--color-border, rgba(128,128,128,.3)); border-radius: 10px; }
+.activity-row.is-done { border-color: var(--teal); }
+.activity-open { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.activity-open strong { font-size: 16px; }
+.activity-open .activity-line { color: var(--muted); font-size: 14px; }
+.activity-open .activity-go { margin-left: auto; color: var(--accent, var(--teal)); font-size: 14px; }
+.side-panel-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.4); display: flex; justify-content: flex-end; }
+.side-panel { width: min(520px, 100%); height: 100%; overflow-y: auto; background: var(--color-surface, Canvas); color: inherit; padding: var(--s5); box-shadow: -8px 0 24px rgba(0,0,0,.25); }
+.side-panel { overflow-x: hidden; }
+.side-panel .inline-code, .side-panel code, .side-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.side-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s4); }
+.side-panel-head h2 { margin: 0; font-size: 20px; }
+body.has-side-panel { overflow: hidden; }
+.build-brief { margin: 0 0 var(--s3); }
+.build-count { color: var(--muted); font-size: 13px; margin: 0 0 var(--s2); }
+.build-steps { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; gap: var(--s3); }
+.build-steps label, .build-done { display: flex; gap: var(--s2); align-items: flex-start; font-size: 15px; line-height: 1.5; }
+.build-brief, .build-check { font-size: 15px; line-height: 1.5; }
+.build-check { margin: 0 0 var(--s4); }
+.build-done { font-weight: 600; }
+
+.nav-btn.is-locked { opacity: .55; cursor: not-allowed; pointer-events: none; }

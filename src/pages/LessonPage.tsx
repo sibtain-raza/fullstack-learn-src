@@ -5,13 +5,10 @@ import { CodeTraceView } from '../components/CodeTraceView';
 import { DiagramSteps } from '../components/DiagramSteps';
 import { DesignFirst } from '../components/DesignFirst';
 import { HighlightButton } from '../components/HighlightButton';
-import { Exercises } from '../components/Exercises';
 import { FocusBar } from '../components/FocusBar';
 import { SectionCheck } from '../components/SectionCheck';
-import { LabPanel } from '../components/LabPanel';
+import { LessonActivities, useLessonChecks } from '../components/LessonActivities';
 import { Notes } from '../components/Notes';
-import { Quiz } from '../components/Quiz';
-import { RecallCards } from '../components/RecallCards';
 import { Sidebar } from '../components/Sidebar';
 import { findLesson, neighbours, pathTracks } from '../content';
 import { traces } from '../content/traces';
@@ -37,7 +34,6 @@ export function LessonPage({ id }: { id: string }) {
   const hl = (key: string) => highlights.isOpen(`${id}:${key}`, false);
   const toggleHl = (key: string) => highlights.toggle(`${id}:${key}`, false);
   const {
-    state,
     isComplete,
     toggleComplete,
     markComplete,
@@ -45,9 +41,8 @@ export function LessonPage({ id }: { id: string }) {
     trackProgress,
     isBookmarked,
     toggleBookmark,
-    isExerciseDone,
-    getAttempt,
     isLabDone,
+    isBuildDone,
   } = useProgress();
 
   useEffect(() => {
@@ -156,17 +151,15 @@ export function LessonPage({ id }: { id: string }) {
     .map((prereqId) => findLesson(prereqId)?.lesson)
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
-  const quizDone = Boolean(state.quiz[lesson.id]);
-  const exercises = lesson.exercises ?? [];
-  const exerciseDone = exercises.every(
-    (_, position) => isExerciseDone(lesson.id, position) || Boolean(getAttempt(lesson.id, position)),
-  );
-  const labDone = isLabDone(lesson.id);
-  const canComplete = done || (quizDone && exerciseDone);
+  const checks = useLessonChecks(lesson);
+  const labDone = isLabDone(lesson.id) || isBuildDone(lesson.id);
+  // Moving on needs every activity ticked, unless the lesson was already completed.
+  const canComplete = done || checks.all;
   const checklist = [
-    { label: 'Answer every quiz question', done: quizDone },
-    ...(exercises.length > 0 ? [{ label: 'Write your own attempt at the exercise', done: exerciseDone }] : []),
-    ...(lesson.lab ? [{ label: 'Pass the lab and enter its code (counts as practised)', done: labDone }] : []),
+    ...(checks.hands.applies ? [{ label: 'Hands-on: mark every exercise solved', done: checks.hands.done }] : []),
+    ...(checks.build.applies ? [{ label: 'Build it: tick "I built it and it works"', done: checks.build.done }] : []),
+    { label: 'Check yourself: score 80% or more on the quiz', done: checks.quiz.done },
+    ...(checks.recall.applies ? [{ label: 'From memory: grade every card', done: checks.recall.done }] : []),
   ];
 
   function finishAndContinue() {
@@ -394,17 +387,7 @@ export function LessonPage({ id }: { id: string }) {
           body
         )}
 
-        {showRest && lesson.exercises && lesson.exercises.length > 0 ? (
-          <Exercises key={`ex-${lesson.id}`} lessonId={lesson.id} exercises={lesson.exercises} />
-        ) : null}
-
-        {showRest && lesson.lab ? <LabPanel key={`lab-${lesson.id}`} lessonId={lesson.id} lab={lesson.lab} /> : null}
-
-        {showRest ? <Quiz key={lesson.id} lessonId={lesson.id} questions={lesson.quiz} /> : null}
-
-        {showRest && lesson.recall && lesson.recall.length > 0 ? (
-          <RecallCards key={`recall-${lesson.id}`} lessonId={lesson.id} cards={lesson.recall} />
-        ) : null}
+        {showRest ? <LessonActivities key={`activities-${lesson.id}`} lesson={lesson} /> : null}
 
         {showRest ? <Notes key={`notes-${lesson.id}`} lessonId={lesson.id} /> : null}
 
@@ -432,11 +415,6 @@ export function LessonPage({ id }: { id: string }) {
                 <button type="button" className="btn btn-ghost" disabled={!canComplete} onClick={finishAndContinue}>
                   Complete & continue →
                 </button>
-                {!canComplete ? (
-                  <a className="btn btn-ghost" href={lessonHref(next.id)}>
-                    Skip for now
-                  </a>
-                ) : null}
               </>
             ) : (
               <a className="btn btn-ghost" href="#/roadmap">
@@ -446,8 +424,7 @@ export function LessonPage({ id }: { id: string }) {
           </div>
           {!canComplete ? (
             <p className="exercise-attempt-note">
-              A lesson counts as complete once you have done the quiz and tried the exercise. Skipping leaves it
-              open so you can come back.
+              The next lesson unlocks once every box above is ticked.
             </p>
           ) : null}
         </section>
@@ -464,10 +441,17 @@ export function LessonPage({ id }: { id: string }) {
             <span />
           )}
           {next ? (
-            <a className="nav-btn nav-btn-right" href={lessonHref(next.id)}>
-              <span className="nav-label">Next →</span>
-              <span className="nav-title">{next.title}</span>
-            </a>
+            canComplete ? (
+              <a className="nav-btn nav-btn-right" href={lessonHref(next.id)}>
+                <span className="nav-label">Next →</span>
+                <span className="nav-title">{next.title}</span>
+              </a>
+            ) : (
+              <span className="nav-btn nav-btn-right is-locked" aria-disabled="true">
+                <span className="nav-label">🔒 Next →</span>
+                <span className="nav-title">Tick every box above to unlock</span>
+              </span>
+            )
           ) : (
             <a className="nav-btn nav-btn-right" href="#/roadmap">
               <span className="nav-label">All done →</span>
