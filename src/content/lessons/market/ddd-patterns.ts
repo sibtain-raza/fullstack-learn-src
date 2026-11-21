@@ -25,7 +25,7 @@ export const dddPatterns: LessonSource = {
     {
       heading: 'The Shipment aggregate',
       paragraphs: [
-        'The package `internal/shipping` is a small context written this way. `Address` is a value object: `NewAddress` trims the fields and refuses an empty street, city or postcode, so an invalid address cannot exist anywhere in the program. `Shipment` is the aggregate root. Its `status` field is unexported, so no code outside the package can set it; the only way to change it is a method that checks the rule: `Pack` only from created, `Ship` only from packed, `Deliver` only from shipped, `Cancel` only before shipping, and `ChangeAddress` only before the parcel leaves. A forbidden move returns `ErrIllegal` and leaves the object unchanged, which a test confirms. This is a **state machine**, and putting it in the aggregate means no handler, job or script can skip a step by writing a column.',
+        'The package `internal/shipping` is a small context written this way. `Address` is a value object: `NewAddress` trims the fields and refuses an empty street, city or postcode, so an address made through `NewAddress` is always valid. That is a weaker promise than "an invalid address cannot exist": in Go every type has a **zero value** (a struct with every field empty or 0), and any package can write `shipping.Address{}` or `shipping.Shipment{}` and the compiler accepts it. Unexported fields only stop other packages setting fields one by one; they do not stop the empty struct. So the package also checks at its doors: `Address.IsZero` reports a missing part, `New` and `ChangeAddress` return `ErrInvalid` for an empty address, and both repositories refuse to store an empty `Shipment{}` (its empty status is also detectably wrong, because no move starts from it). `Shipment` is the aggregate root. Its `status` field is unexported, so no code outside the package can set it; the only way to change it is a method that checks the rule: `Pack` only from created, `Ship` only from packed, `Deliver` only from shipped, `Cancel` only before shipping, and `ChangeAddress` only before the parcel leaves. A forbidden move returns `ErrIllegal` and leaves the object unchanged, which a test confirms. This is a **state machine**, and putting it in the aggregate means no handler, job or script can skip a step by writing a column.',
         'Each successful change records a **domain event** in the past tense: `shipment.created`, `shipment.packed`, `shipment.shipped`. The aggregate does not publish anything itself; it collects events and `Events()` hands them over and clears them, so the caller publishes them once, after the save succeeds, typically through the outbox from Phase 5. Events are how one context tells others that something happened without knowing who listens, which keeps the contexts apart.',
         'The way a shipment is priced is a different kind of rule: it changes often and has several alternatives. That is a **strategy**. `Rate` is an interface with one method, `Quote(address, weight)`, and `Flat`, `PerKg` and `FreeInZone` implement it. `PerKg(300, 200, 20000)` charges 300 plus 200 per started kilogram, so 1,001 g costs 700, and refuses over 20 kg. `FreeInZone("4110", inner)` is a **decorator**: it wraps another strategy and waives the price for one delivery zone, otherwise delegating. Strategies stack without the shipment knowing. `New` is a **factory**: the one way to start a shipment, and it refuses a parcel the rate refuses, so an unpriceable shipment cannot be created.',
       ],
@@ -82,15 +82,85 @@ func (s *Shipment) Ship() error { return s.move([]Status{Packed}, Shipped, "ship
         body: 'Keep aggregates as small as the invariants allow, and refer to other aggregates by id, not by pointer. A giant Order that contains the Customer, the Products and the Shipments forces every change to lock and load everything, which is the opposite of what the boundary is for.',
       },
     },
+    {
+      heading: 'When two requests race: the version column in action',
+      paragraphs: [
+        'The state machine checks its rule on an **in-memory copy** that was loaded from the database. With two requests at once, both copies can be stale. Take a packed shipment. At the same moment the warehouse presses **Ship** and the customer presses **Cancel**. Both requests load the row and see `packed`. `Ship()` is legal against its copy, so it sets `shipped`. `Cancel()` is also legal against its copy, so it sets `cancelled`. If both simply write the row, the last writer wins: the parcel has left the warehouse, the database says cancelled, and a `shipment.shipped` and a `shipment.cancelled` event may both go out, so payments could refund an order that is in transit. Each method call was valid on its own; the combination broke "Cancel only before shipping".',
+        'The fix is **optimistic locking**, and the shipping repository already does it. You load version 3 and save with `UPDATE shipments SET status = $2, version = version + 1 WHERE id = $1 AND version = 3`. If another request saved first, the row is now version 4, nothing matches, zero rows change, and `Save` returns `ErrConflict`. The loser must not just give up and must not force its write. It **reloads and applies the move again**. This time `Cancel()` sees `shipped`, so the aggregate answers `ErrIllegal`, which the handler turns into a 409 telling the customer the parcel has already left. The rule is now checked against fresh data, which is the only data that counts.',
+        'That reload-and-retry loop is the small function `Update` below. It takes the id and **the move as a function**, so the same loop serves `Ship`, `Cancel`, `Pack` and any later step. It retries a few times and only on `ErrConflict`; any other error, including `ErrIllegal`, is returned at once. The test starts Ship and Cancel together from one packed shipment, fifty times, against the in-memory adapter and against real Postgres under `-race`. In every round exactly one wins, and the loser got `ErrIllegal`, never a silent overwrite and never both outcomes.',
+        'The alternative is **pessimistic locking**: `SELECT ... FOR UPDATE` inside a transaction, which makes the second request **wait** until the first commits and then read the new state. It needs no retry loop but holds a row lock, so the transaction must stay short and you must never call another service while holding it. Pick the version column when conflicts are rare and requests are short; pick `FOR UPDATE` when the same row is fought over constantly. The lesson on locking compares them in more depth.',
+      ],
+      code: [
+        {
+          lang: 'go',
+          file: 'internal/shipping/update.go',
+          code: `const maxAttempts = 3
+
+func Update(ctx context.Context, r Repository, id string, move func(*Shipment) error) error {
+	for attempt := 0; attempt < maxAttempts; attempt++ {
+		s, err := r.Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := move(s); err != nil {
+			return err
+		}
+		err = r.Save(ctx, s)
+		if !errors.Is(err, ErrConflict) {
+			return err
+		}
+	}
+	return ErrConflict
+}`,
+        },
+        {
+          lang: 'go',
+          file: 'internal/shipping/shipping_test.go',
+          code: `var shipErr, cancelErr error
+var wg sync.WaitGroup
+wg.Add(2)
+go func() { defer wg.Done(); shipErr = Update(ctx, r, s.ID, (*Shipment).Ship) }()
+go func() { defer wg.Done(); cancelErr = Update(ctx, r, s.ID, (*Shipment).Cancel) }()
+wg.Wait()
+
+got, _ := r.Get(ctx, s.ID)
+switch got.Status() {
+case Shipped:
+	if shipErr != nil || !errors.Is(cancelErr, ErrIllegal) {
+		t.Fatalf("shipped: ship=%v cancel=%v", shipErr, cancelErr)
+	}
+case Cancelled:
+	if cancelErr != nil || !errors.Is(shipErr, ErrIllegal) {
+		t.Fatalf("cancelled: ship=%v cancel=%v", shipErr, cancelErr)
+	}
+}`,
+        },
+      ],
+      walkthrough: {
+        title: 'Ship and Cancel at the same moment',
+        steps: [
+          'Both requests call `Get` and receive a copy of the shipment at version 2, status `packed`.',
+          'Request A calls `Ship()` on its copy, which is legal, and `Save` runs `UPDATE ... WHERE version = 2`. One row matches, so the status becomes `shipped` and the version becomes 3.',
+          'Request B calls `Cancel()` on its stale copy, which is also legal there, and `Save` runs `UPDATE ... WHERE version = 2`. The row is now version 3, so zero rows match and `Save` returns `ErrConflict`.',
+          '`Update` sees `ErrConflict` and loops: it calls `Get` again and receives status `shipped`, version 3.',
+          '`Cancel()` on the fresh copy is illegal, so the aggregate returns `ErrIllegal`, `Update` returns it, and the handler answers 409. The database says shipped, and only the shipped event goes out.',
+        ],
+      },
+    },
   ],
   takeaways: [
     'Use the business\'s words in the code (ubiquitous language), and let each bounded context own its own meaning for a word.',
-    'An aggregate root enforces every invariant of its cluster; unexported state and methods that check rules make an illegal state unreachable.',
+    'An aggregate root enforces every invariant of its cluster; unexported state and methods that check rules stop illegal changes. Go can still build an empty zero value, so check at the boundaries (IsZero, ErrInvalid) and make the zero value detectably invalid.',
     'Domain events are past-tense facts the aggregate collects and the caller publishes once, after the save, usually through the outbox.',
     'Repository is a small port owned by the domain; one contract test run against the in-memory and Postgres adapters keeps them equivalent, including stale-write and uniqueness rules.',
+    'Two requests can both pass a rule on stale copies; the version column makes the second save fail, and reload-and-retry re-checks the rule against fresh state, so the loser gets ErrIllegal instead of overwriting.',
     'Strategy, factory and decorator solve real problems here; adopt a pattern for the problem it solves, not for ceremony.',
   ],
   recall: [
+    {
+      prompt: 'Ship and Cancel start from the same packed shipment at the same moment. What stops the database ending up cancelled while the parcel has shipped?',
+      answer: 'The save is UPDATE ... WHERE version = n, so the second writer matches no row and gets ErrConflict; it reloads, sees shipped, and Cancel returns ErrIllegal.',
+    },
     {
       prompt: 'What is a bounded context and why does the catalog\'s Product differ from the shipping one?',
       answer: 'A part of the system with its own model and meaning for words; each context needs only the fields relevant to its job, with translation at the border.',
@@ -153,9 +223,21 @@ func (s *Shipment) Ship() error { return s.move([]Status{Packed}, Shipped, "ship
   quiz: [
     q(
       undefined,
+      'Request B loaded the shipment as packed and calls Cancel, but request A has already saved shipped. What does the version check in Save do?',
+      [
+        'It matches no row and returns ErrConflict, so B reloads and Cancel then fails',
+        'It overwrites the row with cancelled because B started before A finished',
+        'It merges both statuses so the shipment becomes shipped and cancelled',
+        'It blocks request A until B has finished writing its own change',
+      ],
+      0,
+      'UPDATE ... WHERE version = old matches nothing once A bumped the version, so B is told to reload.',
+    ),
+    q(
+      undefined,
       'Why is the status field of the Shipment aggregate unexported?',
       [
-        'Only methods that check the rules can change it, so illegal states are unreachable',
+        'Only methods that check the rules can change it, so illegal status changes are refused',
         'Exported fields cannot be stored by a database adapter in a relational table',
         'Unexported fields are faster to read because they skip the access checks',
         'Go does not allow a struct to have an exported field called Status at all',

@@ -144,6 +144,68 @@ const kickoff: GoExplanation[] = [
     ],
   },
   {
+    key: '35znis',
+    starts: 'const maxAttempts = 3',
+    points: [
+      {
+        snippet: `move func(*Shipment) error`,
+        why: `The step to apply (Ship, Cancel, Pack) is passed in as a value. Functions are values in Go, so one retry loop can serve every step instead of being copied for each.`,
+        guide: 'functions',
+      },
+      {
+        snippet: `for attempt := 0; attempt < maxAttempts; attempt++ {`,
+        why: `A plain counted loop that tries at most three times. Without a limit, two requests that keep colliding could loop forever.`,
+        guide: 'functions',
+      },
+      {
+        snippet: `s, err := r.Get(ctx, id)`,
+        why: `Every attempt starts by reading the shipment again. That fresh read is the whole point: the rule is checked against what is in the database now, not against an old copy.`,
+        guide: 'errors',
+      },
+      {
+        snippet: `if err := move(s); err != nil {
+			return err
+		}`,
+        why: `If the fresh copy forbids the step, the error (such as ErrIllegal) is returned at once. Retrying would give the same answer, so there is no point looping.`,
+        guide: 'errors',
+      },
+      {
+        snippet: `if !errors.Is(err, ErrConflict) {
+			return err
+		}`,
+        why: `errors.Is checks whether the error is, or wraps, ErrConflict. Anything other than a conflict, including success (nil), leaves the loop. Only a conflict goes round again.`,
+        guide: 'errors',
+      },
+    ],
+  },
+  {
+    key: '1cvb1h3',
+    starts: 'var shipErr, cancelErr error',
+    points: [
+      {
+        snippet: `var wg sync.WaitGroup
+wg.Add(2)`,
+        why: `A WaitGroup is a counter. We say two goroutines will run, and wg.Wait() blocks until both have reported done. Without it the test would read the result before the work finished.`,
+        guide: 'sync',
+      },
+      {
+        snippet: `go func() { defer wg.Done(); shipErr = Update(`,
+        why: `The go keyword runs the function in its own goroutine, so Ship and Cancel really do start at the same time. defer wg.Done() makes sure the counter goes down even if the function returns early.`,
+        guide: 'goroutines',
+      },
+      {
+        snippet: `(*Shipment).Ship`,
+        why: `This is a method expression: the Ship method turned into a plain function that takes the shipment as its argument. That is exactly the shape Update expects for move.`,
+        guide: 'functions',
+      },
+      {
+        snippet: `switch got.Status() {`,
+        why: `Either outcome is allowed, because which request wins is a matter of timing. What is never allowed is a mixed result, so each case checks that the loser got ErrIllegal.`,
+        guide: 'errors',
+      },
+    ],
+  },
+  {
     key: '8t5xr8',
     starts: 'package orders',
     points: [
