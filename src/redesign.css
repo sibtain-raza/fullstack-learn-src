@@ -1,0 +1,371 @@
+/*
+ * Redesign layer. Loaded after styles.css so it only restyles; no markup changes.
+ * Palette follows the canvas redesign: near-black ground, amber accent, mono labels.
+ * Every colour uses light-dark() so the theme toggle keeps working.
+ */
+
+:root {
+  --font-display: 'Space Grotesk', var(--font-sans);
+
+  --bg: light-dark(#fafaf8, #0d1014);
+  --panel: light-dark(#ffffff, #141920);
+  --panel-2: light-dark(#f3f3f0, #141920);
+  --panel-3: light-dark(#ebebe7, #1a212b);
+  --line: light-dark(#e2e2dd, #252d39);
+  --line-strong: light-dark(#c9c9c2, #3a4556);
+  --muted: light-dark(#4d5663, #a0aab8);
+  --dim: light-dark(#5b6472, #a0aab8);
+}
+
+/* The Astryx theme re-declares its tokens on a wrapper element inside a cascade layer;
+   unlayered rules here win, so target the wrapper too. */
+:root,
+[data-astryx-theme] {
+  --color-background-body: var(--bg);
+
+  /* Amber accent in both themes (dark amber on light backgrounds for contrast). */
+  --color-accent: light-dark(#b45309, #f5a623);
+  --color-on-accent: light-dark(#ffffff, #1a1204);
+  --amber: var(--color-accent);
+  --accent: var(--color-accent);
+  --teal: light-dark(#0f8a5f, #3ddc97);
+}
+
+body {
+  background: var(--bg);
+}
+
+/* ---------- display type ---------- */
+
+.hero-copy h1,
+.roadmap-header h1,
+.lesson-title,
+.section-title,
+.roadmap-head h2,
+.track-card h3,
+.panel-title,
+.stat-value {
+  font-family: var(--font-display);
+}
+
+/* ---------- focus ---------- */
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- shell ---------- */
+
+.site-header {
+  background: var(--bg);
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.brand-tag {
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.nav-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.nav-link.is-active {
+  background: var(--panel-3);
+  box-shadow: none;
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  min-height: 48px;
+  padding-inline: 24px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--color-on-accent, #1a1204);
+  border-color: transparent;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-ghost {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.btn-ghost:hover {
+  background: var(--panel-3);
+}
+
+.btn-small {
+  min-height: 40px;
+  padding-inline: 16px;
+}
+
+/* ---------- hero ---------- */
+
+.hero {
+  align-items: center;
+  gap: 56px;
+  margin-top: 8px;
+  padding: 64px 48px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.hero-copy h1 {
+  font-size: clamp(2.6rem, 5.4vw, 4.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+.accent-word {
+  background: none;
+  color: var(--accent);
+}
+
+.hero-lede {
+  font-size: 19px;
+}
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0;
+  margin-top: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.hero-stats .stat {
+  padding: 18px 20px;
+  border-right: 1px solid var(--line);
+}
+
+.hero-stats .stat:last-child {
+  border-right: 0;
+}
+
+.stat-label {
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+}
+
+.stat-value {
+  color: var(--accent);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.hero-panel {
+  border-color: var(--line-strong);
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 760px) {
+  .hero {
+    padding: 36px 20px;
+  }
+}
+
+/* ---------- eyebrow ---------- */
+
+.eyebrow {
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+/* ---------- track cards ---------- */
+
+.track-card {
+  border-radius: 18px;
+  background: var(--panel);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.track-card::after {
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--accent);
+  opacity: 1;
+}
+
+.track-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.track-kicker,
+.track-count {
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+}
+
+/* ---------- roadmap ---------- */
+
+.roadmap {
+  max-width: 1100px;
+}
+
+.roadmap-header h1 {
+  font-size: clamp(2.4rem, 5vw, 3.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.roadmap-item::before {
+  width: 2px;
+  left: 26px;
+  background: var(--line);
+}
+
+.roadmap-marker {
+  border: 2px solid var(--accent);
+  background: var(--panel);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.roadmap-body {
+  border-radius: 16px;
+  background: var(--panel);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.roadmap-body:hover {
+  border-color: var(--accent);
+  transform: translateX(3px);
+}
+
+.roadmap-head h2 {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.status-tag {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.status-tag.is-ready {
+  background: color-mix(in srgb, var(--teal) 14%, transparent);
+}
+
+/* ---------- lesson ---------- */
+
+.lesson-title {
+  font-size: clamp(2.2rem, 4.4vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+}
+
+.lesson-summary {
+  font-size: 19px;
+}
+
+.lesson-section h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.takeaways {
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+/* ---------- code blocks ---------- */
+
+.code-block {
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 24px 60px -34px rgba(0, 0, 0, 0.5);
+}
+
+.code-head {
+  padding: 6px 8px 6px 18px;
+  background: light-dark(#ededea, #10151b);
+}
+
+.code-file {
+  font-family: var(--font-mono);
+}
+
+.code-lang {
+  border: 0;
+  border-radius: 6px;
+  background: var(--panel-3);
+  color: var(--blue);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.copy-btn {
+  min-height: 36px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.explain-btn {
+  min-height: 44px;
+  padding-inline: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--color-on-accent, #1a1204);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.explain-btn:hover {
+  color: var(--color-on-accent, #1a1204);
+  filter: brightness(1.08);
+}
+
+.code-body {
+  padding: 20px 22px;
+  font-size: 13.5px;
+  line-height: 1.75;
+}

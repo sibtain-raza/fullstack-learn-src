@@ -69,9 +69,12 @@ export function applyFontFamily(id: string) {
   if (option.id === 'default') {
     style.removeProperty('--font-sans');
     style.removeProperty('--font-label');
+    style.removeProperty('--font-display');
   } else {
     style.setProperty('--font-sans', option.stack);
     style.setProperty('--font-label', option.stack);
+    // Headings follow the reader's chosen font instead of the display face.
+    style.setProperty('--font-display', option.stack);
   }
 }
 

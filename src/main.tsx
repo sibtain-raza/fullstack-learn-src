@@ -15,6 +15,7 @@ import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import './astryx-themes';
 import './styles.css';
+import './redesign.css';
 import { applyTheme, initialTheme, ThemeProvider } from './lib/theme';
 import { applyFontFamily, initialFontFamily } from './lib/fontFamily';
 import { applyFontScale, initialFontScale } from './lib/fontSize';
