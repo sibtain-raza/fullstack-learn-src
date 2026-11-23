@@ -28,7 +28,7 @@ for (const [i, p] of pages.entries()) {
   if (p.run !== false) runnable.push({ p, dirName });
   if (p.run !== false && !/^package main$/m.test(p.code)) problems.push(`${p.id}: runnable pages need package main`);
 }
-try { execFileSync('go', ['get', 'golang.org/x/sync/errgroup', 'github.com/google/uuid'], { cwd: work, stdio: 'pipe' }); } catch { /* offline: pages that import them fail below */ }
+try { execFileSync('go', ['get', 'golang.org/x/sync/errgroup', 'github.com/google/uuid', 'github.com/go-chi/chi/v5', 'golang.org/x/crypto/bcrypt'], { cwd: work, stdio: 'pipe' }); } catch { /* offline: pages that import them fail below */ }
 for (const { p, dirName } of runnable) {
   const vet = spawnSync('go', ['vet', `./${dirName}`], { cwd: work, encoding: 'utf8' });
   if (vet.status !== 0) { problems.push(`${p.id}: go vet: ${vet.stderr.trim().split('\n').slice(0, 3).join(' | ')}`); continue; }

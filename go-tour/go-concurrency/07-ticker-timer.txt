@@ -1,0 +1,33 @@
+title: Tickers, timers and a done channel
+---
+`time.NewTicker` sends on a channel at a fixed interval, so a `select` loop can do periodic work. A `chan struct{}` carries no data and is the usual **stop signal**: closing it wakes every receiver. `time.Since` measures elapsed time.
+---
+package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func main() {
+	done := make(chan struct{})
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	start := time.Now()
+
+	go func() {
+		time.Sleep(55 * time.Millisecond)
+		close(done) // tells every receiver to stop
+	}()
+
+	ticks := 0
+	for {
+		select {
+		case <-ticker.C:
+			ticks++
+		case <-done:
+			fmt.Println("ticks:", ticks, "elapsed >= 50ms:", time.Since(start) >= 50*time.Millisecond)
+			return
+		}
+	}
+}

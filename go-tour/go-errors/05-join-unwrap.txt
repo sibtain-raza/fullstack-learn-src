@@ -1,0 +1,43 @@
+title: Joining errors
+---
+`errors.Join` combines several errors into one, which is useful when you run independent checks and want to report every failure. `errors.Is` and `errors.As` look inside it. A custom type can expose its cause with an `Unwrap` method.
+---
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+var (
+	ErrName  = errors.New("name required")
+	ErrPrice = errors.New("price must be positive")
+)
+
+type QueryError struct {
+	Query string
+	Err   error
+}
+
+func (e *QueryError) Error() string { return e.Query + ": " + e.Err.Error() }
+func (e *QueryError) Unwrap() error { return e.Err }
+
+func validate(name string, cents int64) error {
+	var errs []error
+	if name == "" {
+		errs = append(errs, ErrName)
+	}
+	if cents <= 0 {
+		errs = append(errs, ErrPrice)
+	}
+	return errors.Join(errs...)
+}
+
+func main() {
+	err := validate("", 0)
+	fmt.Println(err)
+	fmt.Println(errors.Is(err, ErrPrice))
+
+	wrapped := &QueryError{"SELECT 1", ErrName}
+	fmt.Println(errors.Is(wrapped, ErrName))
+}

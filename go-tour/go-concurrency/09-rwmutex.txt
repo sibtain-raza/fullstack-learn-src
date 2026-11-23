@@ -1,0 +1,43 @@
+title: RWMutex for read-heavy data
+---
+A `sync.RWMutex` lets many readers in at once but gives a writer the lock alone. It suits a cache that is read far more than written. Take `RLock` to read and `Lock` to write, and defer the unlock.
+---
+package main
+
+import (
+	"fmt"
+	"sync"
+)
+
+type Cache struct {
+	mu sync.RWMutex
+	m  map[string]string
+}
+
+func (c *Cache) Get(k string) (string, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	v, ok := c.m[k]
+	return v, ok
+}
+
+func (c *Cache) Set(k, v string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.m[k] = v
+}
+
+func main() {
+	c := &Cache{m: map[string]string{}}
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c.Set(fmt.Sprint(i%3), "v")
+			c.Get(fmt.Sprint(i % 3))
+		}()
+	}
+	wg.Wait()
+	fmt.Println(len(c.m))
+}

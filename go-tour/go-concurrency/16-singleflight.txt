@@ -1,0 +1,34 @@
+title: Singleflight
+---
+When a cache entry expires, a hundred requests can all hit the database at once. `singleflight` makes concurrent calls with the same key share **one** call and its result. It prevents a cache stampede.
+---
+package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"golang.org/x/sync/singleflight"
+)
+
+func main() {
+	var g singleflight.Group
+	var loads atomic.Int32
+	var wg sync.WaitGroup
+
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			g.Do("product:p1", func() (any, error) {
+				loads.Add(1)
+				time.Sleep(50 * time.Millisecond) // the slow database read
+				return "Desk", nil
+			})
+		}()
+	}
+	wg.Wait()
+	fmt.Println("database loads:", loads.Load())
+}

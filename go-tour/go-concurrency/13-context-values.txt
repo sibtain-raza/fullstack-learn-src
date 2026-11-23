@@ -1,0 +1,31 @@
+title: Cancel and context values
+---
+`WithCancel` gives you a `cancel` function that stops everything derived from the context. `WithValue` carries request-scoped data such as a request id across layers. Use a private key type so packages cannot clash, and never pass optional parameters this way.
+---
+package main
+
+import (
+	"context"
+	"fmt"
+)
+
+type requestIDKey struct{}
+
+func WithRequestID(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, requestIDKey{}, id)
+}
+
+func RequestID(ctx context.Context) string {
+	id, _ := ctx.Value(requestIDKey{}).(string)
+	return id
+}
+
+func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	ctx = WithRequestID(ctx, "r-17")
+	fmt.Println(RequestID(ctx), ctx.Err())
+
+	cancel()
+	<-ctx.Done()
+	fmt.Println(RequestID(ctx), ctx.Err())
+}

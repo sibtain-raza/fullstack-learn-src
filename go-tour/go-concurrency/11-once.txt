@@ -1,0 +1,33 @@
+title: Once
+---
+`sync.Once` runs a function exactly once however many goroutines call it. It is the tidy way to do lazy set-up, such as loading configuration or compiling a template on first use.
+---
+package main
+
+import (
+	"fmt"
+	"sync"
+)
+
+var (
+	once   sync.Once
+	config string
+)
+
+func load() {
+	fmt.Println("loading config")
+	config = "ready"
+}
+
+func main() {
+	var wg sync.WaitGroup
+	for i := 0; i < 5; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			once.Do(load)
+		}()
+	}
+	wg.Wait()
+	fmt.Println(config)
+}

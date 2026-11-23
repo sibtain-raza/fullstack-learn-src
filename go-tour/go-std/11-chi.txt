@@ -1,0 +1,34 @@
+title: The chi router
+---
+The Marketplace uses `chi`, a small router built on `net/http`. Its handlers are ordinary `http.Handler`s, so everything you know still applies. It adds route groups, `chi.URLParam` and `Use` for middleware.
+---
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+
+	"github.com/go-chi/chi/v5"
+)
+
+func logging(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println(r.Method, r.URL.Path)
+		next.ServeHTTP(w, r)
+	})
+}
+
+func main() {
+	r := chi.NewRouter()
+	r.Use(logging)
+	r.Route("/products", func(r chi.Router) {
+		r.Get("/{id}", func(w http.ResponseWriter, req *http.Request) {
+			fmt.Fprintf(w, "product %s", chi.URLParam(req, "id"))
+		})
+	})
+
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest("GET", "/products/p1", nil))
+	fmt.Println(rec.Code, rec.Body.String())
+}

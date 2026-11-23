@@ -1,0 +1,18 @@
+title: Embedding files
+run: false
+---
+`//go:embed` compiles a file into the binary. The Marketplace embeds its SQL migrations, so one binary carries everything it needs to run.
+---
+package main
+
+import (
+	_ "embed"
+	"fmt"
+)
+
+//go:embed schema.sql
+var schema string
+
+func main() {
+	fmt.Println(len(schema), "bytes of SQL are inside the binary")
+}

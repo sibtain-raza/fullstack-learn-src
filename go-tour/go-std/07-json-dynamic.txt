@@ -1,0 +1,37 @@
+title: Raw and dynamic JSON
+---
+When part of a message has a shape you only know later, keep it as `json.RawMessage` and decode it once you have read a type field. For one-off shapes a `map[string]any` is fine, but numbers arrive as `float64`.
+---
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+type Event struct {
+	Type    string          `json:"type"`
+	Payload json.RawMessage `json:"payload"`
+}
+
+type OrderPaid struct {
+	OrderID string `json:"orderId"`
+	Cents   int64  `json:"cents"`
+}
+
+func main() {
+	raw := `{"type":"order.paid","payload":{"orderId":"o1","cents":1999}}`
+	var e Event
+	json.Unmarshal([]byte(raw), &e)
+
+	switch e.Type {
+	case "order.paid":
+		var p OrderPaid
+		json.Unmarshal(e.Payload, &p)
+		fmt.Println(p.OrderID, p.Cents)
+	}
+
+	var anything map[string]any
+	json.Unmarshal([]byte(raw), &anything)
+	fmt.Println(anything["type"])
+}

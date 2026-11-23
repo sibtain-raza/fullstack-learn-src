@@ -1,0 +1,41 @@
+title: Using a client library
+run: false
+---
+Redis, Kafka, gRPC, S3 and OpenTelemetry clients all follow one shape: build the client once with options, pass a `ctx` to every call, check the error, and `defer Close()`. Wrap it behind a small interface you own so tests can fake it.
+---
+package main
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+)
+
+// Cache is the small interface the rest of the code depends on.
+type Cache interface {
+	Get(ctx context.Context, key string) (string, bool, error)
+	Set(ctx context.Context, key, value string, ttl time.Duration) error
+}
+
+type redisCache struct{ c *redis.Client }
+
+func (r redisCache) Get(ctx context.Context, key string) (string, bool, error) {
+	v, err := r.c.Get(ctx, key).Result()
+	if errors.Is(err, redis.Nil) {
+		return "", false, nil // a miss is not an error
+	}
+	return v, err == nil, err
+}
+
+func (r redisCache) Set(ctx context.Context, key, value string, ttl time.Duration) error {
+	return r.c.Set(ctx, key, value, ttl).Err()
+}
+
+func main() {
+	client := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
+	defer client.Close()
+	var cache Cache = redisCache{client}
+	_ = cache
+}

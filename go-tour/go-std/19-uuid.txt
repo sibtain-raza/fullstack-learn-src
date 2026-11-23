@@ -1,0 +1,19 @@
+title: Unique ids with uuid
+---
+`github.com/google/uuid` makes unique identifiers, so ids can be created anywhere without asking the database. `uuid.New().String()` gives 36 characters. Use `crypto/rand` for secrets, not uuids.
+---
+package main
+
+import (
+	"fmt"
+
+	"github.com/google/uuid"
+)
+
+func main() {
+	a, b := uuid.New(), uuid.New()
+	fmt.Println(len(a.String()), a != b)
+
+	parsed, err := uuid.Parse("not-a-uuid")
+	fmt.Println(parsed, err)
+}

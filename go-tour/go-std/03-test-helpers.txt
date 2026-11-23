@@ -1,0 +1,42 @@
+title: Test helpers, cleanup and skipping
+run: false
+---
+`t.Helper()` makes a failure point at the caller's line. `t.Cleanup` runs when the test ends, so resources are released even on failure. `t.TempDir()` gives a throwaway folder, and `t.Skip` skips a test that needs something missing, like a database.
+---
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+)
+
+func newServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("ok"))
+	}))
+	t.Cleanup(srv.Close) // runs when the test ends, pass or fail
+	return srv
+}
+
+func TestHealth(t *testing.T) {
+	srv := newServer(t)
+	resp, err := http.Get(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+}
+
+func TestNeedsDatabase(t *testing.T) {
+	url := os.Getenv("MARKET_TEST_DB")
+	if url == "" {
+		t.Skip("set MARKET_TEST_DB to run this test")
+	}
+	_ = t.TempDir() // a fresh folder, removed afterwards
+}

@@ -1,0 +1,32 @@
+title: Headers and cookies
+---
+`r.Header.Get` reads a request header, and `http.SetCookie` writes a cookie. Mark session cookies `HttpOnly`, `Secure` and `SameSite` so scripts cannot read them and other sites cannot send them.
+---
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+)
+
+func login(w http.ResponseWriter, r *http.Request) {
+	fmt.Println("agent:", r.Header.Get("User-Agent"))
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session",
+		Value:    "abc123",
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   3600,
+	})
+}
+
+func main() {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("POST", "/login", nil)
+	req.Header.Set("User-Agent", "tour")
+	login(rec, req)
+	fmt.Println(rec.Header().Get("Set-Cookie"))
+}

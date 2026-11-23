@@ -6,7 +6,6 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"time"
@@ -27,9 +26,7 @@ func events(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	srv := httptest.NewServer(http.HandlerFunc(events))
-	defer srv.Close()
-	resp, _ := http.Get(srv.URL)
-	b, _ := io.ReadAll(resp.Body)
-	fmt.Print(string(b))
+	rec := httptest.NewRecorder()
+	events(rec, httptest.NewRequest("GET", "/orders/o1/events", nil))
+	fmt.Print(rec.Body.String())
 }

@@ -1,0 +1,41 @@
+title: The HTTP client
+---
+Never use the default client for real work: it has no timeout. Build a request with `NewRequestWithContext` so cancellation works, set headers, **close the body**, and check the status code yourself because a 500 is not a Go error. Swapping the `Transport` gives you a fake for tests.
+---
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
+
+// roundTripFunc lets a plain function stand in for the network.
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func main() {
+	fake := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		body := "hello " + r.Header.Get("X-Request-ID")
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	client := &http.Client{Timeout: 2 * time.Second, Transport: fake}
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://provider.test/charge", nil)
+	req.Header.Set("X-Request-ID", "r-17")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	fmt.Println(resp.StatusCode, string(body))
+}

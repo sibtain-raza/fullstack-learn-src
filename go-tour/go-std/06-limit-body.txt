@@ -1,0 +1,31 @@
+title: Limit request bodies
+---
+Never read an unbounded body. `http.MaxBytesReader` caps the size, and decoding then fails with a clear error instead of filling memory. Send 400 for malformed JSON and 413 or 422 as your API chooses.
+---
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+)
+
+func create(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Name string }
+	body := http.MaxBytesReader(w, r.Body, 32) // 32 bytes for the demo
+	if err := json.NewDecoder(body).Decode(&in); err != nil {
+		http.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	fmt.Fprint(w, "created "+in.Name)
+}
+
+func main() {
+	for _, body := range []string{`{"Name":"Desk"}`, `{"Name":"` + strings.Repeat("x", 100) + `"}`} {
+		rec := httptest.NewRecorder()
+		create(rec, httptest.NewRequest("POST", "/", strings.NewReader(body)))
+		fmt.Println(rec.Code, strings.TrimSpace(rec.Body.String()))
+	}
+}

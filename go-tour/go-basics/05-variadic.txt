@@ -1,0 +1,21 @@
+title: Variadic functions
+---
+A final parameter written `...T` accepts any number of values, which arrive as a slice. Pass an existing slice with `xs...`. The standard `append` and `fmt.Println` work this way.
+---
+package main
+
+import "fmt"
+
+func sum(nums ...int) int {
+	total := 0
+	for _, n := range nums {
+		total += n
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(sum(), sum(1, 2, 3))
+	xs := []int{10, 20, 30}
+	fmt.Println(sum(xs...))
+}

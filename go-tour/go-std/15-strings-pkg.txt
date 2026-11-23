@@ -1,0 +1,24 @@
+title: The strings package
+---
+Reach for `strings` before writing a loop: `Fields`, `Split`, `Join`, `TrimSpace`, `Contains`, `HasPrefix`, `ToLower`, `Replace`. Build long strings with a `strings.Builder`. Normalise with `ToLower` before comparing emails.
+---
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	s := "  Big  Oak Desk "
+	fmt.Println(strings.Fields(s), strings.TrimSpace(s))
+	fmt.Println(strings.Join(strings.Fields(strings.ToLower(s)), "-"))
+	fmt.Println(strings.Contains(s, "Oak"), strings.HasPrefix("order:7", "order:"))
+	fmt.Println(strings.Split("a,b,c", ","), strings.Replace("a-b-c", "-", "+", 1))
+
+	var b strings.Builder
+	for i := 0; i < 3; i++ {
+		fmt.Fprintf(&b, "[%d]", i)
+	}
+	fmt.Println(b.String())
+}
