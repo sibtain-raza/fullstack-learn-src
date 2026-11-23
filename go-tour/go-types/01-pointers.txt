@@ -1,0 +1,18 @@
+title: Pointers
+task: Remove the * and & and see why n stays 41 with a plain int.
+---
+A pointer holds the address of a value. `&x` is the address of `x`, and `*p` is the value it points at. Go passes everything by copy, so a pointer is how a function changes the caller's value.
+---
+package main
+
+import "fmt"
+
+func addOne(p *int) {
+	*p = *p + 1
+}
+
+func main() {
+	n := 41
+	addOne(&n)
+	fmt.Println(n)
+}

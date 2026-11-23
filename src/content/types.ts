@@ -1,4 +1,4 @@
-export type PathId = 'backend' | 'frontend' | 'ai' | 'market';
+export type PathId = 'backend' | 'frontend' | 'ai' | 'market' | 'go';
 
 export type Level = 'Beginner' | 'Intermediate' | 'Advanced';
 
@@ -60,7 +60,7 @@ export interface RecallCard {
   answer: string;
 }
 
-export type LabModule = 'core' | 'web' | 'data' | 'production' | 'aws' | 'frontend' | 'ai' | 'market';
+export type LabModule = 'core' | 'web' | 'data' | 'production' | 'aws' | 'frontend' | 'ai' | 'market' | 'go';
 
 /** A runnable lab in the jvm-path-labs repository, run with `./lab <lesson id>`. */
 export interface Lab {
@@ -104,6 +104,18 @@ export interface LessonSource {
   build?: BuildTask;
   /** Shown before a worked design: sketch your own answer first. */
   designFirst?: string;
+  /** A short, Tour-of-Go style page: the text is sections[0].paragraphs, plus an editable program to run. */
+  tour?: TourStep;
+}
+
+/** The runnable part of a Tour page. */
+export interface TourStep {
+  /** A complete Go program (package main). Shown in an editor the learner can change and run. */
+  code: string;
+  /** One sentence: what to change or add, like the exercises in the Tour of Go. */
+  task?: string;
+  /** False when the program cannot run on the Go Playground (a database, a server, tests). It is shown read-only. */
+  run?: boolean;
 }
 
 export interface Lesson extends LessonSource {

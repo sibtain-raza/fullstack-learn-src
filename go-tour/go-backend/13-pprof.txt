@@ -1,0 +1,26 @@
+title: Profiling with pprof
+run: false
+---
+A benchmark times one function; a profile shows where a running program spends its time. Import `net/http/pprof` for its side effect and serve it on a **private** port. Then `go tool pprof` shows `top`, `list` and a flame graph. Change one thing at a time and measure again.
+---
+package main
+
+import (
+	"log"
+	"net/http"
+	_ "net/http/pprof" // registers /debug/pprof/ handlers
+)
+
+func main() {
+	go func() {
+		// Private port only: profiles reveal the program's internals.
+		log.Println(http.ListenAndServe("127.0.0.1:6060", nil))
+	}()
+
+	// ... run the real server here ...
+	select {}
+}
+
+// go tool pprof http://127.0.0.1:6060/debug/pprof/profile?seconds=30
+// (pprof) top
+// (pprof) list FunctionName

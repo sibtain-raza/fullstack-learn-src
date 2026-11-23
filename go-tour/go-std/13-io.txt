@@ -1,0 +1,19 @@
+title: Readers and writers
+---
+`io.Reader` and `io.Writer` are the two most useful interfaces. Files, network connections and HTTP bodies all implement them. `io.Copy` streams in small chunks, and `LimitReader` bounds untrusted input.
+---
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"strings"
+)
+
+func main() {
+	src := strings.NewReader("hello world, this is a long upload")
+	n, _ := io.Copy(os.Stdout, io.LimitReader(src, 11))
+	fmt.Println()
+	fmt.Println("copied", n, "bytes")
+}

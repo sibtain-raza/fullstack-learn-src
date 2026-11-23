@@ -1,0 +1,43 @@
+title: Middleware
+---
+Middleware is a function that takes a handler and returns a handler. It does some work, calls `next.ServeHTTP`, and maybe does more afterwards. Nest them: the outermost runs first. This one also turns a panic into a 500.
+---
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+)
+
+func recoverer(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if rec := recover(); rec != nil {
+				http.Error(w, "internal error", http.StatusInternalServerError)
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+func logging(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("->", r.Method, r.URL.Path)
+		next.ServeHTTP(w, r)
+		fmt.Println("<-", r.URL.Path)
+	})
+}
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /ok", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "fine") })
+	mux.HandleFunc("GET /boom", func(w http.ResponseWriter, r *http.Request) { panic("bug") })
+	h := logging(recoverer(mux))
+
+	for _, path := range []string{"/ok", "/boom"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		fmt.Println(rec.Code)
+	}
+}

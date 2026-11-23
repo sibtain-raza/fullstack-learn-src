@@ -1,0 +1,24 @@
+title: Structured logs with slog
+---
+`log/slog` writes a message plus key-value pairs, so a log tool can search `order_id=7`. Use a JSON handler in production, attach shared context with `With`, and never log secrets.
+---
+package main
+
+import (
+	"log/slog"
+	"os"
+)
+
+func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+			if a.Key == slog.TimeKey {
+				return slog.Attr{} // drop the time to keep this output stable
+			}
+			return a
+		},
+	}))
+	orderLog := logger.With("order_id", "o1")
+	orderLog.Info("charged", "cents", 1999)
+	orderLog.Warn("slow payment", "ms", 840)
+}

@@ -8,7 +8,7 @@ const KEY = 'jvm-path:path';
 function initial(): PathId {
   try {
     const saved = window.localStorage.getItem(KEY);
-    if (saved === 'backend' || saved === 'frontend' || saved === 'ai' || saved === 'market') return saved;
+    if (saved === 'backend' || saved === 'frontend' || saved === 'ai' || saved === 'market' || saved === 'go') return saved;
   } catch {
     // Falls back to backend.
   }

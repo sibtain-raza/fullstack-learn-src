@@ -1,0 +1,45 @@
+title: Retries with backoff
+---
+Retry only transient failures of operations that are safe to repeat. Wait longer each time (exponential backoff), add random jitter so clients do not retry together, cap the attempts, and stop at once if the context is cancelled.
+---
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math/rand"
+	"time"
+)
+
+func Retry(ctx context.Context, attempts int, base time.Duration, f func() error) error {
+	var err error
+	for i := 0; i < attempts; i++ {
+		if err = f(); err == nil {
+			return nil
+		}
+		delay := base << i
+		delay += time.Duration(rand.Int63n(int64(delay) / 2)) // jitter
+		select {
+		case <-time.After(delay):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return fmt.Errorf("after %d attempts: %w", attempts, err)
+}
+
+func main() {
+	calls := 0
+	err := Retry(context.Background(), 4, time.Millisecond, func() error {
+		calls++
+		if calls < 3 {
+			return errors.New("flaky")
+		}
+		return nil
+	})
+	fmt.Println(calls, err)
+
+	err = Retry(context.Background(), 2, time.Millisecond, func() error { return errors.New("down") })
+	fmt.Println(err)
+}

@@ -48,11 +48,11 @@ export const GO_EXPLAINED_TRACKS = [
 /** Every Go code block of a lesson, in reading order: section samples, then exercise starters and solutions. */
 export function goBlocksOf(lesson: {
   sections: { code?: { lang: string; file?: string; code: string }[] }[];
-  exercises: { starter?: { lang: string; file?: string; code: string }; solution: { lang: string; file?: string; code: string }[] }[];
+  exercises?: { starter?: { lang: string; file?: string; code: string }; solution: { lang: string; file?: string; code: string }[] }[];
 }) {
   const blocks = [
     ...lesson.sections.flatMap((section) => section.code ?? []),
-    ...lesson.exercises.flatMap((exercise) => [...(exercise.starter ? [exercise.starter] : []), ...exercise.solution]),
+    ...(lesson.exercises ?? []).flatMap((exercise) => [...(exercise.starter ? [exercise.starter] : []), ...exercise.solution]),
   ];
   return blocks.filter((sample) => sample.lang === 'go');
 }

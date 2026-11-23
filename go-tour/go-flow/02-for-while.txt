@@ -1,0 +1,23 @@
+title: For is also while
+---
+Drop the init and post statements and `for` becomes a `while` loop. Drop the condition too and it loops forever until `break` or `return`.
+---
+package main
+
+import "fmt"
+
+func main() {
+	n := 1
+	for n < 100 {
+		n *= 2
+	}
+	fmt.Println(n)
+
+	for {
+		n--
+		if n < 120 {
+			break
+		}
+	}
+	fmt.Println(n)
+}

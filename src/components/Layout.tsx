@@ -13,12 +13,12 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
 
 const NAV = [
-  { label: 'Overview', href: '#/', routes: ['home'], paths: ['backend', 'frontend', 'ai', 'market'] },
-  { label: 'Roadmap', href: '#/roadmap', routes: ['roadmap'], paths: ['backend', 'frontend', 'ai', 'market'] },
+  { label: 'Overview', href: '#/', routes: ['home'], paths: ['backend', 'frontend', 'ai', 'market', 'go'] },
+  { label: 'Roadmap', href: '#/roadmap', routes: ['roadmap'], paths: ['backend', 'frontend', 'ai', 'market', 'go'] },
   { label: 'Projects', href: '#/projects', routes: ['projects', 'project'], paths: ['backend', 'frontend', 'ai', 'market'] },
-  { label: 'Progress', href: '#/progress', routes: ['progress'], paths: ['backend', 'frontend', 'ai', 'market'] },
+  { label: 'Progress', href: '#/progress', routes: ['progress'], paths: ['backend', 'frontend', 'ai', 'market', 'go'] },
   { label: 'Coverage', href: '#/coverage', routes: ['coverage'], paths: ['backend', 'market'] },
-  { label: 'Go guide', href: '#/go-guide', routes: ['goguide'], paths: ['market'] },
+  { label: 'Go guide', href: '#/go-guide', routes: ['goguide'], paths: ['market', 'go'] },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {

@@ -1,0 +1,19 @@
+title: Structs
+---
+A struct is a collection of fields. Create one with a literal and read fields with a dot. Fields you leave out take their zero value. Name the fields in literals so adding one later does not break the code.
+---
+package main
+
+import "fmt"
+
+type Product struct {
+	ID    string
+	Name  string
+	Cents int64
+}
+
+func main() {
+	p := Product{ID: "p1", Name: "Desk"}
+	p.Cents = 10000
+	fmt.Println(p, p.Name)
+}

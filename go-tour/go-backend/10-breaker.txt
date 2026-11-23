@@ -1,0 +1,53 @@
+title: Circuit breaker
+---
+After a few failures a breaker opens and fails calls instantly, so a dead dependency is not hammered and users get a fast answer. After a cool-down it lets one trial call through. Never call out while holding the lock.
+---
+package main
+
+import (
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+)
+
+var ErrOpen = errors.New("circuit open")
+
+type Breaker struct {
+	mu        sync.Mutex
+	fails     int
+	openUntil time.Time
+}
+
+func (b *Breaker) Do(f func() error) error {
+	b.mu.Lock()
+	if time.Now().Before(b.openUntil) {
+		b.mu.Unlock()
+		return ErrOpen
+	}
+	b.mu.Unlock()
+
+	err := f() // never call out while holding the lock
+
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if err == nil {
+		b.fails = 0
+		return nil
+	}
+	b.fails++
+	if b.fails >= 3 {
+		b.openUntil = time.Now().Add(50 * time.Millisecond)
+	}
+	return err
+}
+
+func main() {
+	var b Breaker
+	down := func() error { return errors.New("provider down") }
+	for i := 1; i <= 5; i++ {
+		fmt.Println(i, b.Do(down))
+	}
+	time.Sleep(60 * time.Millisecond)
+	fmt.Println("after cool-down:", b.Do(func() error { return nil }))
+}

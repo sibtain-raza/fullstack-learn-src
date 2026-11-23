@@ -1,0 +1,18 @@
+title: Range
+---
+`range` walks a slice, map or string. It gives the index and a copy of the element. Use `_` to ignore the index. Since Go 1.22 you can also range over an integer.
+---
+package main
+
+import "fmt"
+
+func main() {
+	names := []string{"ann", "bob", "cy"}
+	for i, name := range names {
+		fmt.Println(i, name)
+	}
+	for i := range 3 {
+		fmt.Print(i, " ")
+	}
+	fmt.Println()
+}

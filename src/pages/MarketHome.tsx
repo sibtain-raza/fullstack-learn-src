@@ -19,7 +19,7 @@ const PARTS = [
 
 export function MarketHome() {
   const { completedCount, percent, isComplete, state } = useProgress();
-  const { info, lessons, tracks, planned, minutes } = usePath();
+  const { info, lessons, tracks, planned, minutes, setPath } = usePath();
   const total = lessons.length;
   const nextLesson = lessons.find((lesson) => !isComplete(lesson.id)) ?? lessons[0];
   const last = state.lastLesson ? findLesson(state.lastLesson) : undefined;
@@ -54,6 +54,16 @@ export function MarketHome() {
             You do not study topics in isolation here. Every lesson adds one piece to the same codebase, so each idea
             arrives with the reason you need it. The reference code is Go, and each phase is tagged so you can compare
             your work with a known-good version.
+          </p>
+          <p className="hero-note">
+            New to Go? The{' '}
+            <a
+              href="#/"
+              onClick={() => setPath('go')}
+            >
+              Go path
+            </a>{' '}
+            teaches the language from the first line, and each Marketplace lesson lists the Go lessons it leans on.
           </p>
           <dl className="hero-stats">
             <div className="stat">

@@ -8,6 +8,8 @@ import { SyncProvider } from './lib/sync';
 import { useRoute } from './lib/router';
 import { Home } from './pages/Home';
 import { LessonPage } from './pages/LessonPage';
+import { TourPage } from './pages/TourPage';
+import { findLesson } from './content';
 import { Roadmap } from './pages/Roadmap';
 import { SearchPage } from './pages/SearchPage';
 import { ReviewPage } from './pages/ReviewPage';
@@ -34,7 +36,7 @@ export default function App() {
       <AuthGate>
       <Layout>
         {route.name === 'home' ? <Home /> : null}
-        {route.name === 'lesson' ? <LessonPage id={route.id} /> : null}
+        {route.name === 'lesson' ? (findLesson(route.id)?.lesson.tour ? <TourPage id={route.id} /> : <LessonPage id={route.id} />) : null}
         {route.name === 'roadmap' ? <Roadmap /> : null}
         {route.name === 'study' ? <StudyPage /> : null}
         {route.name === 'review' ? <ReviewPage /> : null}

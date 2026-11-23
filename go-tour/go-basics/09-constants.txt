@@ -1,0 +1,20 @@
+title: Constants and iota
+task: Add a Cancelled status.
+---
+`const` values are fixed at compile time. Go has no enum keyword: a typed group of constants with `iota` (0, 1, 2, ...) does the same job.
+---
+package main
+
+import "fmt"
+
+type Status int
+
+const (
+	Pending Status = iota
+	Paid
+	Shipped
+)
+
+func main() {
+	fmt.Println(Pending, Paid, Shipped)
+}

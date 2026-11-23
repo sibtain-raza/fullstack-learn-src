@@ -19,7 +19,9 @@
     "gen:notebooks": "node scripts/gen-notebooks.mjs",
     "test:notebooks": "node scripts/test-notebooks.mjs && node scripts/gen-notebooks.mjs --check",
     "gen:java": "node scripts/gen-java-runs.mjs",
-    "test:java": "node scripts/gen-java-runs.mjs --check"
+    "test:java": "node scripts/gen-java-runs.mjs --check",
+    "gen:tour": "node scripts/gen-tour.mjs",
+    "check:tour": "node scripts/check-tour.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.16",

@@ -1,0 +1,17 @@
+title: Testing
+run: false
+---
+Tests live next to the code in files ending `_test.go`. A test is `func TestXxx(t *testing.T)`, and `go test ./...` runs them. Report with `t.Errorf` (keep going) or `t.Fatalf` (stop). Plain `if got != want` is enough; there is no assertion library.
+---
+package main
+
+import "testing"
+
+func Double(n int) int { return n * 2 }
+
+func TestDouble(t *testing.T) {
+	got := Double(21)
+	if got != 42 {
+		t.Fatalf("Double(21) = %d, want 42", got)
+	}
+}

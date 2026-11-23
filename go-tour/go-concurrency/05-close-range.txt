@@ -1,0 +1,23 @@
+title: Close and range
+---
+The sender closes a channel when there is nothing more to send. A receiver can use `range` to read until it is closed. Never close from the receiving side, and never send on a closed channel.
+---
+package main
+
+import "fmt"
+
+func produce(n int, ch chan<- int) {
+	for i := 0; i < n; i++ {
+		ch <- i * i
+	}
+	close(ch)
+}
+
+func main() {
+	ch := make(chan int, 3)
+	go produce(6, ch)
+	for v := range ch {
+		fmt.Print(v, " ")
+	}
+	fmt.Println()
+}

@@ -1,0 +1,32 @@
+title: Constructor functions
+---
+Go has no constructors. By convention a function named `NewX` checks the rules and returns a valid value or an error, so an invalid value never exists.
+---
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+type Product struct {
+	Name  string
+	Cents int64
+}
+
+func NewProduct(name string, cents int64) (Product, error) {
+	if name == "" {
+		return Product{}, errors.New("name required")
+	}
+	if cents < 0 {
+		return Product{}, errors.New("price must not be negative")
+	}
+	return Product{name, cents}, nil
+}
+
+func main() {
+	_, err := NewProduct("", 5)
+	fmt.Println(err)
+	p, err := NewProduct("Desk", 5)
+	fmt.Println(p, err)
+}

@@ -1,0 +1,19 @@
+title: Structs are copied
+---
+Assigning a struct copies it. Through a pointer, the same struct is shared. `pp.Cents` works on a pointer without writing `(*pp).Cents`.
+---
+package main
+
+import "fmt"
+
+type Product struct{ Cents int64 }
+
+func main() {
+	p := Product{Cents: 100}
+	q := p // a copy
+	q.Cents = 1
+
+	pp := &p // the same struct
+	pp.Cents = 5
+	fmt.Println(p.Cents, q.Cents)
+}

@@ -1,0 +1,31 @@
+title: Small interfaces make fakes easy
+---
+Define the interface where it is **used**, and keep it tiny. Production passes the real client; a test passes a small fake. No mocking library is needed.
+---
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+// Charger is all that checkout needs from a payment provider.
+type Charger interface {
+	Charge(cents int64) error
+}
+
+func Checkout(c Charger, cents int64) error {
+	if err := c.Charge(cents); err != nil {
+		return fmt.Errorf("checkout: %w", err)
+	}
+	return nil
+}
+
+type fakeCharger struct{ err error }
+
+func (f fakeCharger) Charge(int64) error { return f.err }
+
+func main() {
+	fmt.Println(Checkout(fakeCharger{}, 500))
+	fmt.Println(Checkout(fakeCharger{errors.New("declined")}, 500))
+}

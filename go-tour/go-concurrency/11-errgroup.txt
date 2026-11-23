@@ -1,0 +1,34 @@
+title: errgroup
+---
+`errgroup` runs goroutines under one context. `Wait` returns the first error, and the context is cancelled as soon as one fails, so the others can stop. Each goroutine writes its own field, so no lock is needed.
+---
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"golang.org/x/sync/errgroup"
+)
+
+func wait(ctx context.Context, d time.Duration) error {
+	select {
+	case <-time.After(d):
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func main() {
+	g, ctx := errgroup.WithContext(context.Background())
+	g.Go(func() error { return wait(ctx, 5*time.Second) })
+	g.Go(func() error { return wait(ctx, 5*time.Second) })
+	g.Go(func() error {
+		time.Sleep(20 * time.Millisecond)
+		return errors.New("views service is down")
+	})
+	fmt.Println(g.Wait())
+}

@@ -1,0 +1,19 @@
+title: Time and durations
+---
+A `time.Duration` is built by multiplying a unit, never from a bare number. Format a date by writing the reference date `2006-01-02` in the shape you want. Store and send times in UTC.
+---
+package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func main() {
+	d := 90 * time.Minute
+	fmt.Println(d, d.Hours())
+
+	t, _ := time.Parse(time.RFC3339, "2026-11-23T10:00:00Z")
+	fmt.Println(t.Add(48 * time.Hour).Format("2006-01-02"))
+	fmt.Println(t.Add(time.Hour).After(t))
+}

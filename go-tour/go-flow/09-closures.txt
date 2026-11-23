@@ -1,0 +1,20 @@
+title: Closures
+---
+A function that uses variables from outside itself is a closure. It keeps them alive and shares them. Each call to `counter` makes a separate `n`.
+---
+package main
+
+import "fmt"
+
+func counter() func() int {
+	n := 0
+	return func() int {
+		n++
+		return n
+	}
+}
+
+func main() {
+	a, b := counter(), counter()
+	fmt.Println(a(), a(), a(), b())
+}

@@ -1,0 +1,23 @@
+title: Goroutines
+task: Remove time.Sleep from say and see how the output changes.
+---
+A **goroutine** is a cheap task run by the Go runtime. Start one with `go`. The call returns at once. When `main` returns, the program ends and every goroutine stops, so we must wait.
+---
+package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func say(s string) {
+	for i := 0; i < 3; i++ {
+		time.Sleep(10 * time.Millisecond)
+		fmt.Println(s, i)
+	}
+}
+
+func main() {
+	go say("goroutine")
+	say("main")
+}

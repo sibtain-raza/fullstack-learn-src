@@ -1,0 +1,28 @@
+title: Interfaces
+task: Add a Square type with an Area method and include it.
+---
+An interface is a set of methods. A type satisfies it just by having them, with no `implements` keyword. Code written against the interface works for every type, including ones added later.
+---
+package main
+
+import "fmt"
+
+type Shape interface{ Area() float64 }
+
+type Rect struct{ W, H float64 }
+type Circle struct{ R float64 }
+
+func (r Rect) Area() float64   { return r.W * r.H }
+func (c Circle) Area() float64 { return 3 * c.R * c.R }
+
+func total(shapes []Shape) float64 {
+	sum := 0.0
+	for _, s := range shapes {
+		sum += s.Area()
+	}
+	return sum
+}
+
+func main() {
+	fmt.Println(total([]Shape{Rect{2, 3}, Circle{1}}))
+}

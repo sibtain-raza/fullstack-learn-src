@@ -1,0 +1,26 @@
+title: Select
+task: Make the timeout 100ms so the result wins.
+---
+`select` waits on several channel operations and runs the first one that is ready. With `time.After` it gives a timeout; with a `default` case it never blocks.
+---
+package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func main() {
+	result := make(chan string, 1)
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		result <- "done"
+	}()
+
+	select {
+	case r := <-result:
+		fmt.Println(r)
+	case <-time.After(10 * time.Millisecond):
+		fmt.Println("timed out")
+	}
+}

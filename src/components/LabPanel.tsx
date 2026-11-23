@@ -12,7 +12,7 @@ export function LabPanel({ lessonId, lab }: { lessonId: string; lab: Lab }) {
   const [message, setMessage] = useState('');
   const done = isLabDone(lessonId);
   const folder = lessonId.replace(/-/g, '_');
-  const isBuild = lab.module === 'frontend' || lab.module === 'ai' || lab.module === 'market';   // build-it labs have no ./lab runner
+  const isBuild = lab.module === 'frontend' || lab.module === 'ai' || lab.module === 'market' || lab.module === 'go';   // build-it labs have no ./lab runner
 
   async function check() {
     const expected = await labCode(lessonId);

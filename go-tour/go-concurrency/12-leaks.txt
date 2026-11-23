@@ -1,0 +1,30 @@
+title: Goroutine leaks
+task: Change make(chan int) to make(chan int, 1) and run again.
+---
+A goroutine blocked forever on a channel nobody will use is a **leak**. It has no error message; memory just grows. Here the late send has no receiver. A buffer of one lets it finish.
+---
+package main
+
+import (
+	"fmt"
+	"runtime"
+	"time"
+)
+
+func leaky() {
+	ch := make(chan int) // unbuffered: the late send blocks forever
+	go func() { time.Sleep(20 * time.Millisecond); ch <- 1 }()
+	select {
+	case <-ch:
+	case <-time.After(5 * time.Millisecond):
+	}
+}
+
+func main() {
+	before := runtime.NumGoroutine()
+	for i := 0; i < 20; i++ {
+		leaky()
+	}
+	time.Sleep(100 * time.Millisecond)
+	fmt.Println("leaked goroutines:", runtime.NumGoroutine()-before)
+}

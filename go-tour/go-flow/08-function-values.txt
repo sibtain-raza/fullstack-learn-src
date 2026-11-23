@@ -1,0 +1,17 @@
+title: Functions are values
+task: Pass a function that squares its argument.
+---
+A function can be stored in a variable, passed to another function or returned. An inline function is an anonymous function.
+---
+package main
+
+import "fmt"
+
+func apply(n int, f func(int) int) int {
+	return f(n)
+}
+
+func main() {
+	double := func(x int) int { return x * 2 }
+	fmt.Println(apply(5, double))
+}

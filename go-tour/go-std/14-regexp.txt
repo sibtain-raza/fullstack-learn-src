@@ -1,0 +1,16 @@
+title: Regular expressions
+---
+Compile a pattern once at package level with `MustCompile` and reuse it. Go's regexps run in linear time, so hostile input cannot freeze your server. If a `strings` function does the job, prefer it.
+---
+package main
+
+import (
+	"fmt"
+	"regexp"
+)
+
+var sku = regexp.MustCompile(`^[A-Z]{3}-\d{4}$`)
+
+func main() {
+	fmt.Println(sku.MatchString("ABC-1234"), sku.MatchString("abc-1"))
+}

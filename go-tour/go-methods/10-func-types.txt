@@ -1,0 +1,28 @@
+title: Function types with methods
+---
+A function type can have methods. This is how `http.HandlerFunc` turns a plain function into an `http.Handler`. Here a handler may return an error instead of repeating the error code everywhere.
+---
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+type Handler interface{ Serve() string }
+
+type HandlerFn func() error
+
+func (f HandlerFn) Serve() string {
+	if err := f(); err != nil {
+		return "500: " + err.Error()
+	}
+	return "200 OK"
+}
+
+func main() {
+	var ok Handler = HandlerFn(func() error { return nil })
+	var bad Handler = HandlerFn(func() error { return errors.New("db down") })
+	fmt.Println(ok.Serve())
+	fmt.Println(bad.Serve())
+}

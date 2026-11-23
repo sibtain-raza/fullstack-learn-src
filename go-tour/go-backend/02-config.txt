@@ -1,0 +1,46 @@
+title: Configuration from the environment
+task: Set TIMEOUT to "soon" and read the error.
+---
+Containers receive settings as environment variables. Read and validate them **once** at start-up into a struct, with defaults and clear errors, instead of calling `os.Getenv` all over the code.
+---
+package main
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"time"
+)
+
+type Config struct {
+	Port    int
+	Timeout time.Duration
+}
+
+func Load() (Config, error) {
+	c := Config{Port: 8080, Timeout: 5 * time.Second}
+	if v := os.Getenv("PORT"); v != "" {
+		p, err := strconv.Atoi(v)
+		if err != nil {
+			return c, fmt.Errorf("PORT %q: %w", v, err)
+		}
+		c.Port = p
+	}
+	if v := os.Getenv("TIMEOUT"); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil {
+			return c, fmt.Errorf("TIMEOUT %q: %w", v, err)
+		}
+		c.Timeout = d
+	}
+	return c, nil
+}
+
+func main() {
+	fmt.Println(Load())
+	os.Setenv("PORT", "9090")
+	os.Setenv("TIMEOUT", "250ms")
+	fmt.Println(Load())
+	os.Setenv("PORT", "abc")
+	fmt.Println(Load())
+}

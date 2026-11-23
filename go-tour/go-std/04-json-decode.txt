@@ -1,0 +1,29 @@
+title: JSON: decoding
+---
+Decode into a struct with `json.NewDecoder`. `DisallowUnknownFields` turns a typo in a key into an error. JSON only checks the shape, so validate the values yourself afterwards.
+---
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+)
+
+type Create struct {
+	Name  string `json:"name"`
+	Cents int64  `json:"priceCents"`
+}
+
+func decode(body string) (Create, error) {
+	var in Create
+	dec := json.NewDecoder(strings.NewReader(body))
+	dec.DisallowUnknownFields()
+	err := dec.Decode(&in)
+	return in, err
+}
+
+func main() {
+	fmt.Println(decode(`{"name":"Desk","priceCents":1999}`))
+	fmt.Println(decode(`{"name":"Desk","priceCent":1999}`))
+}

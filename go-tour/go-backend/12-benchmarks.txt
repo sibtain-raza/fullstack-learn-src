@@ -1,0 +1,44 @@
+title: Benchmarks and allocations
+run: false
+---
+Measure before tuning. A benchmark loops `b.N` times and `go test -bench . -benchmem` prints ns/op and allocs/op. Fewer allocations usually means faster code. Here `+=` copies the string every turn while a `Builder` allocates once.
+---
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func concatSlow(n int) string {
+	s := ""
+	for i := 0; i < n; i++ {
+		s += "x" // a new string and a copy on every turn
+	}
+	return s
+}
+
+func concatFast(n int) string {
+	var b strings.Builder
+	b.Grow(n) // one buffer, sized up front
+	for i := 0; i < n; i++ {
+		b.WriteByte('x')
+	}
+	return b.String()
+}
+
+func BenchmarkSlow(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		concatSlow(1000)
+	}
+}
+
+func BenchmarkFast(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		concatFast(1000)
+	}
+}
+
+// go test -bench . -benchmem
+// BenchmarkSlow  79733 ns/op  530276 B/op  999 allocs/op
+// BenchmarkFast   3449 ns/op    1024 B/op    1 allocs/op

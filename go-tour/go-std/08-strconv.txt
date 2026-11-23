@@ -1,0 +1,18 @@
+title: strconv
+---
+Text and numbers are different types. `strconv` converts and tells you when the text is not a number, so always check the error. `Atoi` is text to int; `Itoa` is int to text.
+---
+package main
+
+import (
+	"fmt"
+	"strconv"
+)
+
+func main() {
+	n, err := strconv.Atoi("12x")
+	fmt.Println(n, err)
+
+	cents, _ := strconv.ParseInt("1999", 10, 64)
+	fmt.Println(cents, strconv.Itoa(7)+"!")
+}

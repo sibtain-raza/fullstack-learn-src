@@ -1,0 +1,25 @@
+title: Errors are values
+---
+`error` is a built-in interface with one method, `Error() string`. A function that can fail returns one as its last result, and the caller checks it right away. `nil` means success.
+---
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+func divide(a, b int) (int, error) {
+	if b == 0 {
+		return 0, errors.New("divide by zero")
+	}
+	return a / b, nil
+}
+
+func main() {
+	if q, err := divide(7, 2); err == nil {
+		fmt.Println(q)
+	}
+	_, err := divide(1, 0)
+	fmt.Println(err)
+}

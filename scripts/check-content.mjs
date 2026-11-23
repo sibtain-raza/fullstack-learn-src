@@ -44,6 +44,7 @@ function overlap(a, b) {
 const ids = new Set();
 const stats = { migrated: { questions: 0, longest: 0 }, legacy: { questions: 0, longest: 0 } };
 let migratedLessons = 0;
+let tourPages = 0;
 let totalWords = 0;
 
 for (const track of tracks) {
@@ -51,6 +52,13 @@ for (const track of tracks) {
     const at = `${track.id}/${lesson.id}`;
     if (ids.has(lesson.id)) errors.push(`${at}: duplicate lesson id`);
     ids.add(lesson.id);
+    if (lesson.tour) {
+      // Tour-style pages are short on purpose; scripts/check-tour.mjs checks their text and runs their code.
+      if (!lesson.tour.code.includes('package ')) errors.push(`${at}: tour page has no Go program`);
+      totalWords += lessonWords(lesson);
+      tourPages += 1;
+      continue;
+    }
     const strict = migratedIds.has(lesson.id);
     const report = (message) => (strict ? errors : warnings).push(`${at}: ${message}`);
     const words = lessonWords(lesson);
@@ -124,7 +132,7 @@ if (share(stats.migrated) > MAX_LONGEST_SHARE) {
 }
 
 const pct = (bucket) => `${Math.round(share(bucket) * 100)}% of ${bucket.questions}`;
-console.log(`Lessons: ${ids.size} (${migratedLessons} rewritten, ${ids.size - migratedLessons} still in the old format)`);
+console.log(`Lessons: ${ids.size} (${migratedLessons} rewritten, ${tourPages} short tour pages, ${ids.size - migratedLessons - tourPages} still in the old format)`);
 console.log(`Prose: ${totalWords.toLocaleString()} words`);
 console.log(`Correct answer is the longest option: rewritten ${pct(stats.migrated)}, old ${pct(stats.legacy)}`);
 if (warnings.length > 0) {

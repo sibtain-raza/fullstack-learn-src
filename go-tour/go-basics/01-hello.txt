@@ -1,0 +1,13 @@
+title: Hello, Go
+task: Change the message and run it again.
+---
+Every Go program starts in `func main` inside `package main`. `import` brings in packages, and `fmt` prints text.
+Press **Run**. Go is compiled, so the whole program is checked first, then run.
+---
+package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("Hello, Go")
+}

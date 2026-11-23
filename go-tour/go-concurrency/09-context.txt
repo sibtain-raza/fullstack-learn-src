@@ -1,0 +1,28 @@
+title: Context
+---
+A `context.Context` carries a deadline and a cancel signal down the call tree. Anything that waits takes `ctx` first and returns when `ctx.Done()` fires. Always `defer cancel()`.
+---
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+)
+
+func fetch(ctx context.Context, d time.Duration) error {
+	select {
+	case <-time.After(d):
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	defer cancel()
+	err := fetch(ctx, time.Second)
+	fmt.Println(err, errors.Is(err, context.DeadlineExceeded))
+}

@@ -1,0 +1,19 @@
+title: URLs
+---
+Never build URLs by gluing strings. `net/url` parses them and escapes values correctly. Query values are strings, so convert them and handle the error.
+---
+package main
+
+import (
+	"fmt"
+	"net/url"
+)
+
+func main() {
+	u, _ := url.Parse("https://shop.test/products?q=desk&page=2")
+	fmt.Println(u.Host, u.Path, u.Query().Get("q"), u.Query().Get("page"))
+
+	q := url.Values{}
+	q.Set("q", "oak desk")
+	fmt.Println(q.Encode())
+}

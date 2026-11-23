@@ -1,0 +1,25 @@
+title: Panic and recover
+---
+`panic` is for bugs, not for failures you expect. `recover` works only inside a deferred function, and a named result lets it turn a panic into an ordinary error. Servers use this so one bad request cannot stop everything.
+---
+package main
+
+import "fmt"
+
+func safe(f func()) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("recovered: %v", r)
+		}
+	}()
+	f()
+	return nil
+}
+
+func main() {
+	fmt.Println(safe(func() {
+		var s []int
+		_ = s[3]
+	}))
+	fmt.Println(safe(func() {}))
+}

@@ -1,0 +1,23 @@
+title: Sorting and the slices package
+---
+The `slices` package covers most needs: `Sort`, `SortFunc`, `Contains`, `Index`, `Max`, `Reverse`, `Clone`. Use `cmp.Compare` to compare two values.
+---
+package main
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+)
+
+type Product struct {
+	Name  string
+	Cents int64
+}
+
+func main() {
+	ps := []Product{{"desk", 10000}, {"lamp", 1500}, {"chair", 4500}}
+	slices.SortFunc(ps, func(a, b Product) int { return cmp.Compare(a.Cents, b.Cents) })
+	fmt.Println(ps)
+	fmt.Println(slices.Contains([]string{"a", "b"}, "b"))
+}

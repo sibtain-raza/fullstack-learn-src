@@ -78,6 +78,20 @@ export const PATHS: Record<PathId, PathInfo> = {
     projectsIntro:
       'One capstone, the marketplace itself, split into phases. Each step lists the lessons to read first and a “done when” check, and every phase leaves you with a milestone that runs and passes its tests.',
   },
+  go: {
+    id: 'go',
+    label: 'Go',
+    title: 'Go Path',
+    subtitle: 'syntax → concurrency → production',
+    mark: 'G',
+    eyebrow: 'The Go language course',
+    headline: 'A tour of Go: short pages, run the code, learn only what the Marketplace needs.',
+    lede: 'Written in the style of the Tour of Go for someone who knows JavaScript. Each page is a few sentences and a program you can change and run: syntax, types, errors, interfaces, concurrency, the standard library and the backend patterns used in the Marketplace path.',
+    searchHint: 'lessons',
+    pageTitle: 'Go Path — from first program to production Go',
+    footer: 'a Go course for JavaScript developers, built to prepare you for the Marketplace path.',
+    projectsIntro: 'The capstone for this path is the Marketplace itself.',
+  },
 };
 
 export const PATH_IDS = Object.keys(PATHS) as PathId[];

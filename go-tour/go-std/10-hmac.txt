@@ -1,0 +1,35 @@
+title: Signatures with HMAC
+task: Change the secret in valid and see it fail.
+---
+A payment provider signs each webhook with HMAC-SHA256 and a shared secret. You recompute the tag over the exact bytes you got and compare with `hmac.Equal`. A normal `==` leaks timing information.
+---
+package main
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+)
+
+func sign(secret, body []byte) string {
+	m := hmac.New(sha256.New, secret)
+	m.Write(body)
+	return hex.EncodeToString(m.Sum(nil))
+}
+
+func valid(secret, body []byte, sig string) bool {
+	want, err := hex.DecodeString(sig)
+	if err != nil {
+		return false
+	}
+	m := hmac.New(sha256.New, secret)
+	m.Write(body)
+	return hmac.Equal(m.Sum(nil), want)
+}
+
+func main() {
+	secret := []byte("k")
+	sig := sign(secret, []byte("body"))
+	fmt.Println(valid(secret, []byte("body"), sig), valid(secret, []byte("tampered"), sig))
+}

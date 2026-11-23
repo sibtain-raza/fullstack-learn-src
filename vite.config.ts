@@ -1,9 +1,19 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { goRunHandler } from './api/_lib/goRun.js';
 
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      // The Run button on the Go pages calls /api/go-run; in development this answers it without a second server.
+      name: 'go-run-dev',
+      configureServer(server) {
+        server.middlewares.use('/api/go-run', (req, res) => void goRunHandler(req, res));
+      },
+    },
+  ],
   server: {
     // The sign-in and sync functions run on Vercel; locally `npm run dev:api` stands in for them.
     proxy: {

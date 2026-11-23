@@ -1,0 +1,18 @@
+title: Variables
+task: Add a float64 variable and print it.
+---
+`var` declares variables, with the type last. Inside a function, `:=` declares and assigns in one step and infers the type.
+A declared variable you never use is a compile error.
+---
+package main
+
+import "fmt"
+
+var language string = "Go"
+
+func main() {
+	var i int = 1
+	j := 2
+	ok := true
+	fmt.Println(language, i, j, ok)
+}

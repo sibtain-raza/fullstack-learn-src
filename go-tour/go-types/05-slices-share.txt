@@ -1,0 +1,19 @@
+title: Slices share memory
+task: Replace a[:2] with slices.Clone(a[:2]) (import "slices") and see a stay unchanged.
+---
+A window is not a copy. Changing `b` changes `a`, and `append` may write into the shared array when there is spare capacity. Always assign the result of `append`, and use `slices.Clone` for a real copy.
+---
+package main
+
+import "fmt"
+
+func main() {
+	a := []int{1, 2, 3}
+	b := a[:2]
+	b = append(b, 99) // room left: overwrites a[2]
+	fmt.Println(a, b)
+
+	b = append(b, 100) // full: moves to a new array
+	b[0] = -1
+	fmt.Println(a, b)
+}

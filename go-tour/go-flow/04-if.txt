@@ -1,0 +1,19 @@
+title: If and else
+task: Change "42" to "4x2" and see the other branch.
+---
+`if` has no parentheses, but the braces are required. It can start with a short statement; the variable it declares exists only inside the `if` and `else`.
+---
+package main
+
+import (
+	"fmt"
+	"strconv"
+)
+
+func main() {
+	if n, err := strconv.Atoi("42"); err != nil {
+		fmt.Println("not a number")
+	} else {
+		fmt.Println("double:", n*2)
+	}
+}

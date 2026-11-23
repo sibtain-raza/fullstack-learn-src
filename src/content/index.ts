@@ -7,6 +7,8 @@ import { migratedTracks } from './lessons';
 import { aiPathLessons } from './lessons/aipath';
 import { frontendLessons } from './lessons/frontend';
 import { marketLessons } from './lessons/market';
+import { goTrackMeta } from './goTracks';
+import { goLessons } from './lessons/go';
 import { trackMeta } from './tracks';
 
 /** Small deterministic hash so a question always shuffles the same way. */
@@ -74,13 +76,14 @@ export const migratedIds = new Set(
   [...Object.values(migratedTracks), ...Object.values(frontendLessons), ...Object.values(aiPathLessons), ...Object.values(marketLessons)].flatMap((list) => list.map((lesson) => lesson.id)),
 );
 
-const lessonSources: Record<string, LessonSource[]> = { ...migratedTracks, ...frontendLessons, ...aiPathLessons, ...marketLessons };
+const lessonSources: Record<string, LessonSource[]> = { ...migratedTracks, ...frontendLessons, ...aiPathLessons, ...marketLessons, ...goLessons };
 
 export const tracks: Track[] = [
   ...trackMeta.map((track) => ({ ...track, path: 'backend' as const })),
   ...frontendTrackMeta.map((track) => ({ ...track, path: 'frontend' as const })),
   ...aiTrackMeta.map((track) => ({ ...track, path: 'ai' as const })),
   ...marketTrackMeta.map((track) => ({ ...track, path: 'market' as const })),
+  ...goTrackMeta.map((track) => ({ ...track, path: 'go' as const })),
 ].map((track) => ({
   ...track,
   lessons: (lessonSources[track.id] ?? []).map((lesson) => timed({ ...lesson, build: lesson.build ?? buildTasks[lesson.id], quiz: lesson.quiz.map(shuffled) })),

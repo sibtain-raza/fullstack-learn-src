@@ -1,0 +1,15 @@
+title: Strings, bytes and runes
+---
+A string is a sequence of bytes. `len` counts bytes, and `é` takes two. A **rune** is one character, so convert with `[]rune(s)` to count characters, or `range` over the string.
+---
+package main
+
+import "fmt"
+
+func main() {
+	s := "héllo"
+	fmt.Println(len(s), len([]rune(s)))
+	for i, r := range "hé" {
+		fmt.Println(i, string(r))
+	}
+}

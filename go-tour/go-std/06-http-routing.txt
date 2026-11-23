@@ -1,0 +1,24 @@
+title: Routing with methods and paths
+---
+Since Go 1.22 a `ServeMux` pattern can include the method and `{name}` path values. A wrong method gets 405 automatically, and `r.PathValue` reads the segment.
+---
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /products/{id}", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "product %s", r.PathValue("id"))
+	})
+
+	for _, method := range []string{"GET", "DELETE"} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(method, "/products/p1", nil))
+		fmt.Println(method, rec.Code, rec.Body.String())
+	}
+}

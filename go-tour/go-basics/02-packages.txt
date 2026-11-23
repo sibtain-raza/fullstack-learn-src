@@ -1,0 +1,17 @@
+title: Packages and imports
+task: Print the square root of 2.
+---
+Code is organised in packages. A name that starts with a **capital letter** is exported, so other packages can use it: `math.Sqrt` and `math.Pi` work, `math.pi` would not.
+An import you do not use is a compile error.
+---
+package main
+
+import (
+	"fmt"
+	"math"
+)
+
+func main() {
+	fmt.Println("square root of 49:", math.Sqrt(49))
+	fmt.Println("pi:", math.Pi)
+}

@@ -1,0 +1,14 @@
+title: Type conversions
+task: Convert f back to an int and print it.
+---
+Go never converts numbers for you. Write `T(v)`. Dividing two integers gives an integer, so `7 / 2` is 3.
+---
+package main
+
+import "fmt"
+
+func main() {
+	x := 7
+	f := float64(x) / 2
+	fmt.Println(7/2, f)
+}

@@ -1,0 +1,11 @@
+title: Basic types
+---
+The basic types are `bool`, `string`, `int` (and `int8` to `int64`), `uint`, `float64`, `byte` and `rune`. `%T` prints the type of a value.
+---
+package main
+
+import "fmt"
+
+func main() {
+	fmt.Printf("%T %T %T %T %T\n", true, "hi", 42, 3.14, 'x')
+}

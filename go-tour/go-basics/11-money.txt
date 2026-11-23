@@ -1,0 +1,16 @@
+title: Money is never a float
+task: Add 5 cents to cents and print the new total.
+---
+Floats cannot store 0.1 exactly, so sums drift. Store money as whole **cents** in an `int64` and format only when you print.
+---
+package main
+
+import "fmt"
+
+func main() {
+	a, b := 0.1, 0.2
+	fmt.Println(a+b, a+b == 0.3)
+
+	cents := int64(1999)
+	fmt.Printf("$%d.%02d\n", cents/100, cents%100)
+}

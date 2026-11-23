@@ -35,7 +35,7 @@ export function RichText({
         const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
         if (link) {
           return (
-            <a key={index} href={link[2]}>
+            <a key={index} href={link[2]} {...(/^https?:/.test(link[2]) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
               {link[1]}
             </a>
           );

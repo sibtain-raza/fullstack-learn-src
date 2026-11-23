@@ -3,6 +3,7 @@ import { usePath } from '../lib/path';
 import { AiHome } from './AiHome';
 import { FrontendHome } from './FrontendHome';
 import { MarketHome } from './MarketHome';
+import { GoHome } from './GoHome';
 import { TodayCard } from '../components/TodayCard';
 import { TrackCard } from '../components/TrackCard';
 import { useProgress } from '../lib/progress';
@@ -71,6 +72,7 @@ const weeks = [
 export function Home() {
   const { path } = usePath();
   if (path === 'market') return <MarketHome />;
+  if (path === 'go') return <GoHome />;
   if (path === 'ai') return <AiHome />;
   return path === 'frontend' ? <FrontendHome /> : <BackendHome />;
 }

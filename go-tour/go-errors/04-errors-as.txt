@@ -1,0 +1,29 @@
+title: Custom errors and errors.As
+---
+A custom error type can carry data. `errors.As` finds the first error of that type in the chain and fills your variable, so you can read its fields.
+---
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+type ValidationError struct{ Field string }
+
+func (e *ValidationError) Error() string { return "invalid " + e.Field }
+
+func check(name string) error {
+	if name == "" {
+		return fmt.Errorf("create product: %w", &ValidationError{Field: "name"})
+	}
+	return nil
+}
+
+func main() {
+	err := check("")
+	var ve *ValidationError
+	if errors.As(err, &ve) {
+		fmt.Println("bad field:", ve.Field)
+	}
+}

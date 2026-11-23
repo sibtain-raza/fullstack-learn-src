@@ -1,0 +1,24 @@
+title: WaitGroup
+---
+Sleeping to wait is a guess. A `sync.WaitGroup` counts goroutines: `Add` before starting, `Done` when finished, `Wait` to block until zero. Pass it by pointer.
+---
+package main
+
+import (
+	"fmt"
+	"sync"
+)
+
+func main() {
+	var wg sync.WaitGroup
+	results := make([]int, 5)
+	for i := range results {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			results[i] = i * i // each goroutine owns one slot
+		}()
+	}
+	wg.Wait()
+	fmt.Println(results)
+}

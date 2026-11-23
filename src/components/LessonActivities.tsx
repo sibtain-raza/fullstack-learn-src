@@ -43,7 +43,7 @@ export function LessonActivities({ lesson }: { lesson: Lesson }) {
   const recallDone = checks.recall.done;
   const graded = checks.recall.graded;
   // A lab that ends in a completion code (the Java labs) keeps its code box, inside the panel.
-  const codeLab = lesson.lab && !['frontend', 'ai', 'market'].includes(lesson.lab.module) ? lesson.lab : undefined;
+  const codeLab = lesson.lab && !['frontend', 'ai', 'market', 'go'].includes(lesson.lab.module) ? lesson.lab : undefined;
 
   return (
     <>

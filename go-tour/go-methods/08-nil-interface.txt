@@ -1,0 +1,24 @@
+title: The nil interface trap
+---
+An interface holds a type and a value. A nil pointer inside an interface is **not** a nil interface, so `err != nil` can be true when nothing failed. Return a literal `nil` for success.
+---
+package main
+
+import "fmt"
+
+type MyErr struct{}
+
+func (*MyErr) Error() string { return "boom" }
+
+func bad() error {
+	var e *MyErr // nil pointer
+	return e
+}
+
+func good() error {
+	return nil
+}
+
+func main() {
+	fmt.Println(bad() != nil, good() != nil)
+}

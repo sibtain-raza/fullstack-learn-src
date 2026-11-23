@@ -1,0 +1,20 @@
+title: Maps
+---
+A map stores key-value pairs. Create it with `make` or a literal. A missing key reads as the zero value, so use the comma-ok form to tell the difference. Iteration order is random.
+---
+package main
+
+import "fmt"
+
+func main() {
+	stock := map[string]int{"desk": 3}
+	stock["lamp"] = 0
+
+	n, ok := stock["lamp"]
+	fmt.Println(n, ok)
+	n, ok = stock["chair"]
+	fmt.Println(n, ok)
+
+	delete(stock, "desk")
+	fmt.Println(len(stock))
+}

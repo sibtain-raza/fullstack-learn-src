@@ -1,0 +1,19 @@
+title: Generic types
+---
+Types can be generic too. A `Set` that works for any comparable type is a small map under the hood. Use generics when the same algorithm applies to different types, and interfaces when the behaviour differs.
+---
+package main
+
+import "fmt"
+
+type Set[T comparable] map[T]struct{}
+
+func (s Set[T]) Add(v T)      { s[v] = struct{}{} }
+func (s Set[T]) Has(v T) bool { _, ok := s[v]; return ok }
+
+func main() {
+	sellers := make(Set[string])
+	sellers.Add("amy")
+	sellers.Add("amy")
+	fmt.Println(len(sellers), sellers.Has("amy"), sellers.Has("bob"))
+}

@@ -1,0 +1,17 @@
+title: Multiple results
+task: Return three values from one function.
+---
+A function can return any number of values. This is the basis of error handling in Go: the last result is usually an `error`.
+---
+package main
+
+import "fmt"
+
+func swap(x, y string) (string, string) {
+	return y, x
+}
+
+func main() {
+	a, b := swap("hello", "world")
+	fmt.Println(a, b)
+}

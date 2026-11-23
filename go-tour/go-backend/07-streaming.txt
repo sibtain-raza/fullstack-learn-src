@@ -1,0 +1,35 @@
+title: Streaming responses (SSE)
+---
+A handler can send a response in pieces, which is how live order tracking works. Set `Content-Type: text/event-stream`, write `data: ...` lines, and `Flush` after each. Watch `r.Context().Done()` so the loop ends when the client leaves.
+---
+package main
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"time"
+)
+
+func events(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/event-stream")
+	rc := http.NewResponseController(w)
+	for i := 1; i <= 3; i++ {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-time.After(10 * time.Millisecond):
+		}
+		fmt.Fprintf(w, "data: order status %d\n\n", i)
+		rc.Flush()
+	}
+}
+
+func main() {
+	srv := httptest.NewServer(http.HandlerFunc(events))
+	defer srv.Close()
+	resp, _ := http.Get(srv.URL)
+	b, _ := io.ReadAll(resp.Body)
+	fmt.Print(string(b))
+}

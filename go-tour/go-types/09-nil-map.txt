@@ -1,0 +1,20 @@
+title: A nil map cannot be written
+task: Fix it by creating the map with make.
+fails: true
+---
+Reading a nil map is fine, but writing panics. Always create the map first with `make` or a literal. `append` on a nil slice, in contrast, is fine.
+---
+package main
+
+import "fmt"
+
+func main() {
+	var m map[string]int
+	fmt.Println(m["a"], len(m))
+
+	var s []int
+	s = append(s, 1)
+	fmt.Println(s)
+
+	m["a"] = 1 // panics: assignment to entry in nil map
+}

@@ -1,0 +1,21 @@
+title: Methods
+---
+Go has no classes. A method is a function with a **receiver** written before its name. Any type you define can have methods.
+---
+package main
+
+import "fmt"
+
+type Product struct {
+	Name  string
+	Cents int64
+}
+
+func (p Product) Price() string {
+	return fmt.Sprintf("$%d.%02d", p.Cents/100, p.Cents%100)
+}
+
+func main() {
+	p := Product{"Desk", 10050}
+	fmt.Println(p.Name, p.Price())
+}

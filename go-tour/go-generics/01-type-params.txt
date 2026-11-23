@@ -1,0 +1,20 @@
+title: Type parameters
+task: Use Map to square a slice of floats.
+---
+A generic function lists type parameters in square brackets. One function then works for many types, and Go works the types out from the arguments.
+---
+package main
+
+import "fmt"
+
+func Map[T, U any](in []T, f func(T) U) []U {
+	out := make([]U, 0, len(in))
+	for _, v := range in {
+		out = append(out, f(v))
+	}
+	return out
+}
+
+func main() {
+	fmt.Println(Map([]int{1, 2, 3}, func(i int) string { return fmt.Sprint(i * 2) }))
+}

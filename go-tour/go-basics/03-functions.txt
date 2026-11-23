@@ -1,0 +1,16 @@
+title: Functions
+task: Write multiply and print multiply(6, 7).
+---
+A function lists each parameter name followed by its type, then the result type. `x int, y int` can be shortened to `x, y int`.
+---
+package main
+
+import "fmt"
+
+func add(x, y int) int {
+	return x + y
+}
+
+func main() {
+	fmt.Println(add(42, 13))
+}

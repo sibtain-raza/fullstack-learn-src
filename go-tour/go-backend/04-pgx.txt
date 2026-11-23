@@ -1,0 +1,46 @@
+title: pgx, the PostgreSQL driver
+run: false
+---
+The Marketplace uses `pgx` directly. A `pgxpool.Pool` is shared, every call takes a context, and `CollectOneRow` / `CollectRows` read rows into structs by column name and close them for you.
+---
+package main
+
+import (
+	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+var ErrNotFound = errors.New("not found")
+
+type Product struct {
+	ID    string `db:"id"`
+	Name  string `db:"name"`
+	Cents int64  `db:"cents"`
+}
+
+type Repo struct{ pool *pgxpool.Pool }
+
+func (r *Repo) Get(ctx context.Context, id string) (Product, error) {
+	rows, err := r.pool.Query(ctx, "SELECT id, name, cents FROM products WHERE id = $1", id)
+	if err != nil {
+		return Product{}, err
+	}
+	p, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[Product])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Product{}, ErrNotFound
+	}
+	return p, err
+}
+
+func (r *Repo) List(ctx context.Context, limit int) ([]Product, error) {
+	rows, err := r.pool.Query(ctx, "SELECT id, name, cents FROM products ORDER BY id LIMIT $1", limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByName[Product])
+}
+
+func main() {}

@@ -1,0 +1,22 @@
+title: Switch
+---
+`switch` runs the first matching case only, so there is no `break` and no fall-through. A `switch` with no value is a tidy chain of conditions.
+---
+package main
+
+import "fmt"
+
+func grade(score int) string {
+	switch {
+	case score >= 90:
+		return "A"
+	case score >= 50:
+		return "pass"
+	default:
+		return "fail"
+	}
+}
+
+func main() {
+	fmt.Println(grade(95), grade(60), grade(3))
+}

@@ -1,0 +1,37 @@
+title: database/sql
+run: false
+---
+`sql.Open` returns a **pool**, not one connection: create it once and share it. Pass values as placeholders (`$1`) so input can never change the SQL. Close rows, check `rows.Err()`, and turn `sql.ErrNoRows` into your own `ErrNotFound`.
+---
+package main
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+)
+
+var ErrNotFound = errors.New("not found")
+
+type Product struct {
+	ID    string
+	Name  string
+	Cents int64
+}
+
+func Get(ctx context.Context, db *sql.DB, id string) (Product, error) {
+	var p Product
+	err := db.QueryRowContext(ctx,
+		"SELECT id, name, cents FROM products WHERE id = $1", id,
+	).Scan(&p.ID, &p.Name, &p.Cents)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Product{}, ErrNotFound
+	}
+	if err != nil {
+		return Product{}, fmt.Errorf("get product %s: %w", id, err)
+	}
+	return p, nil
+}
+
+func main() {}

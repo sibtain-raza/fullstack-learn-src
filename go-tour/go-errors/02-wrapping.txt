@@ -1,0 +1,27 @@
+title: Wrapping errors
+---
+Add context as an error travels up with `fmt.Errorf` and `%w`. The message reads like a trail, and the original error stays inside it.
+---
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+var ErrNotFound = errors.New("not found")
+
+func find(id string) error {
+	return fmt.Errorf("find product %q: %w", id, ErrNotFound)
+}
+
+func load(id string) error {
+	if err := find(id); err != nil {
+		return fmt.Errorf("load order: %w", err)
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println(load("p1"))
+}

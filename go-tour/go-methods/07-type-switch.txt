@@ -1,0 +1,29 @@
+title: Type assertions and switches
+---
+To see what is inside an interface value, use a type assertion `v.(T)` or a type switch. Prefer the comma-ok form so a wrong guess does not panic. `any` means any type.
+---
+package main
+
+import "fmt"
+
+func describe(v any) string {
+	switch x := v.(type) {
+	case int:
+		return fmt.Sprint("int ", x)
+	case string:
+		return "string " + x
+	case fmt.Stringer:
+		return "stringer " + x.String()
+	default:
+		return "something else"
+	}
+}
+
+func main() {
+	fmt.Println(describe(1), describe("go"), describe(2.5))
+
+	var v any = "hello"
+	s, ok := v.(string)
+	n, ok2 := v.(int)
+	fmt.Println(s, ok, n, ok2)
+}

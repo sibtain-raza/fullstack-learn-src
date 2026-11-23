@@ -1,0 +1,33 @@
+title: Transactions and the guarded update
+run: false
+---
+A transaction makes several statements succeed or fail together. Begin, then `defer tx.Rollback` on the next line, use only `tx`, and `Commit` last. Put the rule in the `WHERE` clause (`stock >= n`) and check `RowsAffected`, so two buyers can never take the last unit.
+---
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func Sell(ctx context.Context, pool *pgxpool.Pool, id string, n int) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) // harmless after Commit
+
+	tag, err := tx.Exec(ctx,
+		"UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock >= $1", n, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("sell %s: not enough stock", id)
+	}
+	return tx.Commit(ctx)
+}
+
+func main() {}

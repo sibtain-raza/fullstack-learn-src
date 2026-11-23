@@ -1,0 +1,16 @@
+title: Buffered channels
+task: Send a third value before receiving and see the deadlock message.
+---
+A buffered channel holds a few values. A send blocks only when it is full, and a receive only when it is empty. An unbuffered channel is a handshake; a buffered one is a bounded queue.
+---
+package main
+
+import "fmt"
+
+func main() {
+	ch := make(chan string, 2)
+	ch <- "first"
+	ch <- "second"
+	fmt.Println(<-ch)
+	fmt.Println(<-ch)
+}

@@ -1,0 +1,24 @@
+title: Stringer
+---
+`fmt` looks for a `String() string` method and uses it when printing. It is the standard way to make a type print nicely, such as a named status.
+---
+package main
+
+import "fmt"
+
+type Status int
+
+const (
+	Pending Status = iota
+	Paid
+	Shipped
+)
+
+func (s Status) String() string {
+	return [...]string{"pending", "paid", "shipped"}[s]
+}
+
+func main() {
+	fmt.Println(Paid)
+	fmt.Printf("%v %d\n", Shipped, Shipped)
+}

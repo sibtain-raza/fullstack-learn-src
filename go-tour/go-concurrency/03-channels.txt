@@ -1,0 +1,24 @@
+title: Channels
+---
+A **channel** is a typed pipe between goroutines. Sending (`ch <- v`) and receiving (`<-ch`) block until the other side is ready, so a channel both passes data and synchronises.
+---
+package main
+
+import "fmt"
+
+func sum(nums []int, out chan<- int) {
+	total := 0
+	for _, n := range nums {
+		total += n
+	}
+	out <- total
+}
+
+func main() {
+	nums := []int{7, 2, 8, -9, 4, 0}
+	out := make(chan int)
+	go sum(nums[:3], out)
+	go sum(nums[3:], out)
+	a, b := <-out, <-out
+	fmt.Println(a+b, a, b)
+}

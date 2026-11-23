@@ -1,0 +1,45 @@
+title: Rate limiting
+---
+A token bucket allows short bursts but a steady limit: it holds up to `burst` tokens and refills at a fixed rate. A request with no token gets **429 Too Many Requests**. Keep one bucket per client.
+---
+package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+type Bucket struct {
+	mu     sync.Mutex
+	tokens float64
+	burst  float64
+	rate   float64 // tokens per second
+	last   time.Time
+}
+
+func NewBucket(rate float64, burst int) *Bucket {
+	return &Bucket{tokens: float64(burst), burst: float64(burst), rate: rate, last: time.Now()}
+}
+
+func (b *Bucket) Allow() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	now := time.Now()
+	b.tokens = min(b.burst, b.tokens+now.Sub(b.last).Seconds()*b.rate)
+	b.last = now
+	if b.tokens < 1 {
+		return false
+	}
+	b.tokens--
+	return true
+}
+
+func main() {
+	b := NewBucket(100, 3)
+	for i := 1; i <= 5; i++ {
+		fmt.Println(i, b.Allow())
+	}
+	time.Sleep(30 * time.Millisecond)
+	fmt.Println("after a pause:", b.Allow())
+}

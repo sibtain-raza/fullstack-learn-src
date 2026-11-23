@@ -1,0 +1,17 @@
+title: Project layout
+run: false
+---
+Keep `main` thin. `cmd/market/main.go` wires things together and calls into packages under `internal/`, which the compiler lets only your own module import. Dependencies point one way: the HTTP layer depends on orders, never the reverse.
+---
+// market/
+//
+//	go.mod
+//	cmd/market/main.go     reads config, builds dependencies, starts the server
+//	internal/config        environment variables, validated once
+//	internal/catalog       products: the rules, with no HTTP in sight
+//	internal/orders        carts and checkout
+//	internal/httpapi       handlers, middleware, JSON
+//	internal/db            the connection pool
+package main
+
+func main() {}

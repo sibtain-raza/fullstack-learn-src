@@ -1,0 +1,36 @@
+title: Mutex
+task: Remove the Lock and Unlock lines and run it a few times.
+---
+Two goroutines changing one variable can lose updates, and a map written concurrently can crash. A `sync.Mutex` lets one goroutine at a time in. Lock, then `defer Unlock` on the next line.
+---
+package main
+
+import (
+	"fmt"
+	"sync"
+)
+
+type Counter struct {
+	mu sync.Mutex
+	n  map[string]int
+}
+
+func (c *Counter) Inc(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.n[key]++
+}
+
+func main() {
+	c := &Counter{n: map[string]int{}}
+	var wg sync.WaitGroup
+	for i := 0; i < 100; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c.Inc("desk")
+		}()
+	}
+	wg.Wait()
+	fmt.Println(c.n["desk"])
+}

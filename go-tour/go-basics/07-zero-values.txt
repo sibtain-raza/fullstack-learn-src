@@ -1,0 +1,16 @@
+title: Zero values
+---
+A variable declared without a value gets its **zero value**: 0 for numbers, `false` for bool, `""` for strings and `nil` for pointers, slices, maps and interfaces. There is no `undefined`.
+---
+package main
+
+import "fmt"
+
+func main() {
+	var i int
+	var f float64
+	var b bool
+	var s string
+	var p *int
+	fmt.Printf("%v %v %v %q %v\n", i, f, b, s, p)
+}

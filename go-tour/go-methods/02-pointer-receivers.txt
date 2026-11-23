@@ -1,0 +1,25 @@
+title: Pointer receivers
+---
+A value receiver gets a copy, so it cannot change the original. A **pointer receiver** can. Use a pointer receiver when the method changes the value or the value is large, and keep one kind per type.
+---
+package main
+
+import "fmt"
+
+type Product struct{ Cents int64 }
+
+func (p *Product) Discount(pct int64) {
+	p.Cents -= p.Cents * pct / 100
+}
+
+func (p Product) BrokenDiscount(pct int64) {
+	p.Cents -= p.Cents * pct / 100 // changes a copy
+}
+
+func main() {
+	p := Product{10000}
+	p.BrokenDiscount(10)
+	fmt.Println(p.Cents)
+	p.Discount(10)
+	fmt.Println(p.Cents)
+}

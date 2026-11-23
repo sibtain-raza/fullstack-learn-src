@@ -1,0 +1,25 @@
+title: Random tokens
+---
+Use `crypto/rand` for anything an attacker must not guess: session ids, reset tokens, API keys. `math/rand` is predictable and is only for things like jitter or tests.
+---
+package main
+
+import (
+	"crypto/rand"
+	"encoding/base64"
+	"fmt"
+)
+
+func token() (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(b), nil
+}
+
+func main() {
+	a, _ := token()
+	b, _ := token()
+	fmt.Println(len(a), a != b)
+}

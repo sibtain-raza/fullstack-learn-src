@@ -1,0 +1,28 @@
+title: Stable map output
+---
+Because map order is random, collect the keys, sort them and loop over the sorted keys when the order matters. Adding to a missing key just works: its zero value is 0.
+---
+package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+func main() {
+	totals := map[string]int64{}
+	for _, o := range []struct {
+		Seller string
+		Cents  int64
+	}{{"zed", 500}, {"amy", 300}, {"zed", 250}} {
+		totals[o.Seller] += o.Cents
+	}
+	keys := make([]string, 0, len(totals))
+	for k := range totals {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		fmt.Println(k, totals[k])
+	}
+}

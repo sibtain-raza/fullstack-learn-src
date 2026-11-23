@@ -1,0 +1,14 @@
+title: Deferred calls stack up
+---
+Deferred calls run last in, first out. This is the right order for undoing nested resources: close the inner one first.
+---
+package main
+
+import "fmt"
+
+func main() {
+	for i := 1; i <= 3; i++ {
+		defer fmt.Println("deferred", i)
+	}
+	fmt.Println("done")
+}

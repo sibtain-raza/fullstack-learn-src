@@ -1,0 +1,32 @@
+title: Table-driven tests
+run: false
+---
+List cases in a slice and loop over them. Each `t.Run` is a named subtest, so a failure names the case and you can run one with `-run`. Adding a case is one line. Always run `go test -race ./...`.
+---
+package main
+
+import (
+	"fmt"
+	"testing"
+)
+
+func Dollars(c int64) string { return fmt.Sprintf("$%d.%02d", c/100, c%100) }
+
+func TestDollars(t *testing.T) {
+	tests := []struct {
+		name  string
+		cents int64
+		want  string
+	}{
+		{"whole", 100, "$1.00"},
+		{"pad", 5, "$0.05"},
+		{"big", 1999, "$19.99"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Dollars(tc.cents); got != tc.want {
+				t.Fatalf("Dollars(%d) = %s, want %s", tc.cents, got, tc.want)
+			}
+		})
+	}
+}

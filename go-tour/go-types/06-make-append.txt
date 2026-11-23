@@ -1,0 +1,15 @@
+title: make and append
+---
+`make([]T, length, capacity)` creates a slice. `append` adds elements and returns the slice, which grows when it is full. Reserving capacity up front avoids repeated copying.
+---
+package main
+
+import "fmt"
+
+func main() {
+	s := make([]int, 0, 5)
+	for i := 1; i <= 7; i++ {
+		s = append(s, i*i)
+	}
+	fmt.Println(s, len(s))
+}

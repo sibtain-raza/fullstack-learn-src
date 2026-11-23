@@ -1,0 +1,17 @@
+title: Printing with fmt
+---
+`%v` is the default format, `%+v` adds field names, `%T` is the type, `%q` quotes a string and `%d` is an integer. When a value looks wrong, try `%+v` or `%q`.
+---
+package main
+
+import "fmt"
+
+type Product struct {
+	ID    string
+	Cents int64
+}
+
+func main() {
+	p := Product{"p1", 1999}
+	fmt.Printf("%v | %+v | %T | %q | %05d\n", p, p, p, "hi", 42)
+}
