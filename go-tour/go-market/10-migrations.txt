@@ -1,0 +1,55 @@
+title: Database migrations with goose
+run: false
+---
+A database schema changes over time, and every environment (your laptop, tests, production) must reach the same shape. A **migration** is a numbered SQL file that moves the schema one step forward. The tool, here `goose`, remembers which files have already run, in a table in the database, and applies only the new ones.
+
+The files live in `migrations/` and start with `-- +goose Up` for the change and `-- +goose Down` to undo it. Name them with an increasing number (`001_users.sql`, `002_products.sql`), and **never edit a migration that has already shipped**. Add a new one instead.
+
+`//go:embed migrations/*.sql` puts the files **inside the compiled binary**, so deploying one file is enough and the SQL can never be missing.
+
+`Migrate` is safe to run on every start: `goose.UpContext` does nothing when everything is already applied. `goose` works with `database/sql`, while the app uses a `pgx` pool, so the code opens a short-lived `sql.DB` from the same connection settings with `stdlib.OpenDB` and closes it afterwards.
+
+If two instances start at the same moment, `goose` takes a lock so only one applies a given migration.
+
+Safe changes first: adding a nullable column is easy, while renaming or dropping one needs several deploys.
+
+This page needs PostgreSQL, so it is read-only.
+---
+package main
+
+import (
+	"context"
+	"embed"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+)
+
+// migrations/001_users.sql looks like this:
+//
+//	-- +goose Up
+//	CREATE TABLE users (
+//	    id    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+//	    email text NOT NULL UNIQUE
+//	);
+//
+//	-- +goose Down
+//	DROP TABLE users;
+
+//go:embed migrations/*.sql
+var migrations embed.FS // the SQL files travel inside the binary
+
+// Migrate applies every migration that has not run yet. It is safe on every start.
+func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	db := stdlib.OpenDB(*pool.Config().ConnConfig) // goose wants database/sql
+	defer db.Close()
+
+	goose.SetBaseFS(migrations)
+	if err := goose.SetDialect("postgres"); err != nil {
+		return err
+	}
+	return goose.UpContext(ctx, db, "migrations")
+}
+
+func main() {}

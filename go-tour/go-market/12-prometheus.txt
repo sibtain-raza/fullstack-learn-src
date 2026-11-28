@@ -1,0 +1,82 @@
+title: Metrics with Prometheus
+run: false
+---
+**Metrics** are numbers sampled over time: cheap to record, easy to graph, and the basis for alerts. Prometheus works by **scraping**: your program exposes a `/metrics` page of text, and the Prometheus server fetches it every few seconds.
+
+There are three types you need.
+
+- A **counter** only goes up (`http_requests_total`). Graph its rate.
+- A **gauge** goes up and down (`in flight` requests).
+- A **histogram** counts observations into **buckets** such as "faster than 100 ms", from which you compute percentiles like p95. Choose buckets around the latency you care about; the Marketplace's target is 300 ms.
+
+**Labels** split one metric by dimensions (`method`, `route`, `code`). Every different label combination is a separate series stored forever, so labels must have few values. This is why the previous page used the route pattern.
+
+The code creates its **own registry** instead of the global one, which keeps tests independent. `MustRegister` panics on a duplicate name, so mistakes appear at start-up. The middleware calls `Inc` and `Dec` for the gauge, then records the counter and the duration.
+
+Serve `/metrics` on a private admin address, as with pprof, not on the public port.
+
+This page needs the Prometheus module, so it is read-only.
+---
+package main
+
+import (
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+)
+
+type Metrics struct {
+	Registry *prometheus.Registry
+	Requests *prometheus.CounterVec
+	Duration *prometheus.HistogramVec
+	InFlight prometheus.Gauge
+}
+
+func NewMetrics() *Metrics {
+	m := &Metrics{
+		Registry: prometheus.NewRegistry(),
+		Requests: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Name: "http_requests_total", Help: "Requests by method, route and status class.",
+		}, []string{"method", "route", "code"}),
+		Duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
+			Name: "http_request_duration_seconds", Help: "Request latency.",
+			Buckets: []float64{0.01, 0.05, 0.1, 0.3, 1, 3}, // around the 300 ms target
+		}, []string{"method", "route"}),
+		InFlight: prometheus.NewGauge(prometheus.GaugeOpts{
+			Name: "http_requests_in_flight", Help: "Requests being served right now.",
+		}),
+	}
+	m.Registry.MustRegister(m.Requests, m.Duration, m.InFlight)
+	return m
+}
+
+// Handler serves /metrics. Keep it on a private admin address.
+func (m *Metrics) Handler() http.Handler {
+	return promhttp.HandlerFor(m.Registry, promhttp.HandlerOpts{})
+}
+
+func (m *Metrics) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		m.InFlight.Inc()
+		defer m.InFlight.Dec()
+		start := time.Now()
+		sw := &statusWriter{ResponseWriter: w, code: 200}
+		next.ServeHTTP(sw, r)
+
+		route := r.Pattern // the pattern, never the raw path
+		m.Requests.WithLabelValues(r.Method, route, strconv.Itoa(sw.code/100)+"xx").Inc()
+		m.Duration.WithLabelValues(r.Method, route).Observe(time.Since(start).Seconds())
+	})
+}
+
+type statusWriter struct {
+	http.ResponseWriter
+	code int
+}
+
+func (s *statusWriter) WriteHeader(c int) { s.code = c; s.ResponseWriter.WriteHeader(c) }
+
+func main() {}

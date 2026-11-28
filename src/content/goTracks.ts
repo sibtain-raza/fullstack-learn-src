@@ -14,4 +14,5 @@ export const goTrackMeta: Omit<Track, 'lessons' | 'path'>[] = [
   { id: 'go-concurrency', title: 'Concurrency', kicker: 'Part 7', description: 'Goroutines, channels, select, mutexes, context and worker pools.', accent: 'sky', requires: ['go-errors'] },
   { id: 'go-std', title: 'Standard library', kicker: 'Part 8', description: 'Testing, JSON, HTTP, time, strconv, URLs and signatures.', accent: 'amber', requires: ['go-concurrency'] },
   { id: 'go-backend', title: 'Backend patterns', kicker: 'Part 9', description: 'Databases, middleware, shutdown, retries, breakers and profiling.', accent: 'teal', requires: ['go-std'] },
+  { id: 'go-market', title: 'Go for the Marketplace', kicker: 'Part 10', description: 'gRPC, Kafka, the outbox, metrics, tracing, a gateway and object storage: the libraries the Marketplace uses.', accent: 'violet', requires: ['go-backend'] },
 ];

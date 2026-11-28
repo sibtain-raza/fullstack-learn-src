@@ -1,0 +1,75 @@
+title: A gRPC client with deadlines and retries
+run: false
+---
+`grpc.NewClient` returns a connection that manages the network for you and is safe to share. Build it once, `defer conn.Close()`, and wrap it with the generated `NewPaymentsClient`. Calling a remote method then looks like calling a function.
+
+Three habits make the call safe.
+
+First, **always set a deadline** with `context.WithTimeout`. A call without one can hang forever, and the deadline also travels to the server so it can stop early.
+
+Second, **look at the status code**, not the error text: `status.Code(err)` returns values such as `NotFound` or `Unavailable`. Translate them back into your own errors so the rest of the program does not depend on gRPC.
+
+Third, a **retry policy** lives in the service config, as JSON. Here it retries only `UNAVAILABLE`, up to 3 attempts, with growing backoff. This is only correct when repeating the call is harmless; the Marketplace's `Pay` is, because the payment is keyed to the order.
+
+Client **interceptors** run on every call. This one copies the request id into gRPC **metadata** (the headers of gRPC), so one request can be followed across services.
+
+`insecure` credentials are for local development; use TLS between machines. This page needs gRPC, so it is read-only.
+---
+package main
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+
+	paymentsv1 "market/gen/payments/v1"
+)
+
+var ErrUnavailable = errors.New("payments unavailable")
+
+// Retry only UNAVAILABLE, and only for calls that are safe to repeat.
+const retryPolicy = `{"methodConfig":[{"name":[{"service":"market.payments.v1.Payments"}],"retryPolicy":{
+	"maxAttempts":3,"initialBackoff":"0.02s","maxBackoff":"0.2s","backoffMultiplier":2,
+	"retryableStatusCodes":["UNAVAILABLE"]}}]}`
+
+// A client interceptor sends the request id along with every call.
+func requestID(id func(context.Context) string) grpc.UnaryClientInterceptor {
+	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoke grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+		if v := id(ctx); v != "" {
+			ctx = metadata.AppendToOutgoingContext(ctx, "x-request-id", v)
+		}
+		return invoke(ctx, method, req, reply, cc, opts...)
+	}
+}
+
+func pay(ctx context.Context, addr, orderID string) error {
+	conn, err := grpc.NewClient(addr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()), // local only: use TLS between machines
+		grpc.WithDefaultServiceConfig(retryPolicy),
+	)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	client := paymentsv1.NewPaymentsClient(conn)
+
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second) // always set a deadline
+	defer cancel()
+	res, err := client.Pay(ctx, &paymentsv1.PayRequest{OrderId: orderID})
+	if err != nil {
+		if status.Code(err) == codes.Unavailable {
+			return ErrUnavailable
+		}
+		return err
+	}
+	_ = res.GetOutcome()
+	return nil
+}
+
+func main() {}

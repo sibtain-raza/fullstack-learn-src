@@ -1,0 +1,61 @@
+title: Tracing with OpenTelemetry
+run: false
+---
+OpenTelemetry (**otel**) is the standard library for traces. You rarely write headers by hand; you configure a few pieces once and the libraries do the rest.
+
+`NewProvider` builds a **tracer provider** and installs it globally, together with the **propagator** that reads and writes `traceparent`. The provider sends finished spans to a **span processor**: a batching exporter to a collector in production, or an in-memory recorder in tests. A **sampler** decides how many traces to keep, since recording every request can be expensive.
+
+`otelhttp.NewHandler` wraps your HTTP handler: each request becomes a **server span** that continues the caller's trace. `otelhttp.NewTransport` does the reverse for outgoing calls, so your `http.Client` sends the header.
+
+For your own work, call `Tracer().Start(ctx, "name")`. It returns a **new context** that carries the span, so anything you call with that context becomes a child span. Always `defer span.End()`, and on failure call `span.RecordError(err)` and `SetStatus`.
+
+That is also how database calls appear in a trace: `ConnConfig.Tracer` on the `pgx` pool starts a span for each statement, so a trace shows which query was slow.
+
+Never put secrets or personal data in span attributes. This page needs the OpenTelemetry modules, so it is read-only.
+---
+package main
+
+import (
+	"context"
+	"net/http"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+)
+
+func setup(sp sdktrace.SpanProcessor) *sdktrace.TracerProvider {
+	tp := sdktrace.NewTracerProvider(
+		sdktrace.WithSpanProcessor(sp),
+		sdktrace.WithSampler(sdktrace.TraceIDRatioBased(0.1)), // keep one trace in ten
+	)
+	otel.SetTracerProvider(tp)
+	// W3C traceparent: every service must use the same format.
+	otel.SetTextMapPropagator(propagation.TraceContext{})
+	return tp
+}
+
+func serve(h http.Handler) http.Handler {
+	return otelhttp.NewHandler(h, "market") // each request becomes a server span
+}
+
+func client() *http.Client {
+	return &http.Client{Transport: otelhttp.NewTransport(http.DefaultTransport)} // sends traceparent
+}
+
+func chargeCard(ctx context.Context) error {
+	ctx, span := otel.Tracer("market").Start(ctx, "charge-card") // a child of the request's span
+	defer span.End()
+	if err := callProvider(ctx); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return err
+	}
+	return nil
+}
+
+func callProvider(ctx context.Context) error { return nil }
+
+func main() {}

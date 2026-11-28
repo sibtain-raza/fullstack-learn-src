@@ -1,0 +1,75 @@
+title: Recording status codes in middleware
+task: Use r.URL.Path as the route instead and count how many labels appear.
+---
+To measure a service you need, for every request, the **route**, the **status code** and the **duration**. A handler writes the status itself, and the middleware that wraps it cannot see it. The fix is to wrap the `ResponseWriter` in a type that **remembers** the code.
+
+`statusWriter` embeds `http.ResponseWriter`, so it keeps every method, and overrides only `WriteHeader` to save the code before passing it on. It starts as `200`, because a handler that never calls `WriteHeader` sends 200.
+
+The middleware calls `next.ServeHTTP` with the wrapper and afterwards reads `sw.code`.
+
+Look at the **label**: the code uses `r.Pattern`, the route **pattern** such as `GET /products/{id}`, and never the raw path `/products/17`. A label with a different value for every product creates a new time series each time, which can overwhelm a metrics system. This is called a **cardinality explosion**. Paths that match no route share one `unmatched` label for the same reason.
+
+Run it and check that `/products/1` and `/products/2` are counted under the same pattern. The next page puts this into Prometheus.
+
+Wrapping the writer hides optional interfaces such as `Flusher`; the Marketplace's version adds an `Unwrap` method so `ResponseController` still reaches the real one.
+---
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"sort"
+)
+
+type statusWriter struct {
+	http.ResponseWriter
+	code int
+}
+
+func (s *statusWriter) WriteHeader(code int) {
+	s.code = code
+	s.ResponseWriter.WriteHeader(code)
+}
+
+// Unwrap lets http.NewResponseController reach the real writer (for Flush).
+func (s *statusWriter) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+
+var counts = map[string]int{}
+
+func metrics(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sw := &statusWriter{ResponseWriter: w, code: http.StatusOK}
+		next.ServeHTTP(sw, r)
+
+		route := r.Pattern // "GET /products/{id}", never the raw path
+		if route == "" {
+			route = "unmatched"
+		}
+		counts[fmt.Sprintf("%s -> %dxx", route, sw.code/100)]++
+	})
+}
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /products/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("id") == "404" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprint(w, "ok")
+	})
+	h := metrics(mux)
+
+	for _, path := range []string{"/products/1", "/products/2", "/products/404", "/nowhere"} {
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", path, nil))
+	}
+	keys := make([]string, 0, len(counts))
+	for k := range counts {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		fmt.Println(k, counts[k])
+	}
+}

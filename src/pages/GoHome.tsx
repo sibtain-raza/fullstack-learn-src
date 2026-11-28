@@ -13,6 +13,7 @@ const PARTS = [
   { zone: 'Part 7', title: 'Concurrency', desc: 'Goroutines, channels, select, mutexes, context, pools.' },
   { zone: 'Part 8', title: 'Standard library', desc: 'Testing, JSON, HTTP, time, URLs, signatures, slog.' },
   { zone: 'Part 9', title: 'Backend patterns', desc: 'SQL, middleware, shutdown, retries, breakers, pprof.' },
+  { zone: 'Part 10', title: 'Go for the Marketplace', desc: 'gRPC, Kafka, outbox, metrics, tracing, gateway, S3, SQS.' },
 ];
 
 export function GoHome() {

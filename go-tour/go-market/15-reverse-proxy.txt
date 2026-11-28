@@ -1,0 +1,48 @@
+title: A reverse proxy and trusted headers
+task: Comment out the Del line and run again.
+---
+An API **gateway** is a reverse proxy: it accepts every request from the outside and forwards it to the right service. Go ships one in `net/http/httputil`.
+
+`ReverseProxy` takes a `Rewrite` function that edits the outgoing request. `SetURL` points it at the backend and joins the paths, and `SetXForwarded` adds the `X-Forwarded-For` family so the backend knows the real client address. The older `Director` field is easy to misuse; prefer `Rewrite`.
+
+The important idea on this page is **trust**. The gateway checks the login once and then tells each service *who* the caller is in a header such as `X-User-ID`. A service can believe that header only if clients **cannot forge it**. So the gateway first **deletes** any `X-User-ID` the client sent, and then sets its own value from the verified token.
+
+The program shows it. The client tries to claim `X-User-ID: admin`. The gateway removes it and sets `user-42`; the backend prints what it received. Run it, then comment out the `Del` and watch the forged value get through.
+
+The Marketplace gateway also signs those headers, so a service that can be reached directly can still reject forgeries. It also retries a failed connection on another instance, but only for requests that are safe to repeat.
+---
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
+)
+
+func main() {
+	// A backend service that trusts X-User-ID.
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("backend sees user:", r.Header.Get("X-User-ID"), "path:", r.URL.Path)
+	}))
+	defer backend.Close()
+	target, _ := url.Parse(backend.URL)
+
+	proxy := &httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetURL(target)
+			pr.SetXForwarded()
+		},
+	}
+
+	gateway := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Del("X-User-ID")            // never believe this header from outside
+		r.Header.Set("X-User-ID", "user-42") // set from a verified token instead
+		proxy.ServeHTTP(w, r)
+	})
+
+	req := httptest.NewRequest("GET", "/orders", nil)
+	req.Header.Set("X-User-ID", "admin") // a client trying to forge its identity
+	gateway.ServeHTTP(httptest.NewRecorder(), req)
+}

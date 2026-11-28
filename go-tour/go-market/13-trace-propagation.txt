@@ -1,0 +1,57 @@
+title: Trace context between services
+task: Delete the line that sets traceparent and see what payments reports.
+---
+A single user request can pass through a gateway, the monolith and a payments service. When it is slow, you need to see all of it as one story. A **trace** is that story, and each step is a **span**. For it to work, every service must know the **trace id** of the request it is serving.
+
+The trace id travels in a header. The standard is **W3C Trace Context**, whose `traceparent` header looks like `00-<trace id>-<parent span id>-01`: a version, 32 hex characters for the trace, 16 for the calling span, and flags.
+
+The rule is simple. A service that receives a `traceparent` **keeps the trace id** and creates a **new span id**. A service that receives none starts a new trace. Then it sends the header on to everything it calls.
+
+The program does by hand what the OpenTelemetry library does for you. `gateway` creates a trace id and calls `payments` through a test server. `payments` parses the header and prints the same trace id with its own span id. Run it and compare the two ids.
+
+If one service forgets to forward the header, the trace breaks into two unrelated pieces at that point. Every service must use the same format; the Marketplace uses one shared `Propagator`.
+---
+package main
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+)
+
+func randomHex(n int) string {
+	b := make([]byte, n)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// payments keeps the caller's trace id and starts a new span.
+var payments = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	parts := strings.Split(r.Header.Get("traceparent"), "-") // version-trace-span-flags
+	if len(parts) != 4 {
+		fmt.Println("payments: no trace header, would start a new trace")
+		return
+	}
+	fmt.Println("payments: trace", parts[1], "caller span", parts[2], "my span", randomHex(8))
+})
+
+func main() {
+	srv := httptest.NewServer(payments)
+	defer srv.Close()
+
+	// The gateway starts the trace and sends it on.
+	trace, span := randomHex(16), randomHex(8)
+	fmt.Println("gateway:  trace", trace, "span", span)
+
+	req, _ := http.NewRequest("GET", srv.URL, nil)
+	req.Header.Set("traceparent", "00-"+trace+"-"+span+"-01")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	resp.Body.Close()
+}

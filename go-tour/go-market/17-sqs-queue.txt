@@ -1,0 +1,76 @@
+title: Work queues with SQS
+run: false
+---
+Kafka is a **log**: events stay, and each consumer group keeps its own place. **SQS** is a **work queue**: a message is a job, one worker takes it, and it disappears when done. Use a queue when you want "someone should do this once", such as making an invoice PDF.
+
+Three ideas run the whole thing.
+
+**Visibility timeout.** `ReceiveMessage` does not delete the message; it **hides** it from other workers for a while. If the worker finishes, it calls `DeleteMessage`, which is the SQS version of committing an offset. If the worker crashes, the timeout passes and the message **reappears** for someone else. So delivery is at-least-once here too, and handlers must be idempotent.
+
+**Dead-letter queue.** A message that keeps failing would loop forever. The `RedrivePolicy` moves it to a second queue after `maxReceiveCount` deliveries, where you can inspect it. `CreateWithDLQ` builds both queues and links them.
+
+**Long polling.** `WaitTimeSeconds: 1` makes the receive wait for a message instead of returning at once, which saves calls.
+
+Pick the visibility timeout longer than the work takes, or two workers will do the same job.
+
+The SDK takes pointers for optional values, hence `aws.String`. This page needs the AWS SDK, so it is read-only.
+---
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	"github.com/aws/aws-sdk-go-v2/service/sqs/types"
+)
+
+// CreateWithDLQ creates a queue whose messages move to a dead-letter queue
+// after maxReceives deliveries.
+func CreateWithDLQ(ctx context.Context, c *sqs.Client, name string, maxReceives int) (string, error) {
+	dlq, err := c.CreateQueue(ctx, &sqs.CreateQueueInput{QueueName: aws.String(name + "-dlq")})
+	if err != nil {
+		return "", err
+	}
+	// The redrive policy needs the dead-letter queue's ARN, not its URL.
+	attrs, err := c.GetQueueAttributes(ctx, &sqs.GetQueueAttributesInput{
+		QueueUrl:       dlq.QueueUrl,
+		AttributeNames: []types.QueueAttributeName{types.QueueAttributeNameQueueArn},
+	})
+	if err != nil {
+		return "", err
+	}
+	redrive := fmt.Sprintf(`{"deadLetterTargetArn":%q,"maxReceiveCount":%d}`, attrs.Attributes["QueueArn"], maxReceives)
+	q, err := c.CreateQueue(ctx, &sqs.CreateQueueInput{
+		QueueName: aws.String(name),
+		Attributes: map[string]string{
+			"VisibilityTimeout": "30", // longer than the work takes
+			"RedrivePolicy":     redrive,
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	return aws.ToString(q.QueueUrl), nil
+}
+
+// work receives one job, does it, and only then deletes it.
+func work(ctx context.Context, c *sqs.Client, url string, do func(body string) error) error {
+	out, err := c.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{
+		QueueUrl:            aws.String(url),
+		MaxNumberOfMessages: 1,
+		WaitTimeSeconds:     1, // long polling
+	})
+	if err != nil || len(out.Messages) == 0 {
+		return err
+	}
+	msg := out.Messages[0]
+	if err := do(aws.ToString(msg.Body)); err != nil {
+		return err // not deleted: it reappears after the visibility timeout
+	}
+	_, err = c.DeleteMessage(ctx, &sqs.DeleteMessageInput{QueueUrl: aws.String(url), ReceiptHandle: msg.ReceiptHandle})
+	return err
+}
+
+func main() {}

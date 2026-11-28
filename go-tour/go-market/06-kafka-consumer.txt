@@ -1,0 +1,75 @@
+title: Consuming events safely
+run: false
+---
+A consumer joins a **consumer group**: Kafka gives each partition to exactly one member of the group, so adding consumers shares the work. The consumer tracks its place with an **offset**, and **committing** an offset says "everything up to here is done".
+
+The rule of the loop is: **commit after processing, never before**. If the program crashes between the two, the events are delivered again instead of lost. Committing a record's offset covers every earlier record too, so the loop only needs to commit the last one it finished.
+
+Read `Consume` from the top. `PollFetches` waits for a batch. Each record goes through `Process`. After a failure the loop stops handling the rest of the batch, so order inside a partition is kept. Then the last good record is committed.
+
+`Process` is the second half of the page. It retries a failing handler a few times with backoff. An event that can never succeed (a **poison message**, such as malformed JSON) is copied to a **dead-letter topic** with the error attached, and then counts as finished. Without that, one bad record would block its partition forever.
+
+The handler must be **idempotent**, because delivery is at-least-once. This page needs Kafka, so it is read-only.
+---
+package main
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/twmb/franz-go/pkg/kgo"
+)
+
+type Processor struct {
+	Handle      func(ctx context.Context, rec *kgo.Record) error
+	MaxAttempts int
+	DLQ         *kgo.Client
+	Log         *slog.Logger
+}
+
+// Process returns nil when the record is finished with: handled, or parked in the dead-letter topic.
+func (p Processor) Process(ctx context.Context, rec *kgo.Record) error {
+	var err error
+	for attempt := 1; attempt <= p.MaxAttempts; attempt++ {
+		if err = p.Handle(ctx, rec); err == nil {
+			return nil
+		}
+		p.Log.Warn("handler failed", "attempt", attempt, "err", err)
+		select {
+		case <-time.After(time.Duration(attempt) * 100 * time.Millisecond):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	dead := &kgo.Record{Topic: "market.events.dlq", Key: rec.Key, Value: rec.Value,
+		Headers: []kgo.RecordHeader{{Key: "error", Value: []byte(err.Error())}}}
+	return p.DLQ.ProduceSync(ctx, dead).FirstErr()
+}
+
+func Consume(ctx context.Context, c *kgo.Client, p Processor) error {
+	for {
+		fetches := c.PollFetches(ctx)
+		if fetches.IsClientClosed() || ctx.Err() != nil {
+			return ctx.Err()
+		}
+		var last *kgo.Record
+		failed := false
+		fetches.EachRecord(func(rec *kgo.Record) {
+			if failed {
+				return // keep the order: do not run later records after a failure
+			}
+			if err := p.Process(ctx, rec); err != nil {
+				failed = true
+				return
+			}
+			last = rec
+		})
+		if last != nil {
+			// Commit AFTER handling: a crash redelivers instead of losing.
+			_ = c.CommitRecords(ctx, last)
+		}
+	}
+}
+
+func main() {}

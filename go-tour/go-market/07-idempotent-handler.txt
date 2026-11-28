@@ -1,0 +1,44 @@
+title: Idempotent handlers
+task: Remove the seen check and count how many times e1 would be charged.
+---
+**At-least-once** delivery means the same event can arrive twice: a producer retries, a consumer crashes before committing, a group rebalances. If the handler charges a card or sends an email each time, the customer pays twice.
+
+The fix is to make the handler **idempotent**: handling an event twice has the same effect as handling it once. The usual way is to remember the **event id**. Before doing the work, check whether this id was already handled and skip it if so.
+
+The program simulates delivery of `e1, e2, e1, e1, e3`. `Handler.Handle` takes the lock, checks the `seen` map, records the id and only then does the work. Run it: each event is processed once, and the duplicates are reported as skipped.
+
+Two details matter in real code. The check and the record of the id must be **one atomic step**, which is why the mutex is there. And a `map` in memory is lost on restart: in the Marketplace the id goes into a database table with a unique key, **in the same transaction** as the change, so either both happen or neither does.
+
+Some operations are idempotent by nature (`SET status = 'paid'`), and others (`stock = stock - 1`) need the id check.
+---
+package main
+
+import (
+	"fmt"
+	"sync"
+)
+
+type Handler struct {
+	mu   sync.Mutex
+	seen map[string]bool
+}
+
+func (h *Handler) Handle(id string) {
+	h.mu.Lock()
+	if h.seen[id] {
+		h.mu.Unlock()
+		fmt.Println(id, "duplicate, skipped")
+		return
+	}
+	h.seen[id] = true // check and record in one step
+	h.mu.Unlock()
+
+	fmt.Println(id, "processed") // the real work: charge, email, update
+}
+
+func main() {
+	h := &Handler{seen: map[string]bool{}}
+	for _, id := range []string{"e1", "e2", "e1", "e1", "e3"} {
+		h.Handle(id)
+	}
+}

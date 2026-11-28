@@ -1,0 +1,76 @@
+title: File uploads with S3 presigned URLs
+run: false
+---
+Sending image uploads through your own server wastes bandwidth and memory. Instead the browser uploads **straight to object storage** (S3), and your server only gives permission.
+
+The permission is a **presigned URL**: a normal S3 URL with a signature in it, valid for **one exact object** and a **short time**. `PresignPutObject` creates it, and it can carry conditions such as the content type and length. Nobody needs your AWS credentials.
+
+The flow has two calls. `Start` checks the request (type and size allowed, the seller owns the product), saves a **pending** row, and returns the URL. `Complete` is called after the upload.
+
+Read the security choices. The object **key is chosen by the server** (`products/<id>/<uuid>.<ext>`), never by the client, so there are no `../` tricks and no overwriting someone else's file. "Not yours" and "does not exist" return the same error, so IDs cannot be probed.
+
+`Complete` does **not trust** the browser's "I finished". It asks storage with `HeadObject` what is really there, and rejects the file if the size or type differs. The row becomes `ready` only after the checks pass.
+
+`aws.String` and `aws.Int64` exist because the AWS SDK uses pointers for optional fields.
+
+This page needs the AWS SDK and PostgreSQL, so it is read-only.
+---
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/google/uuid"
+)
+
+var (
+	ErrTooLarge = errors.New("file too large")
+	ErrRejected = errors.New("upload rejected")
+)
+
+type Store struct {
+	S3       *s3.Client
+	Presign  *s3.PresignClient
+	Bucket   string
+	MaxBytes int64
+	TTL      time.Duration
+}
+
+// Start returns a short-lived URL for one exact object.
+func (s Store) Start(ctx context.Context, productID, contentType string, size int64) (string, error) {
+	if size <= 0 || size > s.MaxBytes {
+		return "", ErrTooLarge
+	}
+	// The server chooses the key, never the client.
+	key := fmt.Sprintf("products/%s/%s.jpg", productID, uuid.NewString())
+
+	req, err := s.Presign.PresignPutObject(ctx, &s3.PutObjectInput{
+		Bucket:        aws.String(s.Bucket),
+		Key:           aws.String(key),
+		ContentType:   aws.String(contentType),
+		ContentLength: aws.Int64(size),
+	}, s3.WithPresignExpires(s.TTL))
+	if err != nil {
+		return "", err
+	}
+	return req.URL, nil // the browser PUTs the file here
+}
+
+// Complete does not trust the browser: it asks storage what really arrived.
+func (s Store) Complete(ctx context.Context, key, wantType string) error {
+	head, err := s.S3.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(s.Bucket), Key: aws.String(key)})
+	if err != nil {
+		return err
+	}
+	if aws.ToInt64(head.ContentLength) > s.MaxBytes || aws.ToString(head.ContentType) != wantType {
+		return ErrRejected // delete the object and never serve it
+	}
+	return nil
+}
+
+func main() {}

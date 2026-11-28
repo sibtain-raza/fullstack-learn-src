@@ -1,0 +1,52 @@
+title: gRPC contract with protobuf
+task: Add OutcomePending = 3 and make describe return "pending" for it.
+---
+When the payments service moved out of the monolith, the two sides needed an exact agreement about what a call looks like. In gRPC that agreement is a `.proto` file. Both sides generate their Go code from it, so a request or response cannot drift apart.
+
+A `message` is a struct with numbered fields. The **number** is what travels on the wire, not the name, so never reuse or renumber a field. If you remove one, mark it `reserved`. Adding a field with a new number is safe for old clients.
+
+The `enum` shows the most important habit: value `0` must mean **"not set"** (`OUTCOME_UNSPECIFIED`). A missing field in protobuf silently reads as zero, so if zero meant "paid", a broken or older server would look like a success.
+
+The code below is what the generated enum amounts to. Run it: `describe` treats an unset value and an unknown value (a newer server) as "do not treat as success". A declined card is also a normal **outcome** carried in the response, not an error, so retry logic never mistakes it for an outage.
+---
+package main
+
+import "fmt"
+
+// proto/payments/v1/payments.proto, the contract both sides share:
+//
+//	message PayRequest  { string buyer_id = 1; string order_id = 2; string source = 3; }
+//	message PayResponse { Outcome outcome = 1; Payment payment = 2; }
+//	enum Outcome {
+//	  OUTCOME_UNSPECIFIED = 0;  // zero means "not set"
+//	  OUTCOME_PAID        = 1;
+//	  OUTCOME_DECLINED    = 2;
+//	}
+
+// The protobuf compiler turns the enum into a Go type like this one.
+type Outcome int32
+
+const (
+	OutcomeUnspecified Outcome = 0
+	OutcomePaid        Outcome = 1
+	OutcomeDeclined    Outcome = 2
+)
+
+type PayResponse struct{ Outcome Outcome }
+
+func describe(r PayResponse) string {
+	switch r.Outcome {
+	case OutcomePaid:
+		return "paid"
+	case OutcomeDeclined:
+		return "declined"
+	default:
+		return "unknown: never treat as success"
+	}
+}
+
+func main() {
+	fmt.Println(describe(PayResponse{Outcome: OutcomePaid}))
+	fmt.Println(describe(PayResponse{}))           // the field was never set
+	fmt.Println(describe(PayResponse{Outcome: 7})) // a newer server added a value
+}

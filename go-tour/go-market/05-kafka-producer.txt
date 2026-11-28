@@ -1,0 +1,59 @@
+title: Producing events to Kafka
+run: false
+---
+The Marketplace uses `franz-go`. Build one `kgo.Client` at start-up (it holds the connections and batches records) and close it on shutdown.
+
+Two options matter for safety. `RequiredAcks(AllISRAcks())` makes the broker confirm only after **all in-sync replicas** have the record, so a broker crash cannot lose an acknowledged event. Production is also **idempotent** by default, so a producer retry cannot write the same record twice.
+
+`Publish` builds a `kgo.Record`: a **Key** (the aggregate id, as the last page showed), a **Value** (the event as JSON) and **Headers** for small metadata such as the event kind or the trace id.
+
+`ProduceSync` waits for the broker's answer. That matters because of the **outbox**: the event row in the database is marked processed only after this returns `nil`. If it fails, the event is sent again later. So an event can be delivered **more than once**, but never lost. That is called **at-least-once** delivery, and it is why consumers must be idempotent (two pages ahead).
+
+`FirstErr()` returns the first error of the results, or `nil`. Always pass a `ctx`, so a stuck broker cannot hang the caller forever.
+
+This page needs Kafka, so it is read-only.
+---
+package main
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/twmb/franz-go/pkg/kgo"
+)
+
+type Event struct {
+	ID          string `json:"id"`
+	Aggregate   string `json:"aggregate"`
+	AggregateID string `json:"aggregate_id"`
+	Kind        string `json:"kind"`
+}
+
+type Publisher struct {
+	Client *kgo.Client
+	Topic  string
+}
+
+func NewClient(brokers []string) (*kgo.Client, error) {
+	return kgo.NewClient(
+		kgo.SeedBrokers(brokers...),
+		kgo.RequiredAcks(kgo.AllISRAcks()), // wait for all in-sync replicas
+	)
+}
+
+func (p Publisher) Publish(ctx context.Context, e Event) error {
+	value, err := json.Marshal(e)
+	if err != nil {
+		return err
+	}
+	rec := &kgo.Record{
+		Topic:   p.Topic,
+		Key:     []byte(e.Aggregate + ":" + e.AggregateID), // same key, same partition, same order
+		Value:   value,
+		Headers: []kgo.RecordHeader{{Key: "kind", Value: []byte(e.Kind)}},
+	}
+	// Wait for the broker. Only then is it safe to mark the event as sent.
+	return p.Client.ProduceSync(ctx, rec).FirstErr()
+}
+
+func main() {}

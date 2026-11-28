@@ -1,0 +1,77 @@
+title: The transactional outbox
+run: false
+---
+The checkout writes an order to the database and must also tell Kafka. These are two systems, so you cannot make both succeed atomically. If you write the order and then publish, a crash in between loses the event. If you publish first, the order might fail after the event is out.
+
+The **outbox pattern** solves this. In the **same database transaction** as the order, insert a row into an `outbox` table. If the transaction rolls back, the outbox row disappears with it. `Add` takes the caller's `tx` for exactly that reason.
+
+A separate **relay** then reads unprocessed rows and publishes them. `RelayOnce` runs in its own transaction and selects a batch with `FOR UPDATE SKIP LOCKED`. That locks the rows it picked and **skips** rows another relay holds, so several relays can run together without sending the same row twice.
+
+After a successful send the row gets `processed_at = now()`. If sending fails, the row stays pending and the next run tries again. Together with the producer from earlier pages, the result is: an event is **never lost** and may be sent **more than once**, so consumers must be idempotent.
+
+Note `rows.Close()` before the next statement: a connection cannot run another query while rows are open.
+
+This page needs PostgreSQL, so it is read-only.
+---
+package main
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Add writes the outbox row inside the caller's transaction.
+// If that transaction rolls back, so does this row.
+func Add(ctx context.Context, tx pgx.Tx, aggregate, aggregateID, kind string) error {
+	_, err := tx.Exec(ctx,
+		`INSERT INTO outbox (aggregate, aggregate_id, kind) VALUES ($1, $2, $3)`,
+		aggregate, aggregateID, kind)
+	return err
+}
+
+// RelayOnce publishes one batch. Rows that fail stay pending for the next run.
+func RelayOnce(ctx context.Context, pool *pgxpool.Pool, publish func(id int64) error, batch int) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	rows, err := tx.Query(ctx,
+		`SELECT id FROM outbox WHERE processed_at IS NULL
+		  ORDER BY id LIMIT $1
+		  FOR UPDATE SKIP LOCKED`, batch) // skip rows another relay already holds
+	if err != nil {
+		return err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close() // a connection cannot run another query while rows are open
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	var done []int64
+	for _, id := range ids {
+		if publish(id) == nil {
+			done = append(done, id)
+		}
+	}
+	if len(done) > 0 {
+		if _, err := tx.Exec(ctx, `UPDATE outbox SET processed_at = now() WHERE id = ANY($1)`, done); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+func main() {}

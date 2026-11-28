@@ -1,0 +1,42 @@
+title: PostgreSQL errors by code
+run: false
+---
+Some database errors are not bugs; they are answers. Registering an email that already exists is a normal event, and the right reply is **409 Conflict**, not a 500.
+
+The wrong way is to run a `SELECT` first to check if the email exists. Two requests can both pass the check, and then both insert. The right way is to let the database enforce the rule with a `UNIQUE` constraint, run the `INSERT`, and **interpret the failure**.
+
+`pgx` reports a server-side error as `*pgconn.PgError`. Use `errors.As` to find it inside the returned error, then compare its `Code` to a **SQLSTATE** code. `23505` is `unique_violation`. Other useful ones are `23503` (foreign key violated), `23514` (check failed) and `40001` (serialization failure, where a retry is the correct response).
+
+The page converts that one code into the package's own `ErrEmailTaken`. The caller never sees a Postgres detail, and the HTTP layer maps `ErrEmailTaken` to 409. This is the same idea as turning `ErrNoRows` into `ErrNotFound`.
+
+Do not match on the text of `err.Error()`: wording changes between versions, but codes do not. `pgErr.ConstraintName` tells you which constraint fired when a table has several.
+
+This page needs PostgreSQL, so it is read-only.
+---
+package main
+
+import (
+	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+var ErrEmailTaken = errors.New("email already registered")
+
+const uniqueViolation = "23505" // SQLSTATE for unique_violation
+
+func Create(ctx context.Context, pool *pgxpool.Pool, email string) (string, error) {
+	var id string
+	err := pool.QueryRow(ctx,
+		`INSERT INTO users (email) VALUES ($1) RETURNING id`, email).Scan(&id)
+
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
+		return "", ErrEmailTaken // the HTTP layer turns this into 409 Conflict
+	}
+	return id, err
+}
+
+func main() {}

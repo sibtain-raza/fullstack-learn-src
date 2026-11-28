@@ -1,0 +1,50 @@
+title: Kafka keys and ordering
+task: Change the partition count to 2 and see which orders move.
+---
+Kafka stores events in a **topic**, which is split into **partitions**. Each partition is an ordered log, but there is **no ordering between partitions**. So how do you make sure `order 1 created` is read before `order 1 paid`?
+
+You give every record a **key**. The producer hashes the key and picks the partition, so the same key always lands in the same partition. All events for one order go into one log and are consumed in the order they were written. Different orders spread across partitions, which is what lets several consumers work in parallel.
+
+The program runs the idea by hand: `partition` hashes the key and takes the remainder by the partition count. Kafka itself uses a different hash function (murmur2), but the principle is the same.
+
+Run it and read each partition: events of one order always appear together and in order, and only the interleaving between different orders varies.
+
+In the Marketplace the key is `aggregate:aggregateID`, for example `order:42`. A **bad key** creates trouble: a constant key sends everything to one partition, and a key with a few values leaves partitions idle.
+
+Changing the number of partitions later changes where keys land, so choose it with care.
+---
+package main
+
+import (
+	"fmt"
+	"hash/fnv"
+)
+
+const partitions = 3
+
+func partition(key string) int {
+	h := fnv.New32a()
+	h.Write([]byte(key))
+	return int(h.Sum32()) % partitions
+}
+
+type event struct{ key, what string }
+
+func main() {
+	events := []event{
+		{"order:1", "created"},
+		{"order:2", "created"},
+		{"order:1", "paid"},
+		{"order:3", "created"},
+		{"order:2", "paid"},
+		{"order:1", "shipped"},
+	}
+	logs := make([][]string, partitions)
+	for _, e := range events {
+		p := partition(e.key)
+		logs[p] = append(logs[p], e.key+" "+e.what)
+	}
+	for p, log := range logs {
+		fmt.Println("partition", p, log)
+	}
+}

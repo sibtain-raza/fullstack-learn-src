@@ -1,0 +1,81 @@
+title: A gRPC server
+run: false
+---
+`protoc` generates a `PaymentsServer` interface from the contract. You implement it on your own struct and register it. Embedding `UnimplementedPaymentsServer` means a method added to the contract later does not break the build.
+
+The server does not contain payment logic. It depends on a small `Payer` interface and only **translates**: request fields in, module call, result out. That keeps the business rules testable without gRPC.
+
+The `switch` in `Pay` is the heart of the page. Business results (paid, declined, pending) are returned as normal responses. Only real problems become gRPC errors, built with `status.Error(code, message)`: `InvalidArgument` for a bad request, `NotFound`, `Unavailable` (safe for a client to retry), `DeadlineExceeded`, and `Internal`. Internal details go to the log, never to the caller.
+
+An **interceptor** is gRPC's middleware, a function wrapped around every method. This one recovers from a panic, so one buggy handler cannot kill the server, and turns it into `Internal`.
+
+`req.GetBuyerId()` is the generated getter. It is safe on a nil message and returns the zero value, so validate with it.
+
+This page needs gRPC and generated code, so it is read-only.
+---
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"runtime/debug"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	paymentsv1 "market/gen/payments/v1"
+)
+
+var (
+	ErrDeclined    = errors.New("declined")
+	ErrUnavailable = errors.New("provider unavailable")
+)
+
+type Payer interface {
+	Pay(ctx context.Context, buyerID, orderID, source string) error
+}
+
+type Server struct {
+	paymentsv1.UnimplementedPaymentsServer
+	Payer Payer
+}
+
+func (s *Server) Pay(ctx context.Context, req *paymentsv1.PayRequest) (*paymentsv1.PayResponse, error) {
+	if req.GetBuyerId() == "" || req.GetOrderId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "buyer_id and order_id are required")
+	}
+	err := s.Payer.Pay(ctx, req.BuyerId, req.OrderId, req.Source)
+	switch {
+	case err == nil:
+		return &paymentsv1.PayResponse{Outcome: paymentsv1.Outcome_OUTCOME_PAID}, nil
+	case errors.Is(err, ErrDeclined):
+		// A declined card is a normal result, so the call itself succeeds.
+		return &paymentsv1.PayResponse{Outcome: paymentsv1.Outcome_OUTCOME_DECLINED}, nil
+	case errors.Is(err, ErrUnavailable):
+		return nil, status.Error(codes.Unavailable, "payment provider unavailable") // safe to retry
+	default:
+		return nil, status.Error(codes.Internal, "internal error") // details go to the log
+	}
+}
+
+// An interceptor is gRPC's middleware: it wraps every method.
+func recoverInterceptor(log *slog.Logger) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, next grpc.UnaryHandler) (resp any, err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				log.Error("panic in rpc", "method", info.FullMethod, "value", r, "stack", string(debug.Stack()))
+				err = status.Error(codes.Internal, "internal error")
+			}
+		}()
+		return next(ctx, req)
+	}
+}
+
+func main() {
+	// lis, _ := net.Listen("tcp", ":9090")
+	// srv := grpc.NewServer(grpc.ChainUnaryInterceptor(recoverInterceptor(slog.Default())))
+	// paymentsv1.RegisterPaymentsServer(srv, &Server{Payer: payer})
+	// srv.Serve(lis)
+}
