@@ -1,7 +1,19 @@
 title: Profiling with pprof
 run: false
 ---
-A benchmark times one function; a profile shows where a running program spends its time. Import `net/http/pprof` for its side effect and serve it on a **private** port. Then `go tool pprof` shows `top`, `list` and a flame graph. Change one thing at a time and measure again.
+A benchmark times one function you picked. A **profile** answers a different question: in the whole running program, where is the time (or memory) going? It samples the program and counts which functions were running.
+
+Go includes a profiler. The import `_ "net/http/pprof"` is made only for its side effect: it registers handlers under `/debug/pprof/` on the default mux. Then you serve that mux with `http.ListenAndServe`.
+
+Use a **private** address like `127.0.0.1:6060`, as the code does, and never expose it to the internet. Profiles and goroutine dumps reveal how your program works and the endpoints can be abused.
+
+To collect data, run `go tool pprof` against the URL. The `profile?seconds=30` endpoint records 30 seconds of CPU use while you send load. Other endpoints cover `heap` (memory) and `goroutine`.
+
+Inside the pprof prompt, `top` lists the busiest functions. **flat** is time spent in the function itself and **cum** includes the functions it calls. `list FunctionName` shows time line by line, and `web` draws a graph.
+
+The loop is: profile, find the biggest cost, change **one** thing, measure again. Confirm the change helped with the benchmark from the previous page.
+
+This page starts a server, so it is read-only.
 ---
 package main
 

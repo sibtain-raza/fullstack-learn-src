@@ -1,7 +1,17 @@
 title: Benchmarks and allocations
 run: false
 ---
-Measure before tuning. A benchmark loops `b.N` times and `go test -bench . -benchmem` prints ns/op and allocs/op. Fewer allocations usually means faster code. Here `+=` copies the string every turn while a `Builder` allocates once.
+Programmers are bad at guessing which code is slow. So **measure first**, and only change code a measurement says is worth changing.
+
+A benchmark is a function named `BenchmarkXxx(b *testing.B)` in a `_test.go` file. Put the work inside `for i := 0; i < b.N; i++`. Go chooses `b.N` itself and increases it until the timing is stable, so you never pick the number of runs.
+
+Run `go test -bench . -benchmem`. The output has three useful columns: **ns/op** (time per call), **B/op** (bytes allocated per call) and **allocs/op** (number of allocations per call).
+
+This page compares two ways to build a 1000 character string. `concatSlow` uses `+=`. Strings cannot change, so every turn allocates a new string and copies the old one: 999 allocations. `concatFast` uses a `strings.Builder` with `Grow(n)`, which allocates one buffer up front: 1 allocation. The comment at the bottom shows real results, about 23 times faster.
+
+Allocations matter because each one costs time and gives the garbage collector more work. In hot code, fewer allocations usually means faster code.
+
+A benchmark needs the test runner, so this page is read-only. Copy it into a `_test.go` file to try it.
 ---
 package main
 

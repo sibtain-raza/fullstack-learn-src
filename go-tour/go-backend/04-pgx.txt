@@ -1,7 +1,17 @@
 title: pgx, the PostgreSQL driver
 run: false
 ---
-The Marketplace uses `pgx` directly. A `pgxpool.Pool` is shared, every call takes a context, and `CollectOneRow` / `CollectRows` read rows into structs by column name and close them for you.
+`pgx` is a PostgreSQL driver that you use directly, without `database/sql` in between. It supports more Postgres types and is faster. The Marketplace project uses it.
+
+A `pgxpool.Pool` is the same idea as `sql.DB`: a shared, safe-for-concurrent-use pool of connections. Build it once in `main` and keep it inside a small `Repo` struct, as the code does.
+
+Every call takes a `ctx`, so a cancelled request cancels its query. The `$1` placeholder keeps values out of the SQL text.
+
+Reading rows by hand is repetitive, so `pgx` has helpers. `RowToStructByName[Product]` maps each column to the struct field with the same `db` tag. `CollectOneRow` reads exactly one row, and `CollectRows` reads all of them into a slice. Both **close the rows for you**, so you cannot leak a connection. The mapping is strict: a column with no matching field is an error, which catches typos early.
+
+If no row matches, `CollectOneRow` returns `pgx.ErrNoRows`. `Get` converts it into the package's own `ErrNotFound`, the same pattern as the previous page. In `List`, always pass a `LIMIT`, because a table can grow.
+
+This page needs PostgreSQL, so it is read-only.
 ---
 package main
 

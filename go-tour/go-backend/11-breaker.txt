@@ -1,6 +1,16 @@
 title: Circuit breaker
 ---
-After a few failures a breaker opens and fails calls instantly, so a dead dependency is not hammered and users get a fast answer. After a cool-down it lets one trial call through. Never call out while holding the lock.
+Suppose a payment provider is down and every request waits 10 seconds to time out. Your goroutines pile up, your own service slows down, and the provider gets hit with more traffic while it is trying to recover. A **circuit breaker** stops this by failing fast.
+
+It has two states. **Closed**: calls go through, and failures are counted. After enough failures it **opens**: for a cool-down period, `Do` returns `ErrOpen` immediately without calling the dependency. Users get a quick error and the dependency gets a rest. When the cool-down ends, calls go through again; a success resets the count, and a failure opens the circuit again right away because the count is still high.
+
+Read `Do` in order. Check under the lock whether the circuit is open. Run `f()`. Take the lock again and record the result: reset on success, count a failure otherwise, and set `openUntil` on the third.
+
+The comment is the key rule: **never call `f` while holding the mutex**. A slow call would block every other caller and defeat the point.
+
+This is a simple version. Libraries add a proper half-open state that lets only a single trial call through, and track the state per dependency.
+
+The run shows three failures, two instant `circuit open` errors, and a success after the cool-down.
 ---
 package main
 

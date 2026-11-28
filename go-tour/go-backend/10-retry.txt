@@ -1,6 +1,17 @@
 title: Retries with backoff
 ---
-Retry only transient failures of operations that are safe to repeat. Wait longer each time (exponential backoff), add random jitter so clients do not retry together, cap the attempts, and stop at once if the context is cancelled.
+Networks fail briefly: a timeout, a restarted service, a dropped connection. Trying again often works, but done carelessly retries make an outage worse.
+
+Follow these rules.
+
+- **Retry only transient errors**, such as a timeout or a 503. Retrying a validation error or a 404 never helps.
+- **Retry only safe operations.** Reading is safe. Charging a card twice is not, unless the call is idempotent (for example, it carries an idempotency key).
+- **Back off.** The wait doubles each time: `base << i` is 1x, 2x, 4x the base. This gives the other service room to recover.
+- **Add jitter.** A random extra delay means a thousand clients that failed together do not all retry in the same instant.
+- **Cap the attempts**, then return the last error, wrapped with `%w`.
+- **Respect the context.** The `select` waits for the delay or for `ctx.Done()`, so a cancelled request stops retrying at once instead of sleeping.
+
+In `main`, the first call fails twice and succeeds on the third try, so it prints `3 <nil>`. The second always fails and prints the wrapped error after two attempts.
 ---
 package main
 

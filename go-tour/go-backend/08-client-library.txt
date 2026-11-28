@@ -1,7 +1,18 @@
 title: Using a client library
 run: false
 ---
-Redis, Kafka, gRPC, S3 and OpenTelemetry clients all follow one shape: build the client once with options, pass a `ctx` to every call, check the error, and `defer Close()`. Wrap it behind a small interface you own so tests can fake it.
+Most backends talk to other systems: Redis, Kafka, gRPC services, S3, OpenTelemetry. Their Go libraries differ in detail but follow one shape, so learn the shape once.
+
+1. **Build the client once**, with an options struct, at start-up. Clients hold connection pools, so do not create one per request.
+2. **Pass a `ctx`** to every call, so deadlines and cancellation reach the network call.
+3. **Check the error** every time.
+4. **`defer client.Close()`** in `main` so connections are released.
+
+The second half of the page is a design habit. Your code does not use `redis.Client` directly; it uses a small `Cache` interface that you define, with only the methods you need. `redisCache` is the one type that knows about Redis. This keeps the library from spreading through the program, lets you replace it later, and lets tests use a tiny fake instead of a running Redis.
+
+Look at how `Get` handles a miss. The library signals it with the special error `redis.Nil`. A missing key is a normal event for a cache, so the code translates it into `("", false, nil)`. The caller sees "not found" without an error.
+
+The `Close` is deferred in `main`, where the client was built. This page needs Redis and an external module, so it is read-only.
 ---
 package main
 

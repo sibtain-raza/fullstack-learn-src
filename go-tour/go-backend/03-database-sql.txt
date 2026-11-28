@@ -1,7 +1,17 @@
 title: database/sql
 run: false
 ---
-`sql.Open` returns a **pool**, not one connection: create it once and share it. Pass values as placeholders (`$1`) so input can never change the SQL. Close rows, check `rows.Err()`, and turn `sql.ErrNoRows` into your own `ErrNotFound`.
+`database/sql` is Go's standard way to talk to a SQL database. You also need a driver package for your database (for PostgreSQL, one that registers itself with `database/sql`).
+
+`sql.Open` does **not** connect. It returns a `*sql.DB`, which is a **pool** of connections that opens and reuses them for you. Create it once at start-up and share it with the whole program. Do not open one per request, and do not close it after each query.
+
+In `Get`, `QueryRowContext` runs a query that returns at most one row, and `Scan` copies each column into the matching field. The `ctx` means the query is cancelled if the request is cancelled. The value goes in as `$1`, a **placeholder**: the database receives the SQL and the value separately, so a hostile `id` can never change the query. Never build SQL by joining strings.
+
+When no row matches, `Scan` returns `sql.ErrNoRows`. The code converts it into your own `ErrNotFound`, so callers (and the HTTP layer) do not depend on the database package. Any other error is wrapped with context using `%w`.
+
+For queries that return many rows (`QueryContext`), two more rules apply: `defer rows.Close()` so the connection goes back to the pool, and check `rows.Err()` after the loop, because an error in the middle of reading ends the loop quietly.
+
+This page needs a database, so it is read-only.
 ---
 package main
 

@@ -1,7 +1,15 @@
 title: Configuration from the environment
 task: Set TIMEOUT to "soon" and read the error.
 ---
-Containers receive settings as environment variables. Read and validate them **once** at start-up into a struct, with defaults and clear errors, instead of calling `os.Getenv` all over the code.
+A program running in a container gets its settings (port, database address, timeouts) from **environment variables**. The same build then runs unchanged on your laptop, in testing and in production.
+
+The mistake is calling `os.Getenv` in many places. A missing or misspelled value then fails late, in the middle of a request, far from the cause. Instead, write one `Load` function that runs at start-up and returns a `Config` struct. If anything is wrong, the program stops immediately with a clear message.
+
+Read the code in three steps. It starts with defaults (`8080`, 5 seconds). If `PORT` is set, `strconv.Atoi` parses it. If `TIMEOUT` is set, `time.ParseDuration` parses text like `250ms` or `5s`. Each failure is wrapped with `%w` and names the variable and the bad value, so the error says exactly what to fix.
+
+`main` runs `Load` three times with different environments: nothing set, good values, and `PORT=abc`. Compare the three outputs.
+
+Never log secrets such as passwords or API keys when you print the config.
 ---
 package main
 

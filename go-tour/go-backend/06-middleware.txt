@@ -1,6 +1,14 @@
 title: Middleware
 ---
-Middleware is a function that takes a handler and returns a handler. It does some work, calls `next.ServeHTTP`, and maybe does more afterwards. Nest them: the outermost runs first. This one also turns a panic into a 500.
+Middleware is code that should run for **every** request: logging, recovering from panics, authentication, rate limiting. Writing it inside each handler would be repetitive, so Go wraps handlers instead.
+
+The shape is always the same: a function that takes an `http.Handler` and returns an `http.Handler`. The returned handler does some work, calls `next.ServeHTTP(w, r)` to continue, and may do more work after `next` returns. If it does not call `next`, the request stops there (this is how an auth check rejects a request).
+
+Here `logging` prints before and after, and `recoverer` uses `defer` with `recover()` to turn a panic in any handler into a clean `500` response instead of a crashed request. A bug in one endpoint should not take the server down.
+
+Wrapping is nested: in `logging(recoverer(mux))` the outermost layer, `logging`, runs first and finishes last. Put `recoverer` inside `logging` so a panic is still logged as a completed request.
+
+Run it. `/ok` prints `->`, `<-` and `200`. `/boom` panics, is recovered, and prints `500`. `httptest.NewRecorder` lets you call a handler without starting a real server, which is also how you test handlers.
 ---
 package main
 

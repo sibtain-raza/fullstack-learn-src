@@ -1,6 +1,14 @@
 title: Streaming responses (SSE)
 ---
-A handler can send a response in pieces, which is how live order tracking works. Set `Content-Type: text/event-stream`, write `data: ...` lines, and `Flush` after each. Watch `r.Context().Done()` so the loop ends when the client leaves.
+Normally a handler builds the whole response and sends it at once. For live updates, such as tracking an order's status, you want to send small pieces over time on one open connection. **Server-Sent Events (SSE)** do this over plain HTTP.
+
+The rules are simple. Set the header `Content-Type: text/event-stream`. Write each message as a `data: ...` line followed by a **blank line**, which marks the end of that event. After each message, call `Flush`; without it Go may hold the bytes in a buffer and the browser sees nothing. `http.NewResponseController(w).Flush()` is the current way to do it.
+
+The loop is the part to understand. It waits in a `select` for either a short timer or `r.Context().Done()`. The context is cancelled when the client closes the page, so the handler returns and stops working. Without this check, every abandoned browser tab would leave a goroutine running forever.
+
+Here the timer stands in for real status changes. In the Marketplace you would wait on a channel of order events instead. `main` uses a recorder, so you can run the page and see the three events as text.
+
+Proxies and load balancers sometimes buffer responses, so a streaming endpoint may need buffering turned off in front of it.
 ---
 package main
 

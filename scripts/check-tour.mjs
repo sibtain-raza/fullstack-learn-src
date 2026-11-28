@@ -1,4 +1,4 @@
-// Checks every Go tour page with the real Go toolchain: the text is short, the code is gofmt-clean and,
+// Checks every Go tour page with the real Go toolchain: the text is short (longer for go-backend), the code is gofmt-clean and,
 // unless the page is read-only, it passes go vet and runs to completion.
 //   node scripts/check-tour.mjs            all pages
 //   node scripts/check-tour.mjs --show     also print each page's output
@@ -17,7 +17,9 @@ let ran = 0;
 const runnable = [];
 for (const [i, p] of pages.entries()) {
   const words = p.text.join(' ').split(/\s+/).length;
-  if (words > 110) problems.push(`${p.id}: ${words} words of text, keep it under 110`);
+  // Backend pages walk through real code, so they get more room than the short language pages.
+  const limit = p.mod === 'go-backend' ? 260 : 110;
+  if (words > limit) problems.push(`${p.id}: ${words} words of text, keep it under ${limit}`);
   if (p.title.length > 60) problems.push(`${p.id}: title too long`);
   const dirName = `p${String(i).padStart(3, '0')}`;
   mkdirSync(join(work, dirName));

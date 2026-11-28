@@ -1,7 +1,17 @@
 title: Graceful shutdown
 run: false
 ---
-When a deploy sends SIGTERM, stop accepting new connections and let running requests finish, instead of cutting them off. `signal.NotifyContext` gives a context cancelled by the signal; `Shutdown` needs a fresh context with its own timeout. Always set the server timeouts.
+On every deploy, the platform stops the old copy of your program by sending it **SIGTERM**. If the program just exits, requests that are halfway done are cut off and users see errors. **Graceful shutdown** means: stop taking new requests, finish the ones in progress, then exit.
+
+`signal.NotifyContext` gives you a context that is cancelled when the program receives Ctrl+C or SIGTERM. The server runs in a goroutine, and `run` waits in a `select` for either the server failing or that context being cancelled.
+
+On a signal it calls `srv.Shutdown`. It closes the listener and waits for active requests to finish, up to a limit. Note that `Shutdown` is given a **new** context with a 5 second timeout. The signal context is already cancelled at this point, so using it would give `Shutdown` no time at all. Keep the timeout shorter than your platform's kill deadline (Kubernetes waits 30 seconds by default, then sends SIGKILL).
+
+After `Shutdown`, `ListenAndServe` returns `http.ErrServerClosed`. That is the expected result, not a failure, so the code checks for it with `errors.Is`.
+
+Also set the **server timeouts**. Without them, a slow or stalled client can hold a connection open forever. `ReadHeaderTimeout` is the most important one to set.
+
+This page starts a server, so it is read-only.
 ---
 package main
 

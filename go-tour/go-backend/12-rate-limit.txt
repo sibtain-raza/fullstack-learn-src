@@ -1,6 +1,14 @@
 title: Rate limiting
 ---
-A token bucket allows short bursts but a steady limit: it holds up to `burst` tokens and refills at a fixed rate. A request with no token gets **429 Too Many Requests**. Keep one bucket per client.
+Without a limit, one buggy script or one abusive client can use all your capacity. A **rate limiter** answers excess requests quickly with **429 Too Many Requests** instead of doing the work.
+
+The **token bucket** is the usual method. Picture a bucket that holds at most `burst` tokens and gets `rate` new tokens every second. Each request takes one token. If the bucket is empty, the request is refused. This allows a short burst (a page that fires 3 calls at once) while still enforcing a steady average.
+
+The code does not use a timer. In `Allow`, it works out how long it has been since the last call and adds that many tokens, up to `burst`. It then takes one if at least one is available. The mutex makes this safe when many requests arrive at the same time.
+
+In `main`, the bucket starts with 3 tokens. Calls 1 to 3 succeed, 4 and 5 are refused, and after a 30 ms pause enough tokens have refilled for the next call to succeed.
+
+In a server you need **one bucket per client**, for example a map from client IP or API key to a bucket, protected by a lock, with old entries removed. When you refuse a request, send status 429 and, ideally, a `Retry-After` header. The `golang.org/x/time/rate` package gives you a tested version of this.
 ---
 package main
 

@@ -1,7 +1,17 @@
 title: Project layout
 run: false
 ---
-Keep `main` thin. `cmd/market/main.go` wires things together and calls into packages under `internal/`, which the compiler lets only your own module import. Dependencies point one way: the HTTP layer depends on orders, never the reverse.
+A real backend is many files, so you need a rule for where things go. Go's convention is small: a `cmd/` folder holds one folder per program, and an `internal/` folder holds the code those programs share.
+
+`cmd/market/main.go` should only wire things together. It reads the config, builds the database pool, builds the services, hands them to the HTTP layer, and starts the server. It holds no business rules.
+
+Each package under `internal/` has one job. `catalog` and `orders` hold the rules and know nothing about HTTP, so you can test them with plain function calls. `httpapi` turns requests into those calls and results into JSON. `db` owns the connection pool.
+
+Dependencies point one way: `httpapi` imports `orders`, never the other way round. If `orders` imported `httpapi`, Go would refuse to compile (import cycles are errors), and that is a useful warning that the design is tangled.
+
+The name `internal` is enforced by the compiler: only code inside the parent folder can import it. Nobody can build on your private packages by accident.
+
+The listing below is a comment, so this page is read-only. Use it as the map for the pages that follow.
 ---
 // market/
 //

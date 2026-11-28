@@ -1,7 +1,15 @@
 title: Transactions and the guarded update
 run: false
 ---
-A transaction makes several statements succeed or fail together. Begin, then `defer tx.Rollback` on the next line, use only `tx`, and `Commit` last. Put the rule in the `WHERE` clause (`stock >= n`) and check `RowsAffected`, so two buyers can never take the last unit.
+A **transaction** groups statements so that all of them take effect or none do. Selling a product might reduce stock, insert an order and insert a payment row. If the third step fails, you must not be left with the first two.
+
+The pattern has four parts. `Begin` starts the transaction. On the very next line, `defer tx.Rollback(ctx)`: if the function returns early with an error, the changes are undone. After a successful `Commit`, the deferred rollback does nothing, which is why it is harmless to leave in. Run every statement on `tx`, not on the pool, or it will run outside the transaction. Call `Commit` last.
+
+The `UPDATE` shows the more important idea. Do not read the stock, check it in Go and then write it back: two buyers can both read `1` and both succeed. Instead put the rule in the statement: `WHERE id = $2 AND stock >= $1`. The database applies the check and the change as one step.
+
+Then look at `tag.RowsAffected()`. If it is `0`, the row did not match, so there was not enough stock (or the product does not exist), and the function returns an error. Two buyers racing for the last unit can never both win.
+
+This page needs PostgreSQL, so it is read-only.
 ---
 package main
 
