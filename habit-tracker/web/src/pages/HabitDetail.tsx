@@ -3,6 +3,7 @@ import { api, type Habit, type Stats } from '../api';
 import { Heatmap } from '../components/Heatmap';
 import { WEEKDAYS, formatShort, localToday } from '../dates';
 import { scheduleLabel } from '../habitRules';
+import { mostMissed } from '../insights';
 
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 
@@ -34,7 +35,6 @@ export function HabitDetail({ id }: { id: number }) {
 
   const color = habit.color || 'var(--accent)';
   const maxMissed = Math.max(1, ...stats.missed_by_weekday);
-  const worst = stats.missed_by_weekday.indexOf(Math.max(...stats.missed_by_weekday));
 
   return (
     <div style={{ '--habit': color } as React.CSSProperties}>
@@ -77,7 +77,7 @@ export function HabitDetail({ id }: { id: number }) {
                   </li>
                 ))}
               </ul>
-              <p className="muted">You miss {WEEKDAYS[worst]} most often.</p>
+              <p className="muted">{mostMissed(stats.missed_by_weekday)}</p>
             </>
           )}
         </>

@@ -216,6 +216,6 @@ legend { font-weight: 500; margin-bottom: 0.4rem; padding: 0; }
 .inline { display: inline; font-weight: 400; }
 .notes { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
 .notes li { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.75rem; }
-.count { border: 0; background: transparent; min-width: 6.5rem; text-decoration: underline dotted; text-underline-offset: 4px; }
+.count { gap: 0; border: 0; background: transparent; min-width: 6.5rem; text-decoration: underline dotted; text-underline-offset: 4px; }
 .count-edit { display: flex; gap: 0.4rem; align-items: center; }
 .count-edit input { width: 6.5rem; text-align: center; }
