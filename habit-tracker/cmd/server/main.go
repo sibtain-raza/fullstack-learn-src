@@ -6,7 +6,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -16,10 +15,8 @@ import (
 
 	"habittracker/internal/api"
 	"habittracker/internal/store"
+	"habittracker/web"
 )
-
-// static is the built web app; Task 7 wires it in.
-var static fs.FS
 
 func main() {
 	if err := run(); err != nil {
@@ -47,9 +44,12 @@ func run() error {
 	}
 	defer s.Close()
 
+	if !web.Built() {
+		slog.Warn("the web app is not built into this binary; run `make build` (serving the API only)")
+	}
 	srv := &http.Server{
 		Addr:              *addr,
-		Handler:           api.New(s, api.Config{Password: password, Secret: secret, Static: static}),
+		Handler:           api.New(s, api.Config{Password: password, Secret: secret, Static: web.Dist()}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

@@ -1,0 +1,6 @@
+# The root .gitignore ignores every dist/; keep a placeholder here so `go:embed all:dist` compiles
+# before the web app has been built.
+!dist/
+dist/*
+!dist/.keep
+node_modules/
