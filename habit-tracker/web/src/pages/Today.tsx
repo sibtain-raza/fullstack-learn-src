@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type TodayRow } from '../api';
+import { api, type RecentDay, type TodayRow } from '../api';
+import { ProgressRing } from '../components/ProgressRing';
+import { celebrate } from '../feedback';
 import { addDays, followToday, formatLong, localToday } from '../dates';
 import { createSaveQueue, type SaveQueue } from '../saveQueue';
 import { INSTALL_HINT_KEY, isStandalone, shouldShowInstallHint } from '../install';
@@ -10,6 +12,7 @@ export function Today() {
   const [rows, setRows] = useState<TodayRow[] | null>(null);
   const [error, setError] = useState('');
   const [noteFor, setNoteFor] = useState<number | null>(null);
+  const [justDone, setJustDone] = useState<number | null>(null);
   const [installHint, setInstallHint] = useState(() =>
     shouldShowInstallHint(navigator.userAgent, isStandalone(), localStorage.getItem(INSTALL_HINT_KEY) === '1'),
   );
@@ -74,10 +77,18 @@ export function Today() {
   function save(row: TodayRow, value: number, note = row.note) {
     value = Math.max(0, Math.min(10000, Math.round(value)));
     const id = row.habit.id;
+    const nowDone = row.habit.kind === 'check' ? value >= 1 : value >= row.habit.target;
+    if (nowDone && !row.done) {
+      celebrate();
+      setJustDone(id);
+      window.setTimeout(() => setJustDone((j) => (j === id ? null : j)), 450);
+    }
     setError('');
     setRows((rs) =>
       rs?.map((r) =>
-        r.habit.id === id ? { ...r, value, note, done: r.habit.kind === 'check' ? value >= 1 : value >= r.habit.target } : r,
+        r.habit.id === id
+          ? { ...r, value, note, done: nowDone, recent: r.recent.map((d) => (d.date === date ? { ...d, done: nowDone } : d)) }
+          : r,
       ) ?? rs,
     );
     const day = date;
@@ -125,15 +136,27 @@ export function Today() {
       )}
 
       {scheduled.length > 0 && (
-        <p className="progress-line" aria-live="polite">
-          {doneCount} of {scheduled.length} done
-          <span className="bar"><span style={{ width: `${(100 * doneCount) / scheduled.length}%` }} /></span>
-        </p>
+        <section className={`summary card${doneCount === scheduled.length ? ' all-done' : ''}`} aria-live="polite">
+          <ProgressRing done={doneCount} total={scheduled.length} />
+          <div>
+            {doneCount === scheduled.length ? (
+              <>
+                <p className="summary-title">All done for {date === today ? 'today' : 'this day'} 🎉</p>
+                <p className="muted">Every scheduled habit is ticked off.</p>
+              </>
+            ) : (
+              <>
+                <p className="summary-title">{doneCount} of {scheduled.length} done</p>
+                <p className="muted">{scheduled.length - doneCount} to go{date === today ? ' today' : ''}.</p>
+              </>
+            )}
+          </div>
+        </section>
       )}
 
       <ul className="habit-list">
         {scheduled.map((row) => (
-          <HabitRow key={row.habit.id} row={row} onSave={save} noteOpen={noteFor === row.habit.id}
+          <HabitRow key={row.habit.id} row={row} onSave={save} pop={justDone === row.habit.id} noteOpen={noteFor === row.habit.id}
             onToggleNote={() => setNoteFor(noteFor === row.habit.id ? null : row.habit.id)} />
         ))}
       </ul>
@@ -143,7 +166,7 @@ export function Today() {
           <summary>Not scheduled today ({other.length})</summary>
           <ul className="habit-list">
             {other.map((row) => (
-              <HabitRow key={row.habit.id} row={row} onSave={save} noteOpen={noteFor === row.habit.id}
+              <HabitRow key={row.habit.id} row={row} onSave={save} pop={justDone === row.habit.id} noteOpen={noteFor === row.habit.id}
                 onToggleNote={() => setNoteFor(noteFor === row.habit.id ? null : row.habit.id)} />
             ))}
           </ul>
@@ -153,8 +176,9 @@ export function Today() {
   );
 }
 
-function HabitRow({ row, onSave, noteOpen, onToggleNote }: {
+function HabitRow({ row, onSave, pop, noteOpen, onToggleNote }: {
   row: TodayRow;
+  pop: boolean;
   onSave: (row: TodayRow, value: number, note?: string) => void;
   noteOpen: boolean;
   onToggleNote: () => void;
@@ -168,18 +192,17 @@ function HabitRow({ row, onSave, noteOpen, onToggleNote }: {
   const isCount = habit.kind === 'count';
 
   return (
-    <li className={`habit-row${done ? ' done' : ''}`} style={style}>
+    <li className={`habit-row${done ? ' done' : ''}${pop ? ' pop' : ''}`} style={style}>
       <div className="habit-main">
         {isCount ? (
           <div className="habit-tap static">
-            <span className="emoji" aria-hidden="true">{habit.emoji || '•'}</span>
-            <span className="name">{habit.name}</span>
+            <span className="check" aria-hidden="true">{done ? '✓' : ''}</span>
+            <HabitLabel row={row} />
           </div>
         ) : (
           <button className="habit-tap" aria-pressed={done} onClick={() => onSave(row, done ? 0 : 1)}>
             <span className="check" aria-hidden="true">{done ? '✓' : ''}</span>
-            <span className="emoji" aria-hidden="true">{habit.emoji || '•'}</span>
-            <span className="name">{habit.name}</span>
+            <HabitLabel row={row} />
           </button>
         )}
         {streak > 0 && <span className="streak" title={`${streak} in a row`}>🔥{streak}</span>}
@@ -219,5 +242,32 @@ function HabitRow({ row, onSave, noteOpen, onToggleNote }: {
         </form>
       )}
     </li>
+  );
+}
+
+function HabitLabel({ row }: { row: TodayRow }) {
+  return (
+    <>
+      <span className="emoji" aria-hidden="true">{row.habit.emoji || '•'}</span>
+      <span className="label">
+        <span className="name">{row.habit.name}</span>
+        <Dots days={row.recent} weekly={row.habit.schedule.type === 'weekly'} />
+      </span>
+    </>
+  );
+}
+
+/**
+ * The last 7 days: filled = done, ring = due and missed, faint = not due. A weekly habit has no
+ * fixed days, so a day without it is not a miss.
+ */
+function Dots({ days, weekly }: { days: RecentDay[]; weekly: boolean }) {
+  const done = days.filter((d) => d.done).length;
+  return (
+    <span className="dots" role="img" aria-label={`Last 7 days: ${done} done`}>
+      {days.map((d, i) => (
+        <span key={d.date} className={`dot${d.done ? ' on' : d.scheduled && !weekly ? ' missed' : ' off'}${i === days.length - 1 ? ' now' : ''}`} />
+      ))}
+    </span>
   );
 }
