@@ -26,7 +26,7 @@ func habitID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 // readHabit decodes and validates a habit body.
 func readHabit(w http.ResponseWriter, r *http.Request) (habit.Habit, bool) {
 	var h habit.Habit
-	if !readJSON(w, r, &h) {
+	if !readJSON(w, r, &h, maxBody) {
 		return h, false
 	}
 	h.Name = strings.TrimSpace(h.Name)
@@ -100,7 +100,7 @@ func (s *server) reorder(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		IDs []int64 `json:"ids"`
 	}
-	if !readJSON(w, r, &body) {
+	if !readJSON(w, r, &body, maxBody) {
 		return
 	}
 	if err := s.store.Reorder(r.Context(), body.IDs); err != nil {
@@ -135,7 +135,7 @@ func (s *server) putEntry(w http.ResponseWriter, r *http.Request) {
 		Value int    `json:"value"`
 		Note  string `json:"note"`
 	}
-	if !readJSON(w, r, &body) {
+	if !readJSON(w, r, &body, maxBody) {
 		return
 	}
 	body.Note = strings.TrimSpace(body.Note)

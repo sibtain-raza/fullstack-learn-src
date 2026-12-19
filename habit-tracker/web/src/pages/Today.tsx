@@ -1,50 +1,89 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type TodayRow } from '../api';
-import { addDays, formatLong, localToday } from '../dates';
+import { addDays, followToday, formatLong, localToday } from '../dates';
+import { createSaveQueue, type SaveQueue } from '../saveQueue';
 
 export function Today() {
   const [date, setDate] = useState(localToday);
+  const [today, setToday] = useState(localToday);
   const [rows, setRows] = useState<TodayRow[] | null>(null);
   const [error, setError] = useState('');
   const [noteFor, setNoteFor] = useState<number | null>(null);
-  const today = localToday();
   const latest = useRef(date);
+  const todayRef = useRef(today);
 
+  const queue = useRef<SaveQueue | null>(null);
   const load = useCallback(async (d: string) => {
     latest.current = d;
+    const gen = queue.current?.generation() ?? 0;
     try {
       const data = await api.today(d);
-      if (latest.current === d) setRows(data);
+      // Drop the answer if the day changed or a save happened since this load began:
+      // it would overwrite a newer optimistic value with an older one.
+      const q = queue.current;
+      if (latest.current === d && (!q || (!q.busy() && q.generation() === gen))) {
+        setRows(data);
+        setError('');
+      }
     } catch (e) {
       setError((e as Error).message);
     }
   }, []);
+  if (!queue.current) {
+    queue.current = createSaveQueue((failed) => {
+      if (failed.length) setError((failed[0] as Error).message);
+      load(latest.current); // fresh streaks, and the server's truth for anything that failed
+    });
+  }
 
   useEffect(() => {
     load(date);
   }, [date, load]);
 
-  // Coming back to the tab on a new day should show the new day.
+  // When the clock passes midnight (or the phone wakes on a new day), someone looking at
+  // "today" moves on to the new today, so a tap never lands on yesterday by accident.
   useEffect(() => {
-    const onFocus = () => {
-      if (document.visibilityState === 'visible') load(latest.current);
+    const check = () => {
+      const now = localToday();
+      if (now === todayRef.current) {
+        if (document.visibilityState === 'visible') load(latest.current);
+        return;
+      }
+      const prev = todayRef.current;
+      todayRef.current = now;
+      setToday(now);
+      setDate((viewing) => followToday(viewing, prev, now));
     };
-    document.addEventListener('visibilitychange', onFocus);
-    return () => document.removeEventListener('visibilitychange', onFocus);
+    const onVisible = () => document.visibilityState === 'visible' && check();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    const timer = window.setInterval(() => {
+      if (localToday() !== todayRef.current) check();
+    }, 30_000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+      window.clearInterval(timer);
+    };
   }, [load]);
 
-  async function save(row: TodayRow, value: number, note = row.note) {
-    value = Math.max(0, Math.min(10000, value));
-    const before = rows;
+  function save(row: TodayRow, value: number, note = row.note) {
+    value = Math.max(0, Math.min(10000, Math.round(value)));
+    const id = row.habit.id;
     setError('');
-    setRows((rs) => rs?.map((r) => (r.habit.id === row.habit.id ? { ...r, value, note, done: value >= r.habit.target } : r)) ?? rs);
-    try {
-      await api.putEntry(row.habit.id, date, value, note);
-      load(date); // refresh streaks
-    } catch (e) {
-      setRows(before);
-      setError(`Couldn't save "${row.habit.name}": ${(e as Error).message}`);
-    }
+    setRows((rs) =>
+      rs?.map((r) =>
+        r.habit.id === id ? { ...r, value, note, done: r.habit.kind === 'check' ? value >= 1 : value >= r.habit.target } : r,
+      ) ?? rs,
+    );
+    const day = date;
+    queue.current!.run(id, async () => {
+      try {
+        await api.putEntry(id, day, value, note);
+      } catch (e) {
+        throw new Error(`Couldn't save "${row.habit.name}": ${(e as Error).message}`);
+      }
+    });
   }
 
   const scheduled = rows?.filter((r) => r.scheduled) ?? [];
@@ -112,6 +151,8 @@ function HabitRow({ row, onSave, noteOpen, onToggleNote }: {
   const { habit, value, done, streak } = row;
   const [note, setNote] = useState(row.note);
   useEffect(() => setNote(row.note), [row.note]);
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState('');
   const style = { '--habit': habit.color || 'var(--accent)' } as React.CSSProperties;
   const isCount = habit.kind === 'count';
 
@@ -138,9 +179,23 @@ function HabitRow({ row, onSave, noteOpen, onToggleNote }: {
       {isCount && (
         <div className="counter">
           <button className="icon" aria-label={`One less ${habit.unit || ''}`} disabled={value <= 0} onClick={() => onSave(row, value - 1)}>−</button>
-          <span className="count" aria-label={`${value} of ${habit.target} ${habit.unit}`}>
-            <strong>{value}</strong>/{habit.target} {habit.unit}
-          </span>
+          {typing ? (
+            <form className="count-edit" onSubmit={(e) => {
+              e.preventDefault();
+              const n = Number(typed);
+              if (typed.trim() !== '' && Number.isFinite(n)) onSave(row, n);
+              setTyping(false);
+            }}>
+              <input type="number" inputMode="numeric" min={0} max={10000} autoFocus value={typed}
+                aria-label={`${habit.name} amount`} onChange={(e) => setTyped(e.target.value)} onBlur={() => setTyping(false)} />
+              <button className="primary small" onMouseDown={(e) => e.preventDefault()}>Set</button>
+            </form>
+          ) : (
+            <button className="count" title="Tap to type an amount" aria-label={`${value} of ${habit.target} ${habit.unit}. Tap to type an amount`}
+              onClick={() => { setTyped(String(value)); setTyping(true); }}>
+              <strong>{value}</strong>/{habit.target} {habit.unit}
+            </button>
+          )}
           <button className="icon" aria-label={`One more ${habit.unit || ''}`} onClick={() => onSave(row, value + 1)}>+</button>
           <span className="bar"><span style={{ width: `${Math.min(100, (100 * value) / habit.target)}%` }} /></span>
         </div>

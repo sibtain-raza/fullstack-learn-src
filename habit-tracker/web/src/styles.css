@@ -155,7 +155,7 @@ label { display: grid; gap: 0.3rem; font-weight: 500; }
 .streak { font-size: 0.9rem; color: var(--muted); white-space: nowrap; }
 .counter { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.5rem 0.5rem; flex-wrap: wrap; }
 .counter .bar { flex-basis: 100%; }
-.count { min-width: 6.5rem; text-align: center; }
+
 .note { display: flex; gap: 0.5rem; padding: 0 0.5rem 0.5rem; }
 .unscheduled { margin-top: 1.25rem; }
 .unscheduled summary { cursor: pointer; color: var(--muted); padding: 0.5rem 0; min-height: 44px; display: flex; align-items: center; }
@@ -216,3 +216,6 @@ legend { font-weight: 500; margin-bottom: 0.4rem; padding: 0; }
 .inline { display: inline; font-weight: 400; }
 .notes { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
 .notes li { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.75rem; }
+.count { border: 0; background: transparent; min-width: 6.5rem; text-decoration: underline dotted; text-underline-offset: 4px; }
+.count-edit { display: flex; gap: 0.4rem; align-items: center; }
+.count-edit input { width: 6.5rem; text-align: center; }

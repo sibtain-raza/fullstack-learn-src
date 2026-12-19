@@ -67,23 +67,25 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		ip = r.RemoteAddr
 	}
 	now := s.cfg.Now()
-	if !s.limiter.allow(ip, now) {
+	// Count the attempt before doing anything else, so parallel guesses cannot all slip in
+	// before the first failure is recorded. A successful login gives its slot back.
+	if !s.limiter.reserve(ip, now) {
 		writeError(w, http.StatusTooManyRequests, "too many attempts, wait a minute")
 		return
 	}
 	var body struct {
 		Password string `json:"password"`
 	}
-	if !readJSON(w, r, &body) {
+	if !readJSON(w, r, &body, maxBody) {
 		return
 	}
 	// Compare hashes so the comparison takes the same time whatever the lengths.
 	got, want := sha256.Sum256([]byte(body.Password)), sha256.Sum256([]byte(s.cfg.Password))
 	if subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
-		s.limiter.fail(ip, now)
 		writeError(w, http.StatusUnauthorized, "wrong password")
 		return
 	}
+	s.limiter.refund(ip, now)
 	http.SetCookie(w, &http.Cookie{
 		Name: cookieName, Value: s.sessionValue(now.Add(sessionTTL)), Path: "/",
 		MaxAge: int(sessionTTL.Seconds()), HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: isTLS(r),
@@ -97,7 +99,7 @@ func (s *server) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// limiter blocks an IP address after `max` failed logins within `window`.
+// limiter allows each IP address `max` unsuccessful login attempts within `window`.
 type limiter struct {
 	mu       sync.Mutex
 	max      int
@@ -124,14 +126,23 @@ func (l *limiter) recent(ip string, now time.Time) []time.Time {
 	return kept
 }
 
-func (l *limiter) allow(ip string, now time.Time) bool {
+// reserve records an attempt and reports whether it is allowed. Attempts that are still in flight
+// count, which is what stops a burst of parallel guesses.
+func (l *limiter) reserve(ip string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return len(l.recent(ip, now)) < l.max
+	if len(l.recent(ip, now)) >= l.max {
+		return false
+	}
+	l.failures[ip] = append(l.failures[ip], now)
+	return true
 }
 
-func (l *limiter) fail(ip string, now time.Time) {
+// refund removes one attempt, for a login that succeeded.
+func (l *limiter) refund(ip string, now time.Time) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.failures[ip] = append(l.recent(ip, now), now)
+	if kept := l.recent(ip, now); len(kept) > 0 {
+		l.failures[ip] = kept[:len(kept)-1]
+	}
 }

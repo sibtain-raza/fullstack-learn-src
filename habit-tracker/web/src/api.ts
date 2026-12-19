@@ -71,7 +71,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const res = await fetch(path, {
     method,
     credentials: 'same-origin',
-    headers: body === undefined || body instanceof Blob ? undefined : { 'Content-Type': 'application/json' },
+    // Always JSON, even for an uploaded file: the server refuses other types to stop forged requests.
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body),
   });
   if (res.status === 401 && path !== '/api/login') onUnauthorized();

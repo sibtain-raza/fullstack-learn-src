@@ -37,3 +37,8 @@ export function formatShort(date: string): string {
 }
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** The day to show after the clock moves on: someone looking at today keeps looking at today. */
+export function followToday(viewing: string, previousToday: string, nowToday: string): string {
+  return viewing === previousToday ? nowToday : viewing;
+}

@@ -121,7 +121,7 @@ func validateDump(d dump) error {
 
 func (s *server) importData(w http.ResponseWriter, r *http.Request) {
 	var d dump
-	if !readJSON(w, r, &d) {
+	if !readJSON(w, r, &d, maxImport) {
 		return
 	}
 	if err := validateDump(d); err != nil {

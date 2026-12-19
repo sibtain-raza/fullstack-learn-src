@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"mime"
 	"net/http"
 	"path"
 	"strings"
@@ -31,7 +32,11 @@ type server struct {
 	limiter *limiter
 }
 
-const maxBody = 1 << 20
+const (
+	maxBody = 1 << 20
+	// An export grows with history (about 55 bytes an entry), so imports get far more room.
+	maxImport = 64 << 20
+)
 
 // New returns the HTTP handler for the whole app.
 func New(s *store.Store, cfg Config) http.Handler {
@@ -66,7 +71,28 @@ func New(s *store.Store, cfg Config) http.Handler {
 	if cfg.Static != nil {
 		mux.Handle("/", spa(cfg.Static))
 	}
-	return mux
+	return guard(mux)
+}
+
+// guard stops cross-site request forgery. A browser sends Sec-Fetch-Site on every request; a
+// mutation coming from any other origin, including another port on the same host, is refused.
+// Requiring a JSON content type means a plain HTML form can never reach a handler.
+func guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
+				writeError(w, http.StatusForbidden, "cross-site requests are not allowed")
+				return
+			}
+			if r.ContentLength != 0 {
+				if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+					writeError(w, http.StatusUnsupportedMediaType, "send the body as application/json")
+					return
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // spa serves files from the build and falls back to index.html for app routes.
@@ -108,9 +134,9 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 	writeError(w, http.StatusInternalServerError, "something went wrong")
 }
 
-// readJSON decodes a body of at most 1 MiB into v.
-func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+// readJSON decodes a body of at most limit bytes into v.
+func readJSON(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "request body too large")
 		return false

@@ -20,3 +20,17 @@ describe('dates', () => {
     expect(formatLong('2026-12-19')).toContain('19');
   });
 });
+
+import { followToday } from './dates';
+
+describe('followToday', () => {
+  it('moves to the new day when the user was looking at today', () => {
+    expect(followToday('2026-12-19', '2026-12-19', '2026-12-20')).toBe('2026-12-20');
+  });
+  it('stays on a past day the user chose', () => {
+    expect(followToday('2026-12-15', '2026-12-19', '2026-12-20')).toBe('2026-12-15');
+  });
+  it('changes nothing on the same day', () => {
+    expect(followToday('2026-12-19', '2026-12-19', '2026-12-19')).toBe('2026-12-19');
+  });
+});

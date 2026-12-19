@@ -70,12 +70,48 @@ try {
   const want = '3/8 glasses';
   if (count !== want) throw new Error(`expected "${want}" after reload, got "${count}"`);
 
+  // Rapid taps must not lose increments, even when responses are slow.
+  await page.route('**/api/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 150 + Math.random() * 150));
+    await route.continue();
+  });
+  for (let i = 0; i < 5; i++) await plus.click();
+  await page.waitForTimeout(2500);
+  await page.unroute('**/api/**');
+  await page.reload();
+  await page.waitForSelector('.count');
+  const afterBurst = (await page.textContent('.count')).replace(/\s+/g, ' ').trim();
+  if (afterBurst !== '8/8 glasses') throw new Error(`expected "8/8 glasses" after 5 fast taps, got "${afterBurst}"`);
+
+  // A count can be typed instead of tapped.
+  await page.click('button.count');
+  await page.fill('.count-edit input', '12');
+  await page.click('.count-edit button');
+  await page.waitForTimeout(500);
+  await page.reload();
+  await page.waitForSelector('.count');
+  const typed = (await page.textContent('.count')).replace(/\s+/g, ' ').trim();
+  if (typed !== '12/8 glasses') throw new Error(`expected "12/8 glasses" after typing 12, got "${typed}"`);
+
   await page.click('a:has-text("Habits")');
   await page.click('a.manage-name:has-text("Drink water")');
   await page.waitForSelector('text=Current streak');
   if ((await page.locator('.heatmap rect.heat-cell').count()) < 365) throw new Error('heatmap is missing cells');
 
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
+
+  // A Today page left open across midnight moves on to the new day.
+  const late = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState: await page.context().storageState() });
+  const night = await late.newPage();
+  await night.clock.install({ time: new Date(2026, 11, 19, 23, 59, 0) });
+  await night.goto(base);
+  await night.waitForSelector('.day-head h1');
+  await night.clock.runFor(2 * 60_000);
+  await night.waitForFunction(() => document.querySelector('.day-head .muted')?.textContent?.includes('20'), null, { timeout: 5000 })
+    .catch(() => { throw new Error('the Today page did not move on to the new day after midnight'); });
+  const heading = await night.textContent('.day-head h1');
+  if (heading !== 'Today') throw new Error(`after midnight the header says "${heading}", not "Today"`);
+  await late.close();
   console.log('smoke OK');
 } catch (e) {
   failed = true;
