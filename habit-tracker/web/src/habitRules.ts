@@ -1,5 +1,6 @@
 import type { NewHabit, Schedule } from './api';
 import { WEEKDAYS } from './dates';
+import { isDate } from './rules';
 
 export const COLORS = ['#4f46e5', '#2563eb', '#0891b2', '#16a34a', '#ca8a04', '#ea580c', '#dc2626', '#db2777'];
 
@@ -8,13 +9,6 @@ export function blankHabit(today: string): NewHabit {
     name: '', emoji: '', color: COLORS[0], kind: 'check', target: 1, unit: '',
     schedule: { type: 'daily' }, start_date: today, archived: false,
   };
-}
-
-function isDate(s: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const [y, m, d] = s.split('-').map(Number);
-  const t = new Date(Date.UTC(y, m - 1, d));
-  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
 }
 
 /** The same rules the server applies, so the form can explain a problem before saving. */
