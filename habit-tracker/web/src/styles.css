@@ -219,3 +219,6 @@ legend { font-weight: 500; margin-bottom: 0.4rem; padding: 0; }
 .count { gap: 0; border: 0; background: transparent; min-width: 6.5rem; text-decoration: underline dotted; text-underline-offset: 4px; }
 .count-edit { display: flex; gap: 0.4rem; align-items: center; }
 .count-edit input { width: 6.5rem; text-align: center; }
+
+.hint { display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 1rem; }
+.hint p { margin: 0; flex: 1; font-size: 0.9rem; }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type TodayRow } from '../api';
 import { addDays, followToday, formatLong, localToday } from '../dates';
 import { createSaveQueue, type SaveQueue } from '../saveQueue';
+import { INSTALL_HINT_KEY, isStandalone, shouldShowInstallHint } from '../install';
 
 export function Today() {
   const [date, setDate] = useState(localToday);
@@ -9,6 +10,9 @@ export function Today() {
   const [rows, setRows] = useState<TodayRow[] | null>(null);
   const [error, setError] = useState('');
   const [noteFor, setNoteFor] = useState<number | null>(null);
+  const [installHint, setInstallHint] = useState(() =>
+    shouldShowInstallHint(navigator.userAgent, isStandalone(), localStorage.getItem(INSTALL_HINT_KEY) === '1'),
+  );
   const latest = useRef(date);
   const todayRef = useRef(today);
 
@@ -103,6 +107,13 @@ export function Today() {
         <button className="icon" aria-label="Next day" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}>›</button>
       </header>
 
+      {installHint && (
+        <div className="card hint" role="note">
+          <p><strong>Add to Home Screen</strong> so your data stays safe: tap Share, then “Add to Home Screen”.
+            Safari may clear data for sites you haven't opened in a week.</p>
+          <button className="small" onClick={() => { localStorage.setItem(INSTALL_HINT_KEY, '1'); setInstallHint(false); }}>Got it</button>
+        </div>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
       {rows === null && !error && <p className="muted">Loading…</p>}
 
