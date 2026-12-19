@@ -235,11 +235,23 @@ legend { font-weight: 500; margin-bottom: 0.4rem; padding: 0; }
 .settings { margin-top: 2rem; display: grid; gap: 0.5rem; }
 .settings h2 { margin: 0; }
 
-.detail-head { display: flex; gap: 0.75rem; align-items: center; margin: 0.75rem 0 1rem; }
-.emoji.big { font-size: 2.4rem; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.5rem; }
-.tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; display: grid; gap: 0.15rem; }
-.tile-value { font-size: 1.5rem; font-weight: 700; color: var(--habit); }
+.detail-nav { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.detail-nav a { text-decoration: none; font-weight: 600; }
+.detail-head { display: flex; gap: 0.85rem; align-items: center; margin: 0.5rem 0 1.1rem; }
+.emoji.big { font-size: 2rem; }
+.badge {
+  width: 60px; height: 60px; flex: none; display: grid; place-items: center; border-radius: 18px;
+  background: color-mix(in srgb, var(--habit) 16%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--habit) 35%, var(--border));
+}
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.tile {
+  background: color-mix(in srgb, var(--habit) 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--habit) 22%, var(--border));
+  border-radius: var(--radius); padding: 0.75rem; display: grid; gap: 0.15rem;
+}
+.tile-value { font-size: 1.6rem; font-weight: 750; color: var(--habit); line-height: 1.15; }
+.rates { font-size: 0.85rem; margin-top: 0.6rem; }
 .tile-value small { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
 .tile-label { font-size: 0.8rem; color: var(--muted); }
 .heatmap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; }

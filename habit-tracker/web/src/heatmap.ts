@@ -1,5 +1,6 @@
 import type { HeatCell } from './api';
-import { weekdayIndex } from './dates';
+import { addDays, weekdayIndex } from './dates';
+import { isDate, weekStart } from './rules';
 
 export interface PlacedCell extends HeatCell {
   row: number; // 0 = Monday
@@ -20,4 +21,17 @@ export function monthLabels(placed: PlacedCell[]): { col: number; label: string 
   return placed
     .filter((c, i) => i === 0 || c.date.endsWith('-01'))
     .map((c) => ({ col: c.col, label: MONTHS[Number(c.date.slice(5, 7)) - 1] }));
+}
+
+export const MIN_HEATMAP_DAYS = 56;
+
+/**
+ * Drops the grey weeks before a habit started: keeps cells from the start date's week (or a year
+ * back, whichever is later), but never fewer than the last 8 weeks so the grid doesn't look empty.
+ */
+export function trimHeatmap(cells: HeatCell[], startDate: string, today: string): HeatCell[] {
+  const yearAgo = addDays(today, -364);
+  const from = weekStart(isDate(startDate) && startDate > yearAgo ? startDate : yearAgo);
+  const cutoff = [from, addDays(today, -(MIN_HEATMAP_DAYS - 1))].sort()[0];
+  return cells.filter((c) => c.date >= cutoff);
 }

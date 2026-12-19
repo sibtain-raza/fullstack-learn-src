@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
-import { layoutCells, monthLabels } from './heatmap';
+import { layoutCells, monthLabels, trimHeatmap } from './heatmap';
 
 describe('layoutCells', () => {
   const days = Array.from({ length: 365 }, (_, i) => ({ date: addDays('2025-12-20', i), value: 0, level: 0 }));
@@ -19,5 +19,22 @@ describe('layoutCells', () => {
     const months = monthLabels(placed);
     expect(months[0]).toEqual({ col: 0, label: 'Dec' });
     expect(months.find((m) => m.label === 'Jan')?.col).toBe(2);
+  });
+});
+
+describe('trimHeatmap', () => {
+  const today = '2026-12-19';
+  const year = Array.from({ length: 365 }, (_, i) => ({ date: addDays(today, i - 364), value: 0, level: 0 }));
+  it('keepsAtLeastEightWeeks', () => {
+    const kept = trimHeatmap(year, '2026-12-01', today);
+    expect(kept[0].date).toBe('2026-10-25');
+    expect(kept[kept.length - 1].date).toBe(today);
+  });
+  it('startsOnTheStartWeek', () => {
+    expect(trimHeatmap(year, '2026-06-01', today)[0].date).toBe('2026-06-01');
+    expect(trimHeatmap(year, '2026-06-04', today)[0].date).toBe('2026-06-01');
+  });
+  it('keepsAYearForOldHabits', () => {
+    expect(trimHeatmap(year, '2024-01-01', today)).toHaveLength(365);
   });
 });

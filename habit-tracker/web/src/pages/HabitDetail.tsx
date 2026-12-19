@@ -3,6 +3,7 @@ import { api, type Habit, type Stats } from '../api';
 import { Heatmap } from '../components/Heatmap';
 import { WEEKDAYS, formatShort, localToday } from '../dates';
 import { scheduleLabel } from '../habitRules';
+import { trimHeatmap } from '../heatmap';
 import { mostMissed } from '../insights';
 
 const pct = (r: number) => `${Math.round(r * 100)}%`;
@@ -35,12 +36,18 @@ export function HabitDetail({ id }: { id: number }) {
 
   const color = habit.color || 'var(--accent)';
   const maxMissed = Math.max(1, ...stats.missed_by_weekday);
+  const unit = habit.schedule.type === 'weekly' ? 'weeks' : 'days';
+  const cells = trimHeatmap(stats.heatmap, habit.start_date, localToday());
+  const trimmed = cells.length < stats.heatmap.length;
 
   return (
     <div style={{ '--habit': color } as React.CSSProperties}>
-      <a href="#/habits">‹ Habits</a>
+      <nav className="detail-nav">
+        <a href="#/habits">‹ Habits</a>
+        <a href={`#/habits?edit=${habit.id}`}>Edit</a>
+      </nav>
       <header className="detail-head">
-        <span className="emoji big" aria-hidden="true">{habit.emoji || '•'}</span>
+        <span className="emoji big badge" aria-hidden="true">{habit.emoji || '•'}</span>
         <div>
           <h1>{habit.name}</h1>
           <p className="muted">
@@ -51,15 +58,14 @@ export function HabitDetail({ id }: { id: number }) {
       </header>
 
       <div className="tiles">
-        <Tile label="Current streak" value={`${stats.current_streak}`} hint={habit.schedule.type === 'weekly' ? 'weeks' : 'days'} />
-        <Tile label="Best streak" value={`${stats.best_streak}`} hint={habit.schedule.type === 'weekly' ? 'weeks' : 'days'} />
-        <Tile label="Last 7 days" value={pct(stats.rate_7)} />
+        <Tile label="Current streak" value={`${stats.current_streak}`} hint={unit} />
+        <Tile label="Best streak" value={`${stats.best_streak}`} hint={unit} />
         <Tile label="Last 30 days" value={pct(stats.rate_30)} />
-        <Tile label="Last 90 days" value={pct(stats.rate_90)} />
       </div>
+      <p className="muted rates">Last 7 days {pct(stats.rate_7)} · Last 90 days {pct(stats.rate_90)}</p>
 
-      <h2>Last 12 months</h2>
-      <Heatmap cells={stats.heatmap} color={color} unit={habit.unit} />
+      <h2>{trimmed ? `Since ${formatShort(habit.start_date)}` : 'Last 12 months'}</h2>
+      <Heatmap cells={cells} color={color} unit={habit.unit} />
 
       {habit.schedule.type !== 'weekly' && (
         <>
