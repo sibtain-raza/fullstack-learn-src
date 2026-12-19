@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Habit, type NewHabit } from '../api';
 import { HabitForm } from '../components/HabitForm';
+import { exportFile } from '../backup';
 import { localToday } from '../dates';
 import { blankHabit, scheduleLabel } from '../habitRules';
 
-export function Habits({ onLogout }: { onLogout: () => void }) {
+export function Habits() {
   const [habits, setHabits] = useState<Habit[] | null>(null);
   const [editing, setEditing] = useState<number | 'new' | null>(null);
   const [error, setError] = useState('');
@@ -132,10 +133,9 @@ export function Habits({ onLogout }: { onLogout: () => void }) {
         <h2>Data</h2>
         <p className="muted">Export a backup now and then. Importing replaces everything.</p>
         <div className="actions start">
-          <a className="button" href={api.exportUrl} download>Export JSON</a>
-          <button onClick={() => fileInput.current?.click()}>Import JSON…</button>
+          <button onClick={() => run(() => exportFile())}>Export backup</button>
+          <button onClick={() => fileInput.current?.click()}>Import backup…</button>
           <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(e) => importFile(e.target.files?.[0])} />
-          <button onClick={() => api.logout().finally(onLogout)}>Log out</button>
         </div>
       </section>
     </>

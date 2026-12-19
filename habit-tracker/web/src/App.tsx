@@ -1,24 +1,27 @@
 import { useEffect, useState } from 'react';
-import { api, setOnUnauthorized } from './api';
+import { api } from './api';
+import { StorageError } from './db';
 import { useRoute } from './route';
-import { Login } from './pages/Login';
 import { Today } from './pages/Today';
 import { Habits } from './pages/Habits';
 import { HabitDetail } from './pages/HabitDetail';
 
 export function App() {
-  const [authed, setAuthed] = useState<boolean | null>(null);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const route = useRoute();
 
   useEffect(() => {
-    setOnUnauthorized(() => setAuthed(false));
-    api.session().then(setAuthed, (e) => setError(String(e.message ?? e)));
+    api.ready().then(
+      () => setReady(true),
+      (e) => setError(e instanceof StorageError
+        ? "This browser won't let the app store data, so it can't run here. Try another browser, or turn off private browsing."
+        : String((e as Error).message ?? e)),
+    );
   }, []);
 
-  if (error) return <main className="page"><p className="error" role="alert">Can't reach the server: {error}</p></main>;
-  if (authed === null) return <main className="page"><p className="muted">Loading…</p></main>;
-  if (!authed) return <Login onDone={() => setAuthed(true)} />;
+  if (error) return <main className="page"><p className="error" role="alert">{error}</p></main>;
+  if (!ready) return <main className="page"><p className="muted">Loading…</p></main>;
 
   return (
     <div className="app">
@@ -32,7 +35,7 @@ export function App() {
       </nav>
       <main className="page">
         {route.name === 'today' && <Today />}
-        {route.name === 'habits' && <Habits onLogout={() => setAuthed(false)} />}
+        {route.name === 'habits' && <Habits />}
         {route.name === 'habit' && <HabitDetail id={route.id} />}
       </main>
     </div>
