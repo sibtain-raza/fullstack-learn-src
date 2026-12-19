@@ -1,20 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Habit, type NewHabit } from '../api';
+import { ActionSheet } from '../components/ActionSheet';
 import { HabitForm } from '../components/HabitForm';
-import { exportFile } from '../backup';
+import { backupStatus, exportFile } from '../backup';
 import { localToday } from '../dates';
 import { blankHabit, scheduleLabel } from '../habitRules';
+import { moveItem } from '../reorder';
 
-export function Habits() {
+export function Habits({ edit }: { edit?: number }) {
   const [habits, setHabits] = useState<Habit[] | null>(null);
-  const [editing, setEditing] = useState<number | 'new' | null>(null);
+  const [editing, setEditing] = useState<number | 'new' | null>(edit ?? null);
+  const [sheet, setSheet] = useState<Habit | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [lastBackup, setLastBackup] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
+  const rows = useRef(new Map<number, HTMLLIElement>());
+  const drag = useRef<{ id: number; moved: boolean } | null>(null);
 
   const load = useCallback(async () => {
     try {
-      setHabits(await api.habits(true));
+      const [hs, lb] = await Promise.all([api.habits(true), api.lastBackup()]);
+      setHabits(hs);
+      setLastBackup(lb);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -22,6 +31,9 @@ export function Habits() {
   useEffect(() => {
     load();
   }, [load]);
+  useEffect(() => {
+    if (edit !== undefined) setEditing(edit);
+  }, [edit]);
 
   async function run(action: () => Promise<unknown>, done?: string) {
     setError('');
@@ -38,23 +50,67 @@ export function Habits() {
   const active = habits?.filter((h) => !h.archived) ?? [];
   const archived = habits?.filter((h) => h.archived) ?? [];
 
-  function move(index: number, by: number) {
-    const ids = active.map((h) => h.id);
-    const [id] = ids.splice(index, 1);
-    ids.splice(index + by, 0, id);
-    setHabits((hs) => hs && [...ids.map((i) => hs.find((h) => h.id === i)!), ...archived]);
-    run(() => api.reorder(ids));
+  function stopEditing() {
+    setEditing(null);
+    if (location.hash !== '#/habits') history.replaceState(null, '', '#/habits');
+  }
+
+  /** Shows a new order at once; `save` writes it. */
+  function reorderTo(list: Habit[], save: boolean) {
+    setHabits([...list, ...archived]);
+    if (save) run(() => api.reorder(list.map((h) => h.id)));
+  }
+
+  function onHandleDown(e: React.PointerEvent, id: number) {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { id, moved: false };
+    setDragging(id);
+  }
+
+  function onHandleMove(e: React.PointerEvent) {
+    const d = drag.current;
+    if (!d) return;
+    const i = active.findIndex((h) => h.id === d.id);
+    const mid = (h?: Habit) => {
+      const r = h && rows.current.get(h.id)?.getBoundingClientRect();
+      return r ? r.top + r.height / 2 : null;
+    };
+    const below = mid(active[i + 1]);
+    const above = mid(active[i - 1]);
+    if (below !== null && e.clientY > below) {
+      d.moved = true;
+      reorderTo(moveItem(active, i, i + 1), false);
+    } else if (above !== null && e.clientY < above) {
+      d.moved = true;
+      reorderTo(moveItem(active, i, i - 1), false);
+    }
+  }
+
+  function onHandleUp() {
+    const d = drag.current;
+    drag.current = null;
+    setDragging(null);
+    if (d?.moved) reorderTo(active, true);
+  }
+
+  function onHandleKey(e: React.KeyboardEvent, i: number) {
+    const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : null;
+    if (to === null || to < 0 || to >= active.length) return;
+    e.preventDefault();
+    reorderTo(moveItem(active, i, to), true);
+    requestAnimationFrame(() => (document.querySelector(`[data-handle="${active[i].id}"]`) as HTMLElement | null)?.focus());
   }
 
   async function create(h: NewHabit) {
     await api.createHabit(h);
-    setEditing(null);
+    stopEditing();
     await load();
   }
 
   async function update(h: NewHabit) {
     await api.updateHabit(h as Habit);
-    setEditing(null);
+    stopEditing();
     await load();
   }
 
@@ -64,6 +120,8 @@ export function Habits() {
     await run(() => api.importFile(file), 'Import complete.');
     if (fileInput.current) fileInput.current.value = '';
   }
+
+  const backup = backupStatus(lastBackup, habits?.length ?? 0, localToday());
 
   return (
     <>
@@ -75,7 +133,7 @@ export function Habits() {
       {message && <p className="ok" role="status">{message}</p>}
 
       {editing === 'new' && (
-        <HabitForm initial={blankHabit(localToday())} saveLabel="Create habit" onSave={create} onCancel={() => setEditing(null)} />
+        <HabitForm initial={blankHabit(localToday())} saveLabel="Create habit" onSave={create} onCancel={stopEditing} />
       )}
 
       {habits === null && !error && <p className="muted">Loading…</p>}
@@ -84,24 +142,24 @@ export function Habits() {
       <ul className="manage-list">
         {active.map((h, i) =>
           editing === h.id ? (
-            <li key={h.id}><HabitForm initial={h} onSave={update} onCancel={() => setEditing(null)} /></li>
+            <li key={h.id}><HabitForm initial={h} onSave={update} onCancel={stopEditing} /></li>
           ) : (
-            <li key={h.id} className="manage-row" style={{ '--habit': h.color || 'var(--accent)' } as React.CSSProperties}>
-              <a className="manage-name" href={`#/habit/${h.id}`}>
-                <span className="emoji" aria-hidden="true">{h.emoji || '•'}</span>
-                <span>
+            <li key={h.id} ref={(el) => { if (el) rows.current.set(h.id, el); else rows.current.delete(h.id); }}
+              className={`manage-row${dragging === h.id ? ' dragging' : ''}`}
+              style={{ '--habit': h.color || 'var(--accent)' } as React.CSSProperties}>
+              <button className="handle" data-handle={h.id} aria-label={`Reorder ${h.name}. Drag, or use the arrow keys`}
+                onPointerDown={(e) => onHandleDown(e, h.id)} onPointerMove={onHandleMove}
+                onPointerUp={onHandleUp} onPointerCancel={onHandleUp} onKeyDown={(e) => onHandleKey(e, i)}>⠿</button>
+              <button className="manage-name" onClick={() => setSheet(h)} aria-haspopup="dialog">
+                <span className="emoji badge small" aria-hidden="true">{h.emoji || '•'}</span>
+                <span className="manage-text">
                   <span className="name">{h.name}</span>
                   <span className="muted small-text">
                     {scheduleLabel(h.schedule)}{h.kind === 'count' ? ` · ${h.target} ${h.unit}` : ''}
                   </span>
                 </span>
-              </a>
-              <div className="manage-actions">
-                <button className="icon small" aria-label={`Move ${h.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                <button className="icon small" aria-label={`Move ${h.name} down`} disabled={i === active.length - 1} onClick={() => move(i, 1)}>↓</button>
-                <button className="small" onClick={() => setEditing(h.id)}>Edit</button>
-                <button className="small" onClick={() => run(() => api.updateHabit({ ...h, archived: true }), `Archived “${h.name}”.`)}>Archive</button>
-              </div>
+                <span className="chev" aria-hidden="true">›</span>
+              </button>
             </li>
           ),
         )}
@@ -112,9 +170,9 @@ export function Habits() {
           <summary>Archived ({archived.length})</summary>
           <ul className="manage-list">
             {archived.map((h) => (
-              <li key={h.id} className="manage-row" style={{ '--habit': h.color || 'var(--accent)' } as React.CSSProperties}>
+              <li key={h.id} className="manage-row archived-row" style={{ '--habit': h.color || 'var(--accent)' } as React.CSSProperties}>
                 <a className="manage-name" href={`#/habit/${h.id}`}>
-                  <span className="emoji" aria-hidden="true">{h.emoji || '•'}</span>
+                  <span className="emoji badge small" aria-hidden="true">{h.emoji || '•'}</span>
                   <span className="name">{h.name}</span>
                 </a>
                 <div className="manage-actions">
@@ -130,14 +188,25 @@ export function Habits() {
       )}
 
       <section className="card settings">
-        <h2>Data</h2>
-        <p className="muted">Export a backup now and then. Importing replaces everything.</p>
+        <h2>Backup</h2>
+        <p className="muted">Your habits are stored only on this phone. Save a backup now and then; importing one replaces everything.</p>
+        <p className={backup.nudge ? 'backup-status nudge' : 'backup-status'} role={backup.nudge ? 'alert' : undefined}>
+          {backup.nudge ? '⚠️ ' : ''}{backup.text}{backup.nudge ? ' Save one now so you can’t lose your history.' : ''}
+        </p>
         <div className="actions start">
-          <button onClick={() => run(() => exportFile())}>Export backup</button>
+          <button className={backup.nudge ? 'primary' : undefined} onClick={() => run(() => exportFile())}>Export backup</button>
           <button onClick={() => fileInput.current?.click()}>Import backup…</button>
           <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(e) => importFile(e.target.files?.[0])} />
         </div>
       </section>
+
+      {sheet && (
+        <ActionSheet title={sheet.name} onClose={() => setSheet(null)} actions={[
+          { label: 'View stats', onSelect: () => { location.hash = `#/habit/${sheet.id}`; } },
+          { label: 'Edit', onSelect: () => setEditing(sheet.id) },
+          { label: 'Archive', onSelect: () => run(() => api.updateHabit({ ...sheet, archived: true }), `Archived “${sheet.name}”.`) },
+        ]} />
+      )}
     </>
   );
 }

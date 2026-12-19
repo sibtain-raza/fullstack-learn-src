@@ -35,7 +35,7 @@ export function App() {
       </nav>
       <main className="page">
         {route.name === 'today' && <Today />}
-        {route.name === 'habits' && <Habits />}
+        {route.name === 'habits' && <Habits edit={route.edit} />}
         {route.name === 'habit' && <HabitDetail id={route.id} />}
       </main>
     </div>
