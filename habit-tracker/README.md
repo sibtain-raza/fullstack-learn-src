@@ -17,7 +17,7 @@ Designs: [`phone app`](../docs/superpowers/specs/2026-12-19-habit-tracker-phone-
 
 Open **https://sibtain-raza.github.io/fullstack-learn-src/** on the phone, then:
 
-- **iPhone (Safari):** tap Share → **Add to Home Screen**. Do this: Safari may delete a website's data after 7 days without a visit, but not for apps on the Home Screen.
+- **iPhone (Safari):** tap Share → **Add to Home Screen**. Do this: Safari may delete a website's data after 7 days without a visit, but not for apps on the Home Screen. The Home Screen app has **its own storage**, so habits logged in Safari before installing don't appear in it: export a backup in Safari and import it in the app.
 - **Android (Chrome):** menu ⋮ → **Install app** (or **Add to Home screen**).
 
 Open it from the new icon from then on. It works without internet.

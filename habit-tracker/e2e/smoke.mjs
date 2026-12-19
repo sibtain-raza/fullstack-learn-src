@@ -116,7 +116,10 @@ try {
   const x = handle.x + handle.width / 2;
   await page.mouse.move(x, handle.y + handle.height / 2);
   await page.mouse.down();
-  for (let y = handle.y + handle.height / 2; y <= target.y + target.height * 0.8; y += 6) await page.mouse.move(x, y);
+  // The finger drifts sideways off the handle while dragging; the drag must keep going.
+  for (let y = handle.y + handle.height / 2, dx = 0; y <= target.y + target.height * 0.8; y += 6, dx = Math.min(dx + 12, 160)) {
+    await page.mouse.move(x + dx, y);
+  }
   await page.mouse.up();
   await page.waitForTimeout(300);
   await page.reload();
@@ -130,18 +133,24 @@ try {
   if (backup.version !== 1 || backup.habits.length !== 2) throw new Error('export is not a version-1 backup of both habits');
   await page.waitForSelector('text=Last backup: today.');
 
-  // Offline: once the service worker is ready, the app still opens with the network off.
-  const sw = await page.evaluate(() => Promise.race([
+  // Offline after a single visit: a fresh install, opened once online, must open with no network.
+  const once = await browser.newContext(phone);
+  await once.addInitScript(quiet);
+  const first = await once.newPage();
+  first.on('pageerror', (e) => errors.push(e.message));
+  await first.goto(base);
+  await first.waitForSelector('text=No habits yet.');
+  const sw = await first.evaluate(() => Promise.race([
     navigator.serviceWorker.ready.then(() => true),
     new Promise((r) => setTimeout(() => r(false), 10_000)),
   ]));
   if (!sw) throw new Error('the service worker did not install');
-  await page.reload();
-  await context.setOffline(true);
-  await page.goto(base);
-  await page.waitForSelector('.habit-tap:has-text("Read")', { timeout: 5000 })
-    .catch(() => { throw new Error('the app did not open offline'); });
-  await context.setOffline(false);
+  await first.waitForTimeout(500);
+  await once.setOffline(true);
+  await first.goto(base);
+  await first.waitForSelector('text=No habits yet.', { timeout: 5000 })
+    .catch(() => { throw new Error('the app did not open offline after a single visit'); });
+  await once.close();
 
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
 

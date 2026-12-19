@@ -3,8 +3,19 @@
 // icons) never change under the same name, so they come from the cache when present.
 const CACHE = 'habits-v1';
 
+/** The page plus every script, style and icon it links to, so the very first visit works offline. */
+async function precache() {
+  const cache = await caches.open(CACHE);
+  const res = await fetch('./index.html', { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`index.html: ${res.status}`);
+  const html = await res.clone().text();
+  await cache.put('./index.html', res);
+  const linked = [...html.matchAll(/(?:src|href)="(\.\/[^"]+)"/g)].map((m) => m[1]);
+  await cache.addAll([...new Set(linked)]);
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])).then(() => self.skipWaiting()));
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -29,13 +40,14 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./'))),
+        .catch(() => caches.match('./index.html', { ignoreVary: true })),
     );
     return;
   }
 
   event.respondWith(
-    caches.match(req).then(
+    // ignoreVary: a module script asks with an Origin header the install-time copy was fetched without.
+    caches.match(req, { ignoreVary: true }).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {

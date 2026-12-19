@@ -57,41 +57,55 @@ export function Habits({ edit }: { edit?: number }) {
 
   /** Shows a new order at once; `save` writes it. */
   function reorderTo(list: Habit[], save: boolean) {
-    setHabits([...list, ...archived]);
+    activeRef.current = list;
+    setHabits((hs) => [...list, ...(hs ?? []).filter((h) => h.archived)]);
     if (save) run(() => api.reorder(list.map((h) => h.id)));
   }
 
+  // The newest list for the drag listeners, which outlive the render they were set up in.
+  const activeRef = useRef(active);
+  activeRef.current = active;
+
+  /**
+   * Drag from the handle. Move/up listeners go on the window, not the handle: moving the row
+   * re-inserts its DOM node (which drops pointer capture), and the finger may drift off the handle.
+   */
   function onHandleDown(e: React.PointerEvent, id: number) {
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { id, moved: false };
     setDragging(id);
-  }
 
-  function onHandleMove(e: React.PointerEvent) {
-    const d = drag.current;
-    if (!d) return;
-    const i = active.findIndex((h) => h.id === d.id);
-    const mid = (h?: Habit) => {
-      const r = h && rows.current.get(h.id)?.getBoundingClientRect();
-      return r ? r.top + r.height / 2 : null;
+    const onMove = (ev: PointerEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      const list = activeRef.current;
+      const i = list.findIndex((h) => h.id === d.id);
+      const mid = (h?: Habit) => {
+        const r = h && rows.current.get(h.id)?.getBoundingClientRect();
+        return r ? r.top + r.height / 2 : null;
+      };
+      const below = mid(list[i + 1]);
+      const above = mid(list[i - 1]);
+      if (below !== null && ev.clientY > below) {
+        d.moved = true;
+        reorderTo(moveItem(list, i, i + 1), false);
+      } else if (above !== null && ev.clientY < above) {
+        d.moved = true;
+        reorderTo(moveItem(list, i, i - 1), false);
+      }
     };
-    const below = mid(active[i + 1]);
-    const above = mid(active[i - 1]);
-    if (below !== null && e.clientY > below) {
-      d.moved = true;
-      reorderTo(moveItem(active, i, i + 1), false);
-    } else if (above !== null && e.clientY < above) {
-      d.moved = true;
-      reorderTo(moveItem(active, i, i - 1), false);
-    }
-  }
-
-  function onHandleUp() {
-    const d = drag.current;
-    drag.current = null;
-    setDragging(null);
-    if (d?.moved) reorderTo(active, true);
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      const d = drag.current;
+      drag.current = null;
+      setDragging(null);
+      if (d?.moved) reorderTo(activeRef.current, true);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   }
 
   function onHandleKey(e: React.KeyboardEvent, i: number) {
@@ -148,8 +162,7 @@ export function Habits({ edit }: { edit?: number }) {
               className={`manage-row${dragging === h.id ? ' dragging' : ''}`}
               style={{ '--habit': h.color || 'var(--accent)' } as React.CSSProperties}>
               <button className="handle" data-handle={h.id} aria-label={`Reorder ${h.name}. Drag, or use the arrow keys`}
-                onPointerDown={(e) => onHandleDown(e, h.id)} onPointerMove={onHandleMove}
-                onPointerUp={onHandleUp} onPointerCancel={onHandleUp} onKeyDown={(e) => onHandleKey(e, i)}>⠿</button>
+                onPointerDown={(e) => onHandleDown(e, h.id)} onKeyDown={(e) => onHandleKey(e, i)}>⠿</button>
               <button className="manage-name" onClick={() => setSheet(h)} aria-haspopup="dialog">
                 <span className="emoji badge small" aria-hidden="true">{h.emoji || '•'}</span>
                 <span className="manage-text">

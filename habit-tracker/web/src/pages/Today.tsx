@@ -4,7 +4,7 @@ import { ProgressRing } from '../components/ProgressRing';
 import { celebrate } from '../feedback';
 import { addDays, followToday, formatLong, localToday } from '../dates';
 import { createSaveQueue, type SaveQueue } from '../saveQueue';
-import { INSTALL_HINT_KEY, isStandalone, shouldShowInstallHint } from '../install';
+import { INSTALL_HINT_KEY, INSTALL_HINT_TEXT, isStandalone, shouldShowInstallHint } from '../install';
 
 export function Today() {
   const [date, setDate] = useState(localToday);
@@ -120,8 +120,7 @@ export function Today() {
 
       {installHint && (
         <div className="card hint" role="note">
-          <p><strong>Add to Home Screen</strong> so your data stays safe: tap Share, then “Add to Home Screen”.
-            Safari may clear data for sites you haven't opened in a week.</p>
+          <p><strong>Add to Home Screen.</strong> {INSTALL_HINT_TEXT}</p>
           <button className="small" onClick={() => { localStorage.setItem(INSTALL_HINT_KEY, '1'); setInstallHint(false); }}>Got it</button>
         </div>
       )}
