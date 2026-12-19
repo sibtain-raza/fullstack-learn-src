@@ -22,7 +22,8 @@ dev: web/node_modules
 	@test -n "$$HABIT_PASSWORD" || (echo "set HABIT_PASSWORD and HABIT_SECRET first" && exit 1)
 	trap 'kill 0' EXIT; go run ./cmd/server -db dev.db & (cd web && npm run dev)
 
-e2e: build
+# Builds the phone app and drives it in Chromium (no server needed: data lives in the browser).
+e2e: web
 	node e2e/smoke.mjs
 
 clean:

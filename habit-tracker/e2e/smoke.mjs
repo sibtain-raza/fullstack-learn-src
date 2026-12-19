@@ -1,15 +1,14 @@
-// End-to-end smoke test: starts the built binary with a throwaway database and drives the app in
-// a phone-sized Chromium window. Run with `make e2e` (which builds first).
+// End-to-end smoke test: serves the built app (web/dist) and drives it in an iPhone-sized Chromium
+// window. Everything is stored in the browser, so there is no server to start. Run with `make e2e`.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const web = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
 
 const port = await new Promise((resolve) => {
   const s = net.createServer().listen(0, '127.0.0.1', () => {
@@ -17,37 +16,44 @@ const port = await new Promise((resolve) => {
     s.close(() => resolve(p));
   });
 });
-const dir = mkdtempSync(join(tmpdir(), 'habit-e2e-'));
-const server = spawn(join(root, 'bin', 'habit-tracker'), ['-addr', `127.0.0.1:${port}`, '-db', join(dir, 'e2e.db')], {
-  env: { ...process.env, HABIT_PASSWORD: 'e2e-password', HABIT_SECRET: 'e2e-secret-e2e-secret-e2e-secret-0' },
-  stdio: ['ignore', 'inherit', 'inherit'],
+const server = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+  cwd: web,
+  stdio: ['ignore', 'ignore', 'inherit'],
+  detached: true,
 });
-const base = `http://127.0.0.1:${port}`;
+const base = `http://127.0.0.1:${port}/`;
 
 async function waitForServer() {
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 100; i++) {
     try {
-      await fetch(`${base}/api/session`);
-      return;
+      if ((await fetch(base)).ok) return;
     } catch {
-      await new Promise((r) => setTimeout(r, 100));
+      /* not up yet */
     }
+    await new Promise((r) => setTimeout(r, 100));
   }
-  throw new Error('server did not start');
+  throw new Error('preview server did not start');
 }
+
+const phone = { ...devices['iPhone 13'] };
+const quiet = () => localStorage.setItem('install_hint_dismissed', '1');
+const text = async (page, sel) => (await page.textContent(sel)).replace(/\s+/g, ' ').trim();
 
 let browser;
 let failed = false;
 try {
   await waitForServer();
   browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ ...phone, acceptDownloads: true });
+  await context.addInitScript(quiet);
+  const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('dialog', (d) => d.accept());
 
+  // No login: the app opens straight onto Today.
   await page.goto(base);
-  await page.fill('input[type=password]', 'e2e-password');
-  await page.click('button:has-text("Log in")');
+  await page.waitForSelector('text=No habits yet.');
 
   await page.click('a:has-text("Add your first habit")');
   await page.click('button:has-text("New habit")');
@@ -57,30 +63,28 @@ try {
   await page.fill('input[placeholder="glasses, pages, minutes"]', 'glasses');
   await page.click('button:has-text("Create habit")');
   await page.waitForSelector('.manage-row:has-text("Drink water")');
+  await page.click('button:has-text("New habit")');
+  await page.fill('input[placeholder="e.g. Read 20 pages"]', 'Read');
+  await page.click('button:has-text("Create habit")');
+  await page.waitForSelector('.manage-row:has-text("Read")');
 
   await page.click('a:has-text("Today")');
   const plus = page.locator('button[aria-label^="One more"]');
   for (let i = 0; i < 3; i++) {
     await plus.click();
-    await page.waitForResponse((r) => r.url().includes('/api/today'));
+    await page.waitForTimeout(150);
   }
   await page.reload();
   await page.waitForSelector('.count');
-  const count = (await page.textContent('.count')).replace(/\s+/g, ' ').trim();
-  const want = '3/8 glasses';
-  if (count !== want) throw new Error(`expected "${want}" after reload, got "${count}"`);
+  const count = await text(page, '.count');
+  if (count !== '3/8 glasses') throw new Error(`expected "3/8 glasses" after reload, got "${count}"`);
 
-  // Rapid taps must not lose increments, even when responses are slow.
-  await page.route('**/api/**', async (route) => {
-    await new Promise((r) => setTimeout(r, 150 + Math.random() * 150));
-    await route.continue();
-  });
+  // Rapid taps must not lose increments.
   for (let i = 0; i < 5; i++) await plus.click();
-  await page.waitForTimeout(2500);
-  await page.unroute('**/api/**');
+  await page.waitForTimeout(800);
   await page.reload();
   await page.waitForSelector('.count');
-  const afterBurst = (await page.textContent('.count')).replace(/\s+/g, ' ').trim();
+  const afterBurst = await text(page, '.count');
   if (afterBurst !== '8/8 glasses') throw new Error(`expected "8/8 glasses" after 5 fast taps, got "${afterBurst}"`);
 
   // A count can be typed instead of tapped.
@@ -90,18 +94,60 @@ try {
   await page.waitForTimeout(500);
   await page.reload();
   await page.waitForSelector('.count');
-  const typed = (await page.textContent('.count')).replace(/\s+/g, ' ').trim();
+  const typed = await text(page, '.count');
   if (typed !== '12/8 glasses') throw new Error(`expected "12/8 glasses" after typing 12, got "${typed}"`);
 
+  // Ticking a check habit completes the day.
+  await page.click('.habit-tap:has-text("Read")');
+  await page.waitForSelector('text=All done for today');
+
+  // Habit page, through the habit's action sheet.
   await page.click('a:has-text("Habits")');
-  await page.click('a.manage-name:has-text("Drink water")');
+  await page.click('.manage-name:has-text("Drink water")');
+  await page.click('.sheet button:has-text("View stats")');
   await page.waitForSelector('text=Current streak');
-  if ((await page.locator('.heatmap rect.heat-cell').count()) < 365) throw new Error('heatmap is missing cells');
+  if ((await page.locator('.heatmap rect.heat-cell').count()) < 56) throw new Error('heatmap is missing cells');
+
+  // Drag "Drink water" below "Read" by its handle; the order survives a reload.
+  await page.click('a:has-text("Habits")');
+  await page.waitForSelector('.manage-row:has-text("Read")');
+  const handle = await page.locator('.manage-row:has-text("Drink water") .handle').boundingBox();
+  const target = await page.locator('.manage-row:has-text("Read")').boundingBox();
+  const x = handle.x + handle.width / 2;
+  await page.mouse.move(x, handle.y + handle.height / 2);
+  await page.mouse.down();
+  for (let y = handle.y + handle.height / 2; y <= target.y + target.height * 0.8; y += 6) await page.mouse.move(x, y);
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.waitForSelector('.manage-row');
+  const order = await page.locator('.manage-row .name').allInnerTexts();
+  if (order.join(',') !== 'Read,Drink water') throw new Error(`expected order Read, Drink water after dragging, got ${order}`);
+
+  // Export downloads a version-1 backup and the reminder resets.
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Export backup")')]);
+  const backup = JSON.parse(readFileSync(await download.path(), 'utf8'));
+  if (backup.version !== 1 || backup.habits.length !== 2) throw new Error('export is not a version-1 backup of both habits');
+  await page.waitForSelector('text=Last backup: today.');
+
+  // Offline: once the service worker is ready, the app still opens with the network off.
+  const sw = await page.evaluate(() => Promise.race([
+    navigator.serviceWorker.ready.then(() => true),
+    new Promise((r) => setTimeout(() => r(false), 10_000)),
+  ]));
+  if (!sw) throw new Error('the service worker did not install');
+  await page.reload();
+  await context.setOffline(true);
+  await page.goto(base);
+  await page.waitForSelector('.habit-tap:has-text("Read")', { timeout: 5000 })
+    .catch(() => { throw new Error('the app did not open offline'); });
+  await context.setOffline(false);
 
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
 
   // A Today page left open across midnight moves on to the new day.
-  const late = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState: await page.context().storageState() });
+  const late = await browser.newContext(phone);
+  await late.addInitScript(quiet);
   const night = await late.newPage();
   await night.clock.install({ time: new Date(2026, 11, 19, 23, 59, 0) });
   await night.goto(base);
@@ -118,7 +164,10 @@ try {
   console.error('smoke FAILED:', e.message);
 } finally {
   await browser?.close();
-  server.kill();
-  rmSync(dir, { recursive: true, force: true });
+  try {
+    process.kill(-server.pid);
+  } catch {
+    server.kill();
+  }
 }
 process.exit(failed ? 1 : 0);
